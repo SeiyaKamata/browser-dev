@@ -1,0 +1,5 @@
+{
+  "name": "browser-dev",
+  "description": "ブラウザの会話欄で Claude と開発を進める仕組み。受付、コマンド依頼、計画、レビュー、QA の skill を持つ。常駐のサーバーは install.py で入れる。",
+  "version": "0.1.0"
+}

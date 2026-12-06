@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>PR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { color-scheme: light dark; --bg: #fff; --fg: #1f2328; --mute: #656d76; --line: #d0d7de; --red: #cf222e; --green: #1a7f37; --amber: #9a6700; --blue: #0969da; --chip: #f3f4f6; --card: #fff; --lane: #f6f8fa; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --mute: #8b949e; --line: #30363d; --red: #ff7b72; --green: #56d364; --amber: #e3b341; --blue: #58a6ff; --chip: #21262d; --card: #161b22; --lane: #010409; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, "Hiragino Sans", sans-serif; }
+header { flex: none; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; }
+header input { padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); width: 300px; max-width: 100%; }
+.meta { color: var(--mute); font-size: 12px; margin-left: auto; }
+.winbtns { display: flex; gap: 8px; }
+.winbtns button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; }
+.winbtns[hidden] { display: none; }
+.err { color: var(--red); }
+#main { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 12px 16px; overflow-x: auto; overflow-y: hidden; }
+.lane { flex: 0 0 340px; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--lane); border: 1px solid var(--line); border-radius: 8px; }
+.lhead { flex: none; padding: 8px 12px; font-weight: 700; display: flex; justify-content: space-between; border-bottom: 3px solid var(--line); }
+.lane.red .lhead { border-bottom-color: var(--red); }
+.lane.amber .lhead { border-bottom-color: var(--amber); }
+.lane.green .lhead { border-bottom-color: var(--green); }
+.lane.blue .lhead { border-bottom-color: var(--blue); }
+.none { color: var(--mute); font-size: 12px; text-align: center; padding: 12px 0; }
+.lcount { color: var(--mute); font-weight: 400; }
+.lane.vacant { flex-basis: 200px; }
+.lane.vacant .lhead { border-bottom-color: var(--line); color: var(--mute); }
+.lbody { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.card { min-width: 0; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.card .title a { color: var(--fg); text-decoration: none; font-weight: 600; word-break: break-word; }
+.card .title a:hover { color: var(--blue); }
+.sub { color: var(--mute); font-size: 12px; margin-top: 2px; }
+.repo { display: inline-block; padding: 0 6px; margin-right: 4px; border-radius: 4px; background: var(--chip); color: var(--fg); }
+.next { margin-top: 6px; padding: 4px 8px; border-radius: 4px; background: var(--chip); font-size: 13px; }
+.next.red { color: var(--red); }
+.next.green { color: var(--green); }
+.act { margin-top: 6px; width: 100%; padding: 4px 8px; border: 1px solid var(--blue); border-radius: 6px; background: transparent; color: var(--blue); font: inherit; font-size: 12px; cursor: pointer; }
+.act:hover:not(:disabled) { background: var(--blue); color: #fff; }
+.act:disabled { opacity: .5; cursor: default; }
+.act.danger { border-color: var(--green); color: var(--green); }
+.act.danger:hover:not(:disabled) { background: var(--green); color: #fff; }
+.failed { margin-top: 4px; font-size: 12px; }
+.failed a { color: var(--red); }
+.changes { margin-top: 6px; font-size: 12px; color: var(--blue); }
+.changes span { color: var(--mute); margin-left: 4px; }
+.tags { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { padding: 0 8px; border-radius: 10px; font-size: 11px; background: var(--chip); color: var(--mute); }
+.empty { margin: auto; color: var(--mute); padding: 40px; text-align: center; }
+.repos { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; }
+.rchip { padding: 2px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--chip); color: var(--fg); font-size: 12px; cursor: pointer; }
+.rchip.on { border-color: var(--blue); color: var(--blue); }
+.rchip span { color: var(--mute); margin-left: 4px; }
+#main, .lbody { scrollbar-width: none; }
+#main::-webkit-scrollbar, .lbody::-webkit-scrollbar { display: none; }
+
+</style>
+</head>
+<body>
+<header>
+  <h1>PR</h1>
+  <input id="q" type="search" placeholder="repo、番号、タイトル、ブランチ、失敗した CI で絞り込む。 / で移動" autocomplete="off" spellcheck="false">
+  <span class="meta" id="meta"></span>
+  <span class="winbtns" id="winbtns" hidden><button id="tabBtn" title="名前付きのタブで開く。すでに開いていればそのタブへ移る">別タブで開く ↗</button><button id="closeBtn" title="閉じる。Esc でも閉じる">×</button></span>
+  <div class="repos" id="repos"></div>
+</header>
+<div id="main"></div>
+<script>
+const el = (tag, props = {}, children = []) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const c of [].concat(children)) n.append(c);
+  return n;
+};
+const main = document.getElementById("main");
+const meta = document.getElementById("meta");
+const state = { data: null, query: "", repo: "" };
+const RECENT = 24 * 3600 * 1000;
+
+const ago = (iso) => {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 90) return "たった今";
+  if (s < 5400) return Math.round(s / 60) + " 分前";
+  if (s < 129600) return Math.round(s / 3600) + " 時間前";
+  return Math.round(s / 86400) + " 日前";
+};
+
+const LANES = [
+  ["running", "CI 実行中", ""],
+  ["fix", "要修正", "red"],
+  ["ai", "未 AI レビュー", "amber"],
+  ["self", "未セルフレビュー", "amber"],
+  ["ready", "Ready 待ち", ""],
+  ["human", "人のレビュー待ち", ""],
+  ["approved", "approve 済み", "green"],
+];
+
+const isRunning = (p) => p.ci.state === "PENDING" || p.ci.state === "EXPECTED" || p.ci.pending > 0;
+
+function fixReasons(p) {
+  const out = [];
+  if (p.ci.failed.length) out.push("CI が失敗: " + p.ci.failed.map((f) => f.name).join("、"));
+  else if (p.ci.state === "FAILURE" || p.ci.state === "ERROR") out.push("CI が失敗している");
+  if (p.mergeable === "CONFLICTING") out.push("コンフリクトしている");
+  if (p.decision === "CHANGES_REQUESTED") out.push("変更の依頼が付いている");
+  if (p.unresolved > 0) out.push(`未解決のコメントが ${p.unresolved} 件ある`);
+  return out;
+}
+
+function stageOf(p) {
+  if (isRunning(p)) return "running";
+  if (fixReasons(p).length) return "fix";
+  if (!p.ai.reviewed) return "ai";
+  if (!p.self_reviewed) return "self";
+  if (p.draft) return "ready";
+  if (p.decision === "APPROVED") return "approved";
+  return "human";
+}
+
+async function act(p, action, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  try {
+    const r = await fetch("/api/prs/action", {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo: p.repo, number: p.number, action }),
+    });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) alert(body.error || `失敗しました HTTP ${r.status}`);
+  } catch (e) {
+    alert(`失敗しました ${e.message}`);
+  }
+  load();
+}
+
+function nextStep(p, stage) {
+  if (stage === "running") return { text: "CI の結果を待つ" };
+  if (stage === "fix") return { text: fixReasons(p).join(" ・ "), tone: "red" };
+  if (stage === "ai") {
+    if (p.ai.sent) return { text: `@coderabbitai review を送信済み ${ago(p.ai.sent_at)}。返信を待つ`, tone: "" };
+    return { text: "CodeRabbit のレビューがまだ", button: ["@coderabbitai review を送る", () => act(p, "ai_review")] };
+  }
+  if (stage === "self") return { text: "自分でレビューする", button: ["セルフレビュー済みにする", () => act(p, "self_review")] };
+  if (stage === "ready") return { text: "Ready for review に上げる", button: ["Ready にする", () => act(p, "ready", `#${p.number} を Ready for review にします。よいですか`)] };
+  if (stage === "approved") return { text: "マージできる", tone: "green", button: ["マージする", () => act(p, "merge", `#${p.number} をマージします。取り消せません。よいですか`), "danger"] };
+  return { text: "人のレビューを待つ" };
+}
+
+function card(p, stage) {
+  const next = nextStep(p, stage);
+  const kids = [
+    el("div", { className: "title" }, [el("a", { href: p.url, target: "_blank", rel: "noopener", textContent: p.title })]),
+    el("div", { className: "sub" }, [el("span", { className: "repo", textContent: p.repo.split("/").pop() }), `#${p.number} ・ 更新 ${ago(p.updated)}`]),
+    el("div", { className: `next ${next.tone || ""}`, textContent: next.text }),
+  ];
+  if (next.button) {
+    const b = el("button", { className: `act ${next.button[2] || ""}`, textContent: next.button[0] });
+    b.addEventListener("click", () => { b.disabled = true; next.button[1](); });
+    kids.push(b);
+  }
+  if (p.ci.failed.length) {
+    kids.push(el("div", { className: "failed" }, p.ci.failed.flatMap((f, i) => [
+      i ? " ・ " : "ログ: ",
+      f.url ? el("a", { href: f.url, target: "_blank", rel: "noopener", textContent: f.name }) : f.name,
+    ])));
+  }
+  const recent = (p.changes || []).filter((c) => Date.now() - new Date(c.at).getTime() < RECENT).slice(-3);
+  if (recent.length) {
+    kids.push(el("div", { className: "changes" }, recent.map((c) => el("div", {}, [c.text, el("span", { textContent: ago(c.at) })]))));
+  }
+  const tags = [];
+  if (p.draft) tags.push("draft");
+  if (p.comments > 0) tags.push(`コメント ${p.comments}`);
+  if (tags.length) kids.push(el("div", { className: "tags" }, tags.map((t) => el("span", { className: "tag", textContent: t }))));
+  return el("div", { className: "card" }, kids);
+}
+
+const hiddenWidth = () => {
+  const lane = main.querySelector(".lane");
+  return lane ? lane.offsetWidth + 10 : 0;
+};
+
+function draw() {
+  const d = state.data;
+  if (!d) return;
+  const terms = state.query.toLowerCase().split(/\s+/).map((t) => t.replace(/^#/, "")).filter(Boolean);
+  const counts = new Map();
+  for (const p of d.prs) counts.set(p.repo, (counts.get(p.repo) || 0) + 1);
+  if (state.repo && !counts.has(state.repo)) state.repo = "";
+  const chip = (value, label, n) => {
+    const b = el("button", { className: `rchip${state.repo === value ? " on" : ""}` }, [label, el("span", { textContent: String(n) })]);
+    b.addEventListener("click", () => { state.repo = state.repo === value ? "" : value; draw(); });
+    return b;
+  };
+  document.getElementById("repos").replaceChildren(
+    chip("", "すべて", d.prs.length),
+    ...[...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([repo, n]) => chip(repo, repo.split("/").pop(), n)),
+  );
+  const prs = d.prs.filter((p) => {
+    if (state.repo && p.repo !== state.repo) return false;
+    if (!terms.length) return true;
+    const hay = `${p.repo} ${p.number} ${p.title} ${p.branch} ${p.ci.failed.map((f) => f.name).join(" ")} ${(p.changes || []).map((c) => c.text).join(" ")}`.toLowerCase();
+    return terms.every((t) => hay.includes(t));
+  });
+  const lanes = LANES.map(([key, label, tone]) => {
+    const list = prs.filter((p) => stageOf(p) === key);
+    list.sort((a, b) => b.updated.localeCompare(a.updated));
+    return el("section", { className: `lane ${list.length ? tone : "vacant"}` }, [
+      el("div", { className: "lhead" }, [label, el("span", { className: "lcount", textContent: String(list.length) })]),
+      el("div", { className: "lbody" }, list.length ? list.map((p) => card(p, key)) : [el("div", { className: "none", textContent: "なし" })]),
+    ]);
+  });
+  main.replaceChildren(...lanes);
+  const err = d.error ? el("span", { className: "err", textContent: ` 取得に失敗: ${d.error}` }) : "";
+  meta.replaceChildren(`${d.login} の open な PR ${d.prs.length} 件 ・ 取得 ${d.fetched ? ago(d.fetched) : "未"}`, err);
+}
+
+async function load() {
+  try {
+    const r = await fetch("/api/prs", { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    const first = !state.data;
+    const scroll = [...main.querySelectorAll(".lbody")].map((n) => n.scrollTop);
+    const left = main.scrollLeft;
+    state.data = data;
+    draw();
+    main.querySelectorAll(".lbody").forEach((n, i) => { n.scrollTop = scroll[i] || 0; });
+    main.scrollLeft = first ? hiddenWidth() : left;
+  } catch (e) {
+    main.replaceChildren(el("div", { className: "empty", textContent: "PR の一覧を読めません。サーバーが動いているか確認してください。" }));
+  }
+}
+
+async function start() {
+  await load();
+  setInterval(load, 15000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
+}
+
+const search = document.getElementById("q");
+let composing = false;
+const applyQuery = () => { state.query = search.value; draw(); };
+search.addEventListener("compositionstart", () => { composing = true; });
+search.addEventListener("compositionend", () => { composing = false; applyQuery(); });
+search.addEventListener("input", () => { if (!composing) applyQuery(); });
+search.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (search.value) { search.value = ""; applyQuery(); } else { search.blur(); }
+});
+const embedded = new URLSearchParams(location.search).has("embed");
+if (embedded) {
+  document.getElementById("winbtns").hidden = false;
+  document.getElementById("tabBtn").addEventListener("click", () => parent.postMessage({ type: "open-prs-tab" }, "*"));
+  document.getElementById("closeBtn").addEventListener("click", () => parent.postMessage({ type: "close-prs" }, "*"));
+}
+let leaderOn = false;
+let leaderTimer = 0;
+document.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.keyCode === 229 || e.metaKey || e.ctrlKey || e.altKey) return;
+  const typing = e.target.closest && e.target.closest("input, textarea, select");
+  if (leaderOn) {
+    leaderOn = false;
+    clearTimeout(leaderTimer);
+    e.preventDefault();
+    if (e.key === "p") {
+      if (embedded) parent.postMessage({ type: "close-prs" }, "*");
+      else window.close();
+    }
+    return;
+  }
+  if (e.key !== " " || e.repeat || typing) return;
+  e.preventDefault();
+  leaderOn = true;
+  leaderTimer = setTimeout(() => { leaderOn = false; }, 1500);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && embedded && e.target !== search) parent.postMessage({ type: "close-prs" }, "*");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target === search) return;
+  e.preventDefault();
+  search.focus();
+  search.select();
+});
+start();
+</script>
+</body>
+</html>

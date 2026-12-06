@@ -1,0 +1,48 @@
+{
+  "layers": ["入口", "usecase", "query", "条件の部品", "下請け"],
+  "nodes": [
+    {"id": "resolver", "layer": 0, "kind": "context", "name": "export_log.query.resolvers.go",
+     "lines": ["GetExportLog / GetFileURL / SearchExportLog", "画面からの GraphQL を受ける"]},
+
+    {"id": "get", "layer": 1, "kind": "changed", "name": "get.go", "path": "controller/usecase/export_log/get.go",
+     "lines": ["詳細の取得 Get", "ログイン中のユーザーを取ってから呼ぶ"],
+     "attach": [{"label": "get_test.go", "path": "controller/usecase/export_log/get_test.go"}, {"label": "helper_test.go", "path": "controller/usecase/export_log/helper_test.go"}]},
+    {"id": "geturl", "layer": 1, "kind": "changed", "name": "get_file_url.go", "path": "controller/usecase/export_log/get_file_url.go",
+     "lines": ["ダウンロード URL の発行 GetFileURL", "範囲の判定のあとで URL を作る"],
+     "attach": [{"label": "get_file_url_test.go", "path": "controller/usecase/export_log/get_file_url_test.go"}]},
+    {"id": "search", "layer": 1, "kind": "context", "name": "search.go", "lines": ["一覧 Search", "このファイルは変えていない"]},
+
+    {"id": "base", "layer": 2, "kind": "changed", "name": "base.go", "path": "domain/query/export_log/base.go",
+     "lines": ["IExportLogQuery と IQueryMods の定義", "NewQuery から userRepo と groupRepo を外した"],
+     "attach": [{"label": "base_mock.go 生成", "path": "domain/query_mock/export_log/base_mock.go"}, {"label": "wire_gen.go 生成", "path": "controller/di/wire_gen.go"}]},
+    {"id": "gwps", "layer": 2, "kind": "new", "name": "get_with_policy_scope.go", "path": "domain/query/export_log/get_with_policy_scope.go",
+     "lines": ["1 件を、範囲つきで取る", "範囲外は sql.ErrNoRows"],
+     "attach": [{"label": "get_with_policy_scope_test.go", "path": "domain/query/export_log/get_with_policy_scope_test.go"}, {"label": "helper_test.go", "path": "domain/query/export_log/helper_test.go"}]},
+    {"id": "swps", "layer": 2, "kind": "changed", "name": "search_with_policy_scope.go", "path": "domain/query/export_log/search_with_policy_scope.go",
+     "lines": ["一覧を、範囲つきで取る", "旧条件から新しい条件に乗り換えた"],
+     "attach": [{"label": "search_with_policy_scope_test.go", "path": "domain/query/export_log/search_with_policy_scope_test.go"}]},
+
+    {"id": "policy", "layer": 3, "kind": "new", "name": "mods_set_filter_by_policy_scope.go", "path": "domain/query/export_log/mods_set_filter_by_policy_scope.go",
+     "lines": ["閲覧範囲の条件 SetFilterByPolicyScope", "一覧、詳細、ダウンロードが共有する"]},
+    {"id": "idmod", "layer": 3, "kind": "new", "name": "mods_set_filter_by_id.go", "path": "domain/query/export_log/mods_set_filter_by_id.go",
+     "lines": ["ID で絞る SetFilterByID"],
+     "attach": [{"label": "mods_set_filter_by_id_test.go", "path": "domain/query/export_log/mods_set_filter_by_id_test.go"}]},
+    {"id": "oldmod", "layer": 3, "kind": "deleted", "name": "mods_set_filter_by_user_ids_and_has_many_concerned.go", "path": "domain/query/export_log/mods_set_filter_by_user_ids_and_has_many_concerned.go",
+     "lines": ["旧条件。誰も使わなくなったので削除"]},
+
+    {"id": "company", "layer": 4, "kind": "context", "name": "mods_set_filter_by_current_company.go", "lines": ["会社で絞る"]},
+    {"id": "userids", "layer": 4, "kind": "context", "name": "mods_set_filter_by_user_ids.go", "lines": ["作成者の ID で絞る"]},
+    {"id": "sort", "layer": 4, "kind": "context", "name": "mods_set_sort.go", "lines": ["並び順"]},
+    {"id": "repo", "layer": 4, "kind": "context", "name": "repository_impl/export_log/search_by_mods.go", "lines": ["積んだ条件で DB から取る"]},
+    {"id": "cuser", "layer": 4, "kind": "context", "name": "repository_impl/cube_db/current_user/get.go", "lines": ["ログイン中のユーザーの権限を取る"]}
+  ],
+  "edges": [
+    ["resolver", "get"], ["resolver", "geturl"], ["resolver", "search"],
+    ["get", "gwps"], ["geturl", "gwps"], ["search", "swps"],
+    ["get", "cuser"], ["geturl", "cuser"], ["search", "cuser"],
+    ["gwps", "policy"], ["gwps", "idmod"], ["swps", "policy"], ["swps", "sort"],
+    ["gwps", "repo"], ["swps", "repo"],
+    ["policy", "company"], ["policy", "userids"],
+    ["swps", "oldmod", "old"]
+  ]
+}

@@ -1,0 +1,5 @@
+.bdev-term-back { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; }
+.bdev-term-back[hidden] { display: none; }
+.bdev-term-panel { position: relative; width: min(860px, 96vw); height: min(620px, 86vh); background: #fff; border-radius: 10px; box-shadow: 0 12px 48px rgba(0, 0, 0, .4); overflow: hidden; }
+.bdev-term-panel iframe { width: 100%; height: 100%; border: 0; display: block; }
+.bdev-term-close { position: absolute; top: 8px; right: 10px; z-index: 1; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .08); font-size: 18px; line-height: 1; cursor: pointer; }

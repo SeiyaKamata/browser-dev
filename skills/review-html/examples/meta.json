@@ -1,0 +1,127 @@
+{
+  "title": "ATM export_log レビュー",
+  "repo": "automated-training-service",
+  "summary": [
+    "エクスポート履歴の詳細とダウンロードにも、一覧と同じ閲覧範囲の条件を掛けた",
+    "グループアクセス制限のある管理者には、自分が作成したものだけを見せる",
+    "範囲外の ID は、存在しない ID と同じ `sql.ErrNoRows` を返す"
+  ],
+  "focus": [
+    "条件の部品 `SetFilterByPolicyScope` が一覧、詳細、ダウンロードで共有されているか",
+    "旧条件の削除で参照が残っていないか"
+  ],
+  "order": [
+    {
+      "group": "1. 核心: 閲覧範囲の条件",
+      "paths": [
+        "domain/query/export_log/mods_set_filter_by_policy_scope.go",
+        "domain/query/export_log/get_with_policy_scope.go"
+      ]
+    },
+    {
+      "group": "2. 使う側",
+      "paths": [
+        "controller/usecase/export_log/get.go",
+        "controller/usecase/export_log/get_file_url.go"
+      ]
+    },
+    {
+      "group": "3. 試験",
+      "paths": [
+        "domain/query/export_log/get_with_policy_scope_test.go"
+      ]
+    }
+  ],
+  "fgraph": {
+    "domain/query/export_log/get_with_policy_scope.go": {
+      "funcs": [
+        {
+          "name": "GetWithPolicyScope",
+          "kind": "new",
+          "usedBy": [
+            {
+              "n": "Get",
+              "f": "controller/usecase/export_log/get.go"
+            },
+            {
+              "n": "GetFileURL",
+              "f": "controller/usecase/export_log/get_file_url.go"
+            }
+          ],
+          "uses": [
+            {
+              "n": "SetFilterByPolicyScope",
+              "f": "domain/query/export_log/mods_set_filter_by_policy_scope.go"
+            },
+            {
+              "n": "SetFilterByID"
+            }
+          ],
+          "precedent": {
+            "from": "domain/query/export_log/get_with_scope.go",
+            "name": "GetWithScope"
+          }
+        }
+      ]
+    },
+    "domain/query/export_log/mods_set_filter_by_policy_scope.go": {
+      "funcs": [
+        {
+          "name": "SetFilterByPolicyScope",
+          "kind": "new",
+          "usedBy": [
+            {
+              "n": "GetWithPolicyScope",
+              "f": "domain/query/export_log/get_with_policy_scope.go"
+            },
+            {
+              "n": "SearchWithPolicyScope"
+            }
+          ],
+          "uses": []
+        }
+      ]
+    },
+    "controller/usecase/export_log/get.go": {
+      "funcs": [
+        {
+          "name": "Get",
+          "kind": "changed",
+          "usedBy": [
+            {
+              "n": "HTTP ハンドラ"
+            }
+          ],
+          "uses": [
+            {
+              "n": "GetWithPolicyScope",
+              "f": "domain/query/export_log/get_with_policy_scope.go"
+            }
+          ]
+        }
+      ]
+    },
+    "controller/usecase/export_log/get_file_url.go": {
+      "funcs": [
+        {
+          "name": "GetFileURL",
+          "kind": "changed",
+          "usedBy": [
+            {
+              "n": "HTTP ハンドラ"
+            }
+          ],
+          "uses": [
+            {
+              "n": "GetWithPolicyScope",
+              "f": "domain/query/export_log/get_with_policy_scope.go"
+            }
+          ]
+        }
+      ]
+    },
+    "domain/query/export_log/get_with_policy_scope_test.go": {
+      "note": "守る対象: 16 通りの、誰が誰のものを見られるか。範囲外と存在しない ID が同じ sql.ErrNoRows になること。"
+    }
+  }
+}

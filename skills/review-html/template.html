@@ -1,0 +1,1049 @@
+<title>差分レビュー</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 左にレビュー順のサイドバーと進捗、右に全体の差分。確認済みはファイルごとに持つ。たたむと確認済みになる */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #1c2330;
+  --muted: #5d6879;
+  --line: #dde1e8;
+  --accent: #2b5fd9;
+  --add-bg: #e6f6ea;
+  --add-fg: #14532d;
+  --add-gutter: #c9ebd2;
+  --del-bg: #fdecec;
+  --del-fg: #7f1d1d;
+  --del-gutter: #f6cfcf;
+  --hunk-bg: #eef2fb;
+  --ok: #1f7a3d;
+  --hl-keyword: #6d28d9;
+  --hl-string: #a14a05;
+  --hl-comment: #6b7686;
+  --hl-number: #0369a1;
+  --hl-title: #1d4ed8;
+  --hl-type: #0f766e;
+  --sans: "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d;
+    --surface: #1a2029;
+    --fg: #e4e8ef;
+    --muted: #96a1b3;
+    --line: #2d3644;
+    --accent: #7ba3ff;
+    --add-bg: #14301f;
+    --add-fg: #b7f0c8;
+    --add-gutter: #1c4228;
+    --del-bg: #3a1a1c;
+    --del-fg: #f6c4c4;
+    --del-gutter: #512528;
+    --hunk-bg: #1d2638;
+    --ok: #5fd68a;
+    --hl-keyword: #c4a7ff;
+    --hl-string: #f5c26b;
+    --hl-comment: #8b97a8;
+    --hl-number: #7dd3fc;
+    --hl-title: #8fb4ff;
+    --hl-type: #5eead4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d;
+  --surface: #1a2029;
+  --fg: #e4e8ef;
+  --muted: #96a1b3;
+  --line: #2d3644;
+  --accent: #7ba3ff;
+  --add-bg: #14301f;
+  --add-fg: #b7f0c8;
+  --add-gutter: #1c4228;
+  --del-bg: #3a1a1c;
+  --del-fg: #f6c4c4;
+  --del-gutter: #512528;
+  --hunk-bg: #1d2638;
+  --ok: #5fd68a;
+  --hl-keyword: #c4a7ff;
+  --hl-string: #f5c26b;
+  --hl-comment: #8b97a8;
+  --hl-number: #7dd3fc;
+  --hl-title: #8fb4ff;
+  --hl-type: #5eead4;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.7;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.layout { max-width: 1480px; margin: 0 auto; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.side { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.side h2 { margin: 0; }
+.side .grp { font-size: 11.5px; color: var(--muted); margin: 8px 0 2px; font-weight: 700; letter-spacing: .03em; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.side li a { display: grid; grid-template-columns: 22px 16px 1fr; gap: 4px; align-items: baseline; text-decoration: none; color: var(--fg); font-size: 12px; padding: 3px 6px; border-radius: 4px; }
+.side li a:hover { background: var(--hunk-bg); }
+.side li .no { font-family: var(--mono); color: var(--muted); text-align: right; }
+.side li .ck { color: var(--ok); font-weight: 700; }
+.side li .nm { font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
+.side li .nm small { color: var(--muted); display: block; font-family: var(--sans); }
+.side li.done .nm { opacity: .55; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .side { position: static; max-height: none; } }
+.wrap { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.rel { border-bottom: 1px solid var(--line); background: var(--hunk-bg); font-size: 13px; }
+.rel summary { cursor: pointer; padding: 5px 12px; color: var(--muted); font-size: 12px; user-select: none; }
+.rel[open] summary { color: var(--fg); }
+.rel .rows { padding: 4px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+.rel .r { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.1fr) 24px minmax(0, 1fr); gap: 6px; align-items: center; }
+.rel .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rel .col.l { align-items: flex-end; }
+.rel .ar { text-align: center; color: var(--muted); }
+.rel .fn { background: var(--bg); border: 1.5px solid var(--line); border-radius: 5px; padding: 4px 8px; font-family: var(--mono); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.rel .fn.new { border-color: var(--ok); background: var(--add-bg); }
+.rel .fn.changed { border-color: var(--accent); }
+.rel .fn small { font-family: var(--sans); font-weight: 400; color: var(--muted); margin-left: 6px; }
+.rel .chip { border: 1px dashed var(--line); border-radius: 4px; padding: 1px 7px; font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; background: var(--surface); }
+.rel .chip.go { border-style: solid; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+.rel .chip small { color: var(--muted); font-family: var(--sans); margin-left: 4px; }
+.rel .none { color: var(--muted); font-size: 12px; }
+.rel .hd { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.1fr) 24px minmax(0, 1fr); gap: 6px; font-size: 11px; color: var(--muted); padding: 2px 12px 0; }
+.rel .hd span:nth-child(1) { text-align: right; }
+.rel .note2 { padding: 4px 12px 10px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.fnum { flex: none; font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 10px; padding: 0 8px; }
+h1 { font-size: 20px; margin: 0; text-wrap: balance; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.meta { color: var(--muted); font-size: 12px; font-family: var(--mono); overflow-wrap: anywhere; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; }
+.panel ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.panel li { min-width: 0; overflow-wrap: anywhere; }
+code { font-family: var(--mono); font-size: 12.5px; background: var(--hunk-bg); padding: 1px 5px; border-radius: 3px; }
+nav { position: sticky; top: 8px; z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button, .filters button { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 4px; padding: 3px 10px; cursor: pointer; text-align: left; }
+.tabs button[aria-pressed="true"], .filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tabs .sha { font-family: var(--mono); font-size: 11px; opacity: .75; margin-left: 6px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.progress { font-size: 12px; color: var(--muted); }
+.bar { height: 4px; width: 220px; max-width: 100%; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .2s; }
+.commit { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.commit .subject { font-weight: 700; display: block; margin-bottom: 6px; }
+main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tag { flex: none; font-family: var(--sans); font-size: 10.5px; border-radius: 3px; padding: 0 5px; border: 1px solid var(--line); color: var(--muted); }
+.tag.A { color: var(--add-fg); background: var(--add-bg); border-color: var(--add-gutter); }
+.tag.D { color: var(--del-fg); background: var(--del-bg); border-color: var(--del-gutter); }
+.file { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; scroll-margin-top: 12px; }
+.file[hidden] { display: none !important; }
+.fhead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); border-radius: 6px 6px 0 0; }
+.fname { font-family: var(--mono); font-size: 12.5px; font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.stat { font-family: var(--mono); font-size: 12px; }
+.stat .a { color: var(--add-fg); } .stat .d { color: var(--del-fg); }
+.fhead label { font-size: 12px; display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.fhead button.toggle { font: inherit; font-size: 12px; background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 1px 8px; cursor: pointer; }
+.code { overflow-x: auto; }
+table.diff { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 12px; line-height: 1.55; }
+table.diff td { padding: 0 8px; white-space: pre; vertical-align: top; }
+table.diff td.n { width: 1%; min-width: 44px; text-align: right; color: var(--muted); user-select: none; }
+table.diff tr.add td { background: var(--add-bg); color: var(--add-fg); }
+table.diff tr.add td.n { background: var(--add-gutter); }
+table.diff tr.del td { background: var(--del-bg); color: var(--del-fg); }
+table.diff tr.del td.n { background: var(--del-gutter); }
+table.diff tr.hunk td { background: var(--hunk-bg); color: var(--muted); padding-block: 2px; }
+.hljs-keyword, .hljs-literal, .hljs-built_in { color: var(--hl-keyword); }
+.hljs-string { color: var(--hl-string); }
+.hljs-comment { color: var(--hl-comment); font-style: italic; }
+.hljs-number { color: var(--hl-number); }
+.hljs-title, .hljs-title.function_ { color: var(--hl-title); }
+.hljs-type, .hljs-title.class_ { color: var(--hl-type); }
+.maptitle { cursor: pointer; list-style: none; }
+.maptitle h2 { display: inline; margin: 0; }
+.maphelp { color: var(--muted); font-size: 12.5px; margin: 8px 0; }
+.legend { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 11.5px; }
+.lg { border: 1.5px solid var(--line); border-radius: 3px; padding: 0 8px; }
+.lg.new, .nd.new { border-color: var(--ok); }
+.lg.changed, .nd.changed { border-color: var(--accent); }
+.lg.deleted, .nd.deleted { border-color: var(--del-fg); }
+.lg.context, .nd.context { border-style: dashed; }
+.mapscroll { overflow-x: auto; }
+.mapbox { position: relative; min-width: 1300px; }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mapcol { position: absolute; top: 0; width: 200px; font-size: 11.5px; line-height: 1.35; color: var(--muted); letter-spacing: .02em; overflow-wrap: anywhere; }
+.nd { position: absolute; width: 200px; box-sizing: border-box; background: var(--bg); border: 1.5px solid var(--line); border-radius: 5px; padding: 5px 8px 6px; font-size: 11.5px; line-height: 1.45; }
+.nd.new { background: var(--add-bg); }
+.nd.deleted { background: var(--del-bg); }
+.nd.deleted .nn { text-decoration: line-through; }
+.nd .nn { font-family: var(--mono); font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
+.nd .nl { color: var(--muted); }
+.nd .na { margin-top: 3px; display: flex; flex-direction: column; gap: 1px; }
+.ntip { position: fixed; z-index: 60; max-width: 300px; padding: 6px 10px; border-radius: 5px; background: var(--fg); color: var(--bg); font-size: 12px; line-height: 1.5; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.nd.go { cursor: pointer; }
+.nd.go:hover { box-shadow: 0 0 0 2px var(--accent); }
+.nd .at { font-family: var(--mono); font-size: 10.5px; color: var(--fg); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+.mapedge { fill: none; stroke: var(--muted); stroke-width: 1.3; opacity: .75; }
+.mapedge.old { stroke: var(--del-fg); stroke-dasharray: 5 4; }
+table.diff tr.hunk td { white-space: normal; }
+.hnote { display: block; margin-top: 2px; color: var(--fg); font-family: var(--sans); font-size: 12.5px; }
+.why { border-bottom: 1px solid var(--line); background: var(--hunk-bg); font-size: 13px; }
+.why summary { cursor: pointer; padding: 5px 12px; color: var(--muted); font-size: 12px; user-select: none; }
+.why[open] summary { color: var(--fg); }
+.why p { margin: 0; padding: 0 12px 8px; overflow-wrap: anywhere; }
+.note { padding: 8px 12px; font-size: 12px; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root { --okrow-bg: #dbeafb; --okrow-gutter: #bcd7f5; --okrow-bar: #2b6fd6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --okrow-bg: #17304d; --okrow-gutter: #1f4166; --okrow-bar: #6aa9ff; } }
+:root[data-theme="dark"] { --okrow-bg: #17304d; --okrow-gutter: #1f4166; --okrow-bar: #6aa9ff; }
+table.diff tr.ok td { background: var(--okrow-bg); color: var(--fg); }
+table.diff tr.ok.add td { color: var(--add-fg); }
+table.diff tr.ok.del td { color: var(--del-fg); }
+table.diff tr.ok td.n, table.diff tr.ok td.ckc { background: var(--okrow-gutter); }
+table.diff tr.ok td:first-child { box-shadow: inset 4px 0 0 var(--okrow-bar); }
+table.diff td.ckc { width: 1%; min-width: 30px; padding: 0 4px; text-align: center; user-select: none; }
+table.diff td.ckc button { font: inherit; font-size: 11px; width: 20px; height: 18px; line-height: 14px; padding: 0; border: 1px solid var(--line); background: var(--surface); color: var(--okrow-bar); border-radius: 3px; cursor: pointer; }
+table.diff tr.ok td.ckc button { background: var(--okrow-bar); color: #fff; border-color: var(--okrow-bar); }
+table.diff td.gap { color: var(--muted); text-align: center; background: var(--hunk-bg); white-space: normal; }
+#files.hideok tr.ok { display: none; }
+.step { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.step .sn { flex: none; font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 10px; padding: 0 9px; }
+.step h2 { margin: 0; }
+.stepbar { position: sticky; top: 8px; z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; display: flex; gap: 8px 22px; flex-wrap: wrap; align-items: center; font-size: 12.5px; }
+.stepbar b { font-family: var(--mono); }
+.stepbar .bar { width: 160px; margin: 0; }
+.stepbar a { color: var(--accent); text-decoration: none; }
+.stepbar a:hover { text-decoration: underline; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 6px 0 10px; }
+#fnpanel { overflow: auto; }
+#fnpanel .code.pfull { max-height: 70vh; overflow: auto; }
+#fnpanel .empty { color: var(--muted); padding: 14px 4px; }
+#fnpanel .phead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+#fnpanel .phead .fname { flex: 1; min-width: 200px; }
+.btn { font: inherit; font-size: 12px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--okrow-bar); }
+.btn.on { background: var(--okrow-bar); border-color: var(--okrow-bar); color: #fff; }
+.fnbox { border: 1.5px solid var(--line); border-radius: 6px; margin: 0 0 14px; overflow: hidden; background: var(--surface); }
+.fnbox.done { border-color: var(--okrow-bar); }
+.fnbox .fnhd { display: flex; gap: 10px; align-items: center; padding: 6px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.fnbox .fnhd .t { flex: 1; font-size: 12px; color: var(--muted); }
+.fnbox .rel { border-bottom: 1px solid var(--line); }
+.fnbox .code { border-top: 0; }
+.fnbox .nodiff { padding: 8px 12px; color: var(--muted); font-size: 12.5px; }
+.fnnote { padding: 6px 12px; font-size: 12.5px; color: var(--fg); background: var(--hunk-bg); border-bottom: 1px solid var(--line); }
+.nonfn { color: var(--muted); font-size: 12.5px; margin: 4px 0 0; }
+.side li a { grid-template-columns: 22px 42px 1fr; }
+.side li .ck { font-size: 10.5px; font-family: var(--mono); color: var(--muted); }
+.side li.done .ck { color: var(--okrow-bar); font-weight: 700; }
+.side li.cur a { background: var(--hunk-bg); outline: 1px solid var(--accent); }
+.nd .bd { margin-left: 6px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.lg.changed, .nd.changed { border-color: var(--ok); }
+.nd.changed { background: var(--add-bg); }
+:root { --done-bg: #efe7fd; --done-bar: #7c3aed; --okrow-bg: #efe7fd; --okrow-gutter: #dccbf8; --okrow-bar: #7c3aed; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --done-bg: #2a1f45; --done-bar: #b794f6; --okrow-bg: #2a1f45; --okrow-gutter: #3a2b5e; --okrow-bar: #b794f6; } }
+:root[data-theme="dark"] { --done-bg: #2a1f45; --done-bar: #b794f6; --okrow-bg: #2a1f45; --okrow-gutter: #3a2b5e; --okrow-bar: #b794f6; }
+.nd.allok, .nd.new.allok, .nd.changed.allok, .nd.deleted.allok, .nd.own.allok { background: var(--done-bg); border-color: var(--done-bar); box-shadow: none; }
+.nd.allok .bd { display: inline-block; padding: 0 7px; border-radius: 9px; background: var(--done-bar); color: #fff; font-weight: 700; }
+.lg.done { border-color: var(--done-bar); background: var(--done-bg); }
+.nd.cur { box-shadow: 0 0 0 2px var(--accent); }
+.nd.allok.cur, .nd.allok.go:hover { box-shadow: 0 0 0 2px var(--accent); }
+tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tools { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; font-size: 12.5px; }
+.tools label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.mapbox.fg { min-width: 0; }
+.pcm { color: var(--accent); }
+.prec { border-top: 1px solid var(--line); }
+.prec summary { cursor: pointer; padding: 8px 14px; font-size: 12.5px; color: var(--accent); }
+.mapband { position: absolute; top: 0; bottom: 0; background: var(--hunk-bg); border: 1.5px dashed var(--accent); border-radius: 8px; }
+.nd.own { border-color: var(--accent); border-width: 2px; background: var(--surface); }
+.pop { position: fixed; inset: 0; background: rgba(10, 14, 22, .5); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.popbox { background: var(--surface); border: 2px solid var(--line); border-radius: 8px; width: min(1100px, 100%); max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.popbox.done { border-color: var(--okrow-bar); }
+.pophd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg); border-radius: 8px 8px 0 0; }
+.pophd .fname { flex: 1; min-width: 160px; font-size: 14px; margin: 0; }
+.popfile { padding: 4px 14px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+.popbody { overflow: auto; }
+.layout { grid-template-columns: minmax(0, 1fr); }
+.side { display: none; }
+.nd .ord { display: inline-block; min-width: 18px; padding: 0 5px; margin-right: 6px; border-radius: 9px; background: var(--accent); color: #fff; font: 700 11px var(--mono); text-align: center; }
+.na .at .ord { margin-right: 4px; background: var(--muted); }
+</style>
+
+<div class="layout">
+<aside class="side" aria-label="レビュー順">
+  <h2>レビュー順</h2>
+  <div>
+    <div class="progress">変更行 OK <b id="pl">0 / 0</b></div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="progress" style="margin-top:4px">関数 OK <b id="pf">0 / 0</b></div>
+  </div>
+  <div id="order"></div>
+</aside>
+<div class="wrap">
+  <header>
+    <h1 id="ttl">差分レビュー</h1>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section class="panel" id="sumsec" hidden aria-labelledby="sum">
+    <h2 id="sum">この変更で何が変わるか</h2>
+    <ul id="sumlist"></ul>
+  </section>
+
+  <section class="panel" id="focsec" hidden aria-labelledby="foc">
+    <h2 id="foc">見てほしい点</h2>
+    <ul id="foclist"></ul>
+  </section>
+
+
+  <section class="panel" id="mapsec" hidden aria-labelledby="mapt">
+    <div class="step"><h2 id="mapt">ファイルの関係図</h2></div>
+    <div id="mapview">
+      <div class="legend">
+        <span class="lg new">新規・変更</span><span class="lg deleted">削除</span><span class="lg context">触っていない既存</span><span class="lg done">OK 済み</span>
+      </div>
+      <div class="mapscroll"><div class="mapbox" id="map"></div></div>
+    </div>
+    <div id="fnpanel" hidden></div>
+  </section>
+
+  <section id="allsec" aria-labelledby="allt">
+    <div class="panel">
+      <div class="step"><h2 id="allt">全体の差分で、残りを見る</h2></div>
+      <div class="tools">
+        <label><input type="checkbox" id="hideok"> OK の行を隠す</label>
+      </div>
+    </div>
+    <main id="files" style="margin-top:12px"></main>
+  </section>
+</div>
+</div>
+
+<script src="../assets/highlight.min.js"></script>
+<script type="application/json" id="diffdata">__DATA_JSON__</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("diffdata").textContent);
+  var meta = data.meta || {};
+  var KEY = "diff-review-ok-v1:" + (data.branch || "") + ":" + (data.base || "") + ":" + (data.head || "").slice(0, 9);
+  var ok = {};
+  try { ok = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { ok = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(ok)); } catch (e) {} }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function rich(parent, text) {
+    String(text).split("`").forEach(function (seg, i) {
+      if (i % 2) { var c = document.createElement("code"); c.textContent = seg; parent.appendChild(c); }
+      else parent.appendChild(document.createTextNode(seg));
+    });
+  }
+  if (meta.title) { document.getElementById("ttl").textContent = meta.title; document.title = meta.title; }
+  document.getElementById("meta").textContent = [meta.repo, data.branch, "基準 " + (data.base || "").slice(0, 9), "先頭 " + (data.head || "").slice(0, 9)].filter(Boolean).join(" / ");
+  [["summary", "sumsec", "sumlist"], ["focus", "focsec", "foclist"]].forEach(function (k) {
+    var items = meta[k[0]];
+    if (!items || !items.length) return;
+    document.getElementById(k[1]).hidden = false;
+    items.forEach(function (s) { var li = document.createElement("li"); rich(li, s); document.getElementById(k[2]).appendChild(li); });
+  });
+  document.getElementById("mapsec").hidden = false;
+
+  var KIND_LABEL = { impl: "実装", test: "テスト", gen: "生成物" };
+  function kind(path) {
+    if (/(_mock\.|mocks?\/|\.gen\.|_gen\.|generated|\.pb\.|\.snap$|go\.sum$|package-lock\.json$|graphql\.schema\.json$)/i.test(path)) return "gen";
+    if (/(_test\.|\.test\.|\.spec\.|__tests__|(^|\/)tests?\/|(^|\/)spec\/)/.test(path)) return "test";
+    return "impl";
+  }
+  var LANG = { go: "go", js: "javascript", ts: "typescript", tsx: "typescript", rb: "ruby", py: "python", sql: "sql", json: "json", yml: "yaml", yaml: "yaml", md: "markdown", css: "css", html: "xml", sh: "bash", graphqls: "graphql", graphql: "graphql" };
+  function langOf(path) { var m = /\.([A-Za-z0-9]+)$/.exec(path); return m ? LANG[m[1].toLowerCase()] : undefined; }
+  function codeSpan(text, lang) {
+    var s = document.createElement("span");
+    try {
+      if (lang && hljs.getLanguage(lang)) s.innerHTML = hljs.highlight(text, { language: lang, ignoreIllegals: true }).value;
+      else s.textContent = text;
+    } catch (e) { s.textContent = text; }
+    return s;
+  }
+
+  var files = [], byPath = {};
+  function parse(raw) {
+    var out = [];
+    raw.split(/^diff --git /m).slice(1).forEach(function (chunk) {
+      var lines = chunk.split("\n");
+      var m = /^a\/(.+?) b\/(.+)$/.exec(lines[0]);
+      var path = m ? m[2] : lines[0];
+      var f = { path: path, status: "M", hunks: [], add: 0, del: 0, kind: kind(path), rows: [] };
+      var cur = null, o = 0, n = 0;
+      for (var i = 1; i < lines.length; i++) {
+        var l = lines[i];
+        if (!cur && /^new file mode/.test(l)) f.status = "A";
+        else if (!cur && /^deleted file mode/.test(l)) f.status = "D";
+        else if (/^@@ /.test(l)) {
+          var mh = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(l);
+          o = mh ? +mh[1] : 0; n = mh ? +mh[2] : 0;
+          cur = { head: l, rows: [] }; f.hunks.push(cur);
+        } else if (cur && l.length) {
+          var t = l[0], r = null;
+          if (t === "+") { f.add++; r = { t: "add", text: l.slice(1), o: 0, n: n, key: path + "|A" + n }; n++; }
+          else if (t === "-") { f.del++; r = { t: "del", text: l.slice(1), o: o, n: n, key: path + "|D" + o }; o++; }
+          else if (t === " ") { r = { t: "ctx", text: l.slice(1), o: o, n: n, key: null }; o++; n++; }
+          if (r) { r.els = []; r.pels = []; r.hi = f.hunks.length - 1; cur.rows.push(r); f.rows.push(r); }
+        }
+      }
+      out.push(f);
+    });
+    var flat = [];
+    (meta.order || []).forEach(function (g) { (g.paths || []).forEach(function (p) { flat.push(p); }); });
+    out.sort(function (a, b) {
+      var ia = flat.indexOf(a.path), ib = flat.indexOf(b.path);
+      return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib) || a.path.localeCompare(b.path);
+    });
+    return out;
+  }
+
+  function buildFns(f) {
+    var ranges = (data.fnr || {})[f.path] || [];
+    var map = {};
+    f.rows.forEach(function (r) {
+      for (var i = 0; i < ranges.length; i++) {
+        if (ranges[i].start <= r.n && r.n <= ranges[i].end) { r.fn = ranges[i].sym; break; }
+      }
+      if (r.fn) { (map[r.fn] = map[r.fn] || { sym: r.fn, rows: [], start: 0 }).rows.push(r); }
+    });
+    var list = [];
+    Object.keys(map).forEach(function (s) {
+      var g = map[s];
+      if (!g.rows.some(function (r) { return r.t !== "ctx"; })) return;
+      for (var i = 0; i < ranges.length; i++) if (ranges[i].sym === s) g.start = ranges[i].start;
+      list.push(g);
+    });
+    list.sort(function (a, b) { return a.start - b.start; });
+    var fg = (meta.fgraph || {})[f.path] || {};
+    var mf = fg.funcs || [];
+    list.forEach(function (g) {
+      var m = mf.filter(function (x) { return (x.sym || x.name) === g.sym; })[0] || {};
+      g.meta = m;
+      g.name = m.name || g.sym.replace(/^executionContext\./, "");
+      var all = g.rows.every(function (r) { return r.t === "add"; });
+      g.kind = m.kind || (all ? "new" : "changed");
+    });
+    mf.forEach(function (m) {
+      if (list.some(function (g) { return g.sym === (m.sym || m.name); })) return;
+      list.push({ sym: m.sym || m.name, name: m.name, kind: m.kind || "changed", meta: m, rows: [], start: 99999999 });
+    });
+    list.forEach(function (g) { g.crows = g.rows.filter(function (r) { return r.t !== "ctx"; }); g.file = f; });
+    f.fns = list;
+    f.note = fg.note || "";
+    f.crows = f.rows.filter(function (r) { return r.t !== "ctx"; });
+    f.nonfn = f.crows.filter(function (r) { return !r.fn; });
+  }
+
+  function isOk(r) { return !!ok[r.key]; }
+  function cnt(rows) { var c = 0; rows.forEach(function (r) { if (isOk(r)) c++; }); return c; }
+  function setRows(rows, v) {
+    rows.forEach(function (r) { if (v) ok[r.key] = true; else delete ok[r.key]; });
+    save(); refresh();
+  }
+
+  function rowTr(r, f, mode) {
+    var tr = el("tr", r.t + (r.t !== "ctx" && isOk(r) ? " ok" : ""));
+    var sign = r.t === "add" ? "+" : r.t === "del" ? "-" : " ";
+    var c1 = el("td", "n", r.t === "add" ? "" : String(r.o));
+    var c2 = el("td", "n", r.t === "del" ? "" : String(r.n));
+    var c3 = el("td", null, sign + " ");
+    c3.appendChild(codeSpan(r.text, langOf(f.path)));
+    var c0 = null;
+    if (mode === "all" || mode === "pall") {
+      c0 = el("td", "ckc");
+      if (r.t !== "ctx") {
+        var b = el("button", null, isOk(r) ? "✓" : "");
+        b.type = "button";
+        b.title = "この行を OK にする";
+        b.addEventListener("click", function () { setRows([r], !isOk(r)); });
+        c0.appendChild(b);
+        if (mode === "all") r.btn = b; else (r.pbtns = r.pbtns || []).push(b);
+      }
+    }
+    tr.dataset.quote = "全体 " + f.path + ":" + (r.t === "del" ? "旧" + r.o : r.n) + " " + r.text.trim().slice(0, 50);
+    tr.appendChild(c1); tr.appendChild(c2);
+    if (c0) tr.appendChild(c0);
+    tr.appendChild(c3);
+    if (r.t !== "ctx") (mode === "all" ? r.els : r.pels).push(tr);
+    return tr;
+  }
+
+  var cur = null;
+  var chipTargets = [];
+  function chip(it) {
+    var go = it.f && byPath[it.f];
+    var c = el("span", "chip" + (go ? " go" : ""));
+    c.textContent = it.n;
+    if (it.f) c.appendChild(el("small", null, it.f.split("/").pop()));
+    if (go) c.addEventListener("click", function () { openFile(it.f, true); });
+    return c;
+  }
+
+  function showFileMap() {
+    closePopup();
+    fnNodes = [];
+    document.getElementById("fnpanel").hidden = true;
+    document.getElementById("mapview").hidden = false;
+    document.getElementById("mapt").textContent = "ファイルの関係図";
+    var mv = document.getElementById("mapview");
+    if (mv.offsetHeight > 0) stageH = mv.offsetHeight;
+    if (window.commentsRefresh) window.commentsRefresh();
+  }
+
+  function openFile(path, scroll) {
+    var f = byPath[path];
+    if (!f) return;
+    closePopup();
+    fnNodes = [];
+    if (cur) cur.rows.forEach(function (r) { r.pels = []; r.pbtns = []; });
+    files.forEach(function (x) { x.fns && x.fns.forEach(function (g) { g.btn = null; g.box = null; g.stat = null; }); x.pstat = null; x.pbtn = null; });
+    cur = f;
+    var panel = document.getElementById("fnpanel");
+    panel.textContent = "";
+    var mv = document.getElementById("mapview");
+    if (!mv.hidden && mv.offsetHeight > 0) stageH = mv.offsetHeight;
+    panel.style.minHeight = stageH + "px";
+    panel.hidden = false;
+    mv.hidden = true;
+    document.getElementById("mapt").textContent = "関数の関係図";
+    var ph = el("div", "phead");
+    var back = el("button", "btn", "← ファイルの関係図へ戻る");
+    back.type = "button";
+    back.addEventListener("click", showFileMap);
+    ph.appendChild(back);
+    ph.appendChild(el("span", "tag", "レビュー順 " + ordNo(f.path)));
+    ph.appendChild(el("span", "tag " + f.status, f.status === "A" ? "新規" : f.status === "D" ? "削除" : "変更"));
+    ph.appendChild(el("span", "tag", KIND_LABEL[f.kind]));
+    ph.appendChild(el("span", "fname", f.path));
+    f.pstat = el("span", "stat");
+    ph.appendChild(f.pstat);
+    var all = el("button", "btn", "関数の行をすべて OK");
+    all.type = "button";
+    all.addEventListener("click", function () {
+      var rows = [];
+      f.fns.forEach(function (g) { rows = rows.concat(g.crows); });
+      var every = rows.length && rows.every(isOk);
+      setRows(rows, !every);
+    });
+    f.pbtn = all;
+    if (f.fns.some(function (g) { return g.crows.length; })) ph.appendChild(all);
+    panel.appendChild(ph);
+    if (f.note) panel.appendChild(el("div", "fnnote", f.note));
+    var hasDiffFn = f.fns.some(function (g) { return g.crows.length; });
+    if (f.fns.length) {
+      var gbox = el("div", "mapscroll");
+      var mb = el("div", "mapbox fg");
+      gbox.appendChild(mb);
+      panel.appendChild(gbox);
+      drawMap(mb, fnGraph(f), decorateFn);
+    }
+    if (!f.fns.some(function (g) { return g.crows.length; }) && f.crows.length) {
+      var pf = fileCode(f, "pall");
+      pf.classList.add("pfull");
+      panel.appendChild(pf);
+    }
+    var nf = f.nonfn.length;
+    if (nf && f.fns.length) panel.appendChild(el("p", "nonfn", "関数以外の変更が " + nf + " 行あります。型の定義などです。全体 diff で見ます。"));
+    refresh();
+    document.querySelectorAll("#order li").forEach(function (li) { li.classList.toggle("cur", li.dataset.path === path); });
+    nodeBadges.forEach(function (nb) { nb.box.classList.toggle("cur", nb.path === path); });
+    if (window.commentsRefresh) window.commentsRefresh();
+  }
+
+  function fileCode(f, mode) {
+    var code = el("div", "code");
+    if (!f.hunks.length) code.appendChild(el("div", "note", "差分の行はありません。"));
+    f.hunks.forEach(function (h) {
+      var t = el("table", "diff");
+      var tb = el("tbody");
+      var hr = el("tr", "hunk");
+      var hc = el("td", null, h.head);
+      hc.colSpan = 4;
+      hr.dataset.quote = "全体 " + f.path + " " + h.head;
+      hr.appendChild(hc);
+      tb.appendChild(hr);
+      h.rows.forEach(function (r) { tb.appendChild(rowTr(r, f, mode)); });
+      t.appendChild(tb);
+      code.appendChild(t);
+    });
+    return code;
+  }
+
+  var mainEl = document.getElementById("files");
+  function renderAll() {
+    mainEl.textContent = "";
+    files.forEach(function (f, idx) {
+      var box = el("section", "file");
+      box.id = "f" + idx;
+      var head = el("div", "fhead");
+      head.appendChild(el("span", "fnum", String(idx + 1)));
+      head.appendChild(el("span", "tag " + f.status, f.status === "A" ? "新規" : f.status === "D" ? "削除" : "変更"));
+      head.appendChild(el("span", "tag", KIND_LABEL[f.kind]));
+      head.appendChild(el("span", "fname", f.path));
+      var st = el("span", "stat");
+      st.innerHTML = '<span class="a">+' + f.add + '</span> <span class="d">-' + f.del + "</span>";
+      head.appendChild(st);
+      f.astat = el("span", "stat");
+      head.appendChild(f.astat);
+      var ab = el("button", "toggle", "このファイルをすべて OK");
+      ab.type = "button";
+      ab.addEventListener("click", function () { setRows(f.crows, !f.crows.every(isOk)); });
+      f.abtn = ab;
+      if (f.crows.length) head.appendChild(ab);
+      var tg = el("button", "toggle", "たたむ");
+      tg.type = "button";
+      head.appendChild(tg);
+      box.appendChild(head);
+      var code = fileCode(f, "all");
+      box.appendChild(code);
+      tg.addEventListener("click", function () { code.hidden = !code.hidden; tg.textContent = code.hidden ? "ひらく" : "たたむ"; });
+      f.box = box;
+      mainEl.appendChild(box);
+    });
+  }
+
+  var nodeBadges = [];
+  var fnNodes = [];
+  var pop = null;
+  var stageH = 420;
+  function buildSide() {
+    var box = document.getElementById("order");
+    box.textContent = "";
+    var used = {};
+    function addGroup(title, paths) {
+      if (title) box.appendChild(el("div", "grp", title));
+      var ol = el("ol");
+      paths.forEach(function (p) {
+        var f = byPath[p];
+        if (!f || used[p]) return;
+        used[p] = true;
+        var li = el("li");
+        li.dataset.path = p;
+        var a = el("a");
+        a.href = "#mapsec";
+        a.appendChild(el("span", "no", String(files.indexOf(f) + 1)));
+        a.appendChild(el("span", "ck", ""));
+        var nm = el("span", "nm", p.split("/").pop());
+        nm.appendChild(el("small", null, p.split("/").slice(-3, -1).join("/")));
+        a.appendChild(nm);
+        a.addEventListener("click", function (e) { e.preventDefault(); openFile(p, true); });
+        li.appendChild(a);
+        ol.appendChild(li);
+        f.li = li;
+      });
+      box.appendChild(ol);
+    }
+    (meta.order || []).forEach(function (g) { addGroup(g.group, g.paths || []); });
+    var rest = files.map(function (f) { return f.path; }).filter(function (p) { return !used[p]; });
+    if (rest.length) addGroup("そのほか", rest);
+  }
+
+  function refresh() {
+    var tl = 0, ol = 0, tf = 0, of = 0, non = 0, nonf = 0;
+    files.forEach(function (f) {
+      var c = cnt(f.crows), t = f.crows.length;
+      tl += t; ol += c;
+      var nn = f.nonfn.filter(function (r) { return !isOk(r); }).length;
+      non += nn; if (nn) nonf++;
+      f.crows.forEach(function (r) {
+        var on = isOk(r);
+        r.els.forEach(function (e) { e.classList.toggle("ok", on); });
+        r.pels.forEach(function (e) { e.classList.toggle("ok", on); });
+        if (r.btn) r.btn.textContent = on ? "✓" : "";
+        if (r.pbtns) r.pbtns.forEach(function (pb) { pb.textContent = on ? "✓" : ""; });
+      });
+      var full = t > 0 && c === t;
+      if (f.li) { f.li.classList.toggle("done", full); f.li.querySelector(".ck").textContent = t ? (full ? "✓" : c + "/" + t) : "-"; }
+      if (f.astat) f.astat.textContent = t ? "OK " + c + "/" + t : "";
+      if (f.abtn) { f.abtn.textContent = full ? "OK を外す" : "このファイルをすべて OK"; }
+      f.fns.forEach(function (g) {
+        if (g.crows.length) { tf++; if (g.crows.every(isOk)) of++; }
+        if (g.stat) {
+          var gc = cnt(g.crows);
+          g.stat.textContent = g.crows.length ? "変更 " + g.crows.length + " 行 ・ OK " + gc : "差分なし";
+          var gfull = g.crows.length > 0 && gc === g.crows.length;
+          if (g.btn) { g.btn.textContent = gfull ? "OK を外す" : "この関数を OK"; g.btn.classList.toggle("on", gfull); }
+          if (g.box) g.box.classList.toggle("done", gfull);
+        }
+      });
+      if (f === cur && f.pstat) f.pstat.textContent = t ? "OK " + c + "/" + t + " 行" : "";
+      if (f === cur && f.pbtn) {
+        var rows = []; f.fns.forEach(function (g) { rows = rows.concat(g.crows); });
+        f.pbtn.textContent = rows.length && rows.every(isOk) ? "関数の OK を外す" : "関数の行をすべて OK";
+      }
+    });
+    nodeBadges.forEach(function (nb) {
+      var f = byPath[nb.path];
+      if (!f) return;
+      var fr = [];
+      f.fns.forEach(function (g) { fr = fr.concat(g.crows); });
+      var rs = fr.length ? fr : f.crows;
+      var c = cnt(rs), t = rs.length;
+      nb.el.textContent = t ? (c === t ? "✓ OK" : "OK " + c + "/" + t) : "";
+      nb.box.classList.toggle("allok", t > 0 && c === t);
+    });
+    fnNodes.forEach(function (fnn) {
+      var g = fnn.g, t2 = g.crows.length, c2 = cnt(g.crows);
+      fnn.el.textContent = t2 ? (c2 === t2 ? "✓ OK" : "OK " + c2 + "/" + t2) : "";
+      fnn.box.classList.toggle("allok", t2 > 0 && c2 === t2);
+    });
+    popUpdate();
+    function set(id, s) { var e = document.getElementById(id); if (e) e.textContent = s; }
+    set("pl", ol + " / " + tl); set("sl", ol + " / " + tl);
+    set("pf", of + " / " + tf); set("sf", of + " / " + tf);
+    set("sn", non + " 行 (" + nonf + " ファイル)");
+    document.getElementById("barfill").style.width = (tl ? (ol / tl) * 100 : 0) + "%";
+  }
+
+  document.getElementById("hideok").addEventListener("change", function (e) { document.getElementById("files").classList.toggle("hideok", e.target.checked); });
+
+  function drawMap(box, g, decorate) {
+    box.textContent = "";
+    var NW = 200, GAP = 70, TOP = 24;
+    var nodes = {};
+    g.nodes.forEach(function (n) {
+      var d = el("div", "nd " + n.kind + (n.go ? " go" : "") + (n.own ? " own" : ""));
+      var tag = { new: "新規", changed: "変更", deleted: "削除", context: "既存" }[n.kind];
+      d.appendChild(el("div", "nn", n.name));
+      var nl = el("div", "nl");
+      nl.textContent = tag + (n.lines && n.lines.length ? " ・ " + n.lines.join(" ／ ") : "");
+      d.appendChild(nl);
+      if (decorate) decorate(n, d, nl);
+      d.style.left = n.layer * (NW + GAP) + "px";
+      d.style.top = "0px";
+      d.style.visibility = "hidden";
+      box.appendChild(d);
+      nodes[n.id] = { n: n, d: d };
+    });
+    box.style.minWidth = (g.layers.length * (NW + GAP)) + "px";
+    g.layers.forEach(function (l, i) {
+      var c = el("div", "mapcol", l);
+      c.style.left = i * (NW + GAP) + "px";
+      c.title = l;
+      box.appendChild(c);
+    });
+    var capH = 0;
+    Array.prototype.forEach.call(box.querySelectorAll(".mapcol"), function (c) { capH = Math.max(capH, c.offsetHeight); });
+    if (capH + 8 > TOP) { TOP = capH + 8; }
+    var ys = {}, bottom = 0;
+    g.nodes.forEach(function (n) {
+      var y = ys[n.layer] == null ? TOP : ys[n.layer];
+      var h = nodes[n.id].d.offsetHeight;
+      nodes[n.id].d.style.top = y + "px";
+      nodes[n.id].d.style.visibility = "visible";
+      nodes[n.id].y = y; nodes[n.id].h = h;
+      ys[n.layer] = y + h + 14;
+      bottom = Math.max(bottom, y + h);
+    });
+    box.style.height = bottom + 8 + "px";
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    var defs = document.createElementNS(NS, "defs");
+    var mk = document.createElementNS(NS, "marker");
+    mk.setAttribute("id", "ar"); mk.setAttribute("viewBox", "0 0 8 8"); mk.setAttribute("refX", "7"); mk.setAttribute("refY", "4");
+    mk.setAttribute("markerWidth", "7"); mk.setAttribute("markerHeight", "7"); mk.setAttribute("orient", "auto-start-reverse");
+    var pp = document.createElementNS(NS, "path");
+    pp.setAttribute("d", "M0,0 L8,4 L0,8 z"); pp.setAttribute("style", "fill:var(--muted)");
+    mk.appendChild(pp); defs.appendChild(mk); svg.appendChild(defs);
+    g.edges.forEach(function (e) {
+      var a = nodes[e[0]], b = nodes[e[1]];
+      if (!a || !b) return;
+      if (a.n.layer === b.n.layer) return;
+      var back = a.n.layer > b.n.layer;
+      var L = back ? b : a, R = back ? a : b;
+      var x1 = L.n.layer * (NW + GAP) + NW, y1 = L.y + L.h / 2;
+      var x2 = R.n.layer * (NW + GAP), y2 = R.y + R.h / 2;
+      var dx = (x2 - x1) / 2;
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", "M" + x1 + "," + y1 + " C" + (x1 + dx) + "," + y1 + " " + (x2 - dx) + "," + y2 + " " + x2 + "," + y2);
+      path.setAttribute("class", "mapedge" + (e[2] === "old" ? " old" : ""));
+      path.setAttribute(back ? "marker-start" : "marker-end", "url(#ar)");
+      svg.appendChild(path);
+    });
+    box.insertBefore(svg, box.firstChild);
+    if (g.band) {
+      var band = el("div", "mapband");
+      band.style.left = g.band[0] * (NW + GAP) - 12 + "px";
+      band.style.width = (g.band[1] - g.band[0] + 1) * (NW + GAP) - GAP + 24 + "px";
+      box.insertBefore(band, box.firstChild);
+    }
+  }
+
+  function autoGraph() {
+    var groups = (meta.order && meta.order.length) ? meta.order : [{ group: "ファイル", paths: [] }];
+    var placed = {}, layers = [], nodes = [];
+    function kindOf(f) { return f.status === "A" ? "new" : f.status === "D" ? "deleted" : "changed"; }
+    groups.forEach(function (gr, li) {
+      layers.push(gr.group || "ファイル");
+      (gr.paths || []).forEach(function (p) {
+        var f = byPath[p];
+        if (!f || placed[p]) return;
+        placed[p] = true;
+        nodes.push({ id: "a" + nodes.length, name: p.split("/").pop(), layer: li, path: p, kind: kindOf(f), lines: [] });
+      });
+    });
+    var rest = files.filter(function (f) { return !placed[f.path]; });
+    if (rest.length) {
+      layers.push("そのほか");
+      rest.forEach(function (f) {
+        nodes.push({ id: "a" + nodes.length, name: f.path.split("/").pop(), layer: layers.length - 1, path: f.path, kind: kindOf(f), lines: [] });
+      });
+    }
+    var idOf = {};
+    nodes.forEach(function (n) { if (n.path) idOf[n.path] = n.id; });
+    var edges = [], seenE = {};
+    function addFileEdge(from, to) {
+      var a = idOf[from], b = idOf[to], k = a + ">" + b;
+      if (!a || !b || a === b || seenE[k]) return;
+      seenE[k] = 1; edges.push([a, b]);
+    }
+    files.forEach(function (f) {
+      (f.fns || []).forEach(function (g) {
+        ((g.meta && g.meta.uses) || []).forEach(function (u) { if (u.f) addFileEdge(f.path, u.f); });
+        ((g.meta && g.meta.usedBy) || []).forEach(function (u) { if (u.f) addFileEdge(u.f, f.path); });
+      });
+    });
+    return { layers: layers, nodes: nodes, edges: edges };
+  }
+
+  function renderMap() {
+    var g = data.graph;
+    var box = document.getElementById("map");
+    if (!g || !g.nodes || !g.nodes.length) g = autoGraph();
+    if (!box || !g.nodes) return;
+    nodeBadges = [];
+    g.nodes.forEach(function (n) { n.go = !!n.path; });
+    drawMap(box, g, function (n, d, nl) {
+      addOrd(d, n.path);
+      if (n.path) { var bd = el("span", "bd", ""); nl.appendChild(bd); nodeBadges.push({ path: n.path, el: bd, box: d }); }
+      if (n.attach && n.attach.length) {
+        var na = el("div", "na");
+        n.attach.forEach(function (a) {
+          var s = el("span", "at", "▸ " + a.label);
+          var an = ordNo(a.path);
+          if (an) s.insertBefore(el("span", "ord", an), s.firstChild);
+          s.addEventListener("click", function (e) { e.stopPropagation(); openFile(a.path, true); });
+          na.appendChild(s);
+        });
+        d.appendChild(na);
+      }
+      if (n.path) d.addEventListener("click", function () { openFile(n.path, true); });
+    });
+  }
+
+  function ordNo(path) {
+    var f = path && byPath[path];
+    return f ? String(files.indexOf(f) + 1) : "";
+  }
+  function addOrd(d, path) {
+    var no = ordNo(path);
+    if (no) d.firstChild.insertBefore(el("span", "ord", no), d.firstChild.firstChild);
+  }
+
+  function baseName(n) { return String(n).replace(/\s*[（(].*$/, ""); }
+  function matchFn(file, it) {
+    if (!file || !file.fns) return null;
+    var b = baseName(it.n);
+    for (var i = 0; i < file.fns.length; i++) {
+      var g = file.fns[i];
+      if (g.name === b || g.sym === b || g.sym.split(".").pop() === b) return g;
+    }
+    return null;
+  }
+  function fnGraph(f) {
+    var layerOf = {}, byId = {}, edges = [], seen = {}, ext = [], extKey = {};
+    f.fns.forEach(function (g, i) { g.nid = "f" + i; layerOf[g.nid] = 1; byId[g.nid] = g; });
+    function local(it) {
+      return it.f === f.path ? matchFn(f, it) : null;
+    }
+    function addEdge(a, b) { var k = a + ">" + b; if (!seen[k]) { seen[k] = 1; edges.push([a, b]); } }
+    function extNode(it) {
+      var k = it.n + "|" + (it.f || "");
+      if (!extKey[k]) { extKey[k] = "e" + ext.length; ext.push({ id: extKey[k], it: it }); }
+      return extKey[k];
+    }
+    var localEdges = [], usedExt = [], usesExt = [];
+    f.fns.forEach(function (g) {
+      ((g.meta && g.meta.usedBy) || []).forEach(function (u) {
+        var l = local(u);
+        if (l) localEdges.push([l.nid, g.nid]);
+        else { var id = extNode(u); usedExt.push(id); addEdge(id, g.nid); }
+      });
+      ((g.meta && g.meta.uses) || []).forEach(function (u) {
+        var l = local(u);
+        if (l) localEdges.push([g.nid, l.nid]);
+        else { var id2 = extNode(u); usesExt.push(id2); addEdge(g.nid, id2); }
+      });
+    });
+    for (var pass = 0; pass < 8; pass++) {
+      localEdges.forEach(function (e) { if (e[0] !== e[1] && layerOf[e[1]] <= layerOf[e[0]]) layerOf[e[1]] = layerOf[e[0]] + 1; });
+    }
+    localEdges.forEach(function (e) { if (e[0] !== e[1]) addEdge(e[0], e[1]); });
+    var maxFn = 1;
+    f.fns.forEach(function (g) { maxFn = Math.max(maxFn, layerOf[g.nid]); });
+    var nodes = [];
+    var onlyUsed = {}, onlyUses = {};
+    usedExt.forEach(function (id) { onlyUsed[id] = 1; });
+    usesExt.forEach(function (id) { onlyUses[id] = 1; });
+    ext.forEach(function (x) {
+      var go = !!(x.it.f && byPath[x.it.f]);
+      nodes.push({ id: x.id, name: x.it.n, kind: go ? "changed" : "context", layer: onlyUses[x.id] && !onlyUsed[x.id] ? maxFn + 1 : 0,
+        lines: x.it.f ? [x.it.f.split("/").pop()] : [], go: go, path: go ? x.it.f : null,
+        fn: go ? matchFn(byPath[x.it.f], x.it) : null, other: true });
+    });
+    f.fns.forEach(function (g) {
+      nodes.push({ id: g.nid, name: g.name, kind: g.kind, layer: layerOf[g.nid], fn: g, go: true, own: true,
+        lines: [g.crows.length ? "変更 " + g.crows.length + " 行" : "差分なし"] });
+    });
+    nodes.sort(function (a, b) { return a.layer - b.layer; });
+    var layers = [];
+    for (var i = 0; i <= maxFn + 1; i++) layers.push(i === 0 ? "他のファイルの関数 (使う側)" : i === maxFn + 1 ? "他のファイルの関数 (使われる側)" : "このファイルの関数");
+    return { layers: layers, nodes: nodes, edges: edges, band: [1, maxFn] };
+  }
+  var ntip = null;
+  function hideTip() { if (ntip) { ntip.remove(); ntip = null; } }
+  function tipFor(d, text) {
+    d.addEventListener("mouseenter", function () {
+      hideTip();
+      ntip = el("div", "ntip", text);
+      document.body.appendChild(ntip);
+      var r = d.getBoundingClientRect();
+      var top = r.bottom + 6;
+      if (top + ntip.offsetHeight > window.innerHeight) top = Math.max(4, r.top - ntip.offsetHeight - 6);
+      ntip.style.top = top + "px";
+      ntip.style.left = Math.max(4, Math.min(r.left, window.innerWidth - ntip.offsetWidth - 4)) + "px";
+    });
+    d.addEventListener("mouseleave", hideTip);
+  }
+  function decorateFn(n, d, nl) {
+    if (n.fn) {
+      var tip = (n.fn.meta && n.fn.meta.note) || (n.fn.file && n.fn.file.note) || "";
+      if (tip) tipFor(d, tip);
+      var bd = el("span", "bd", "");
+      nl.appendChild(bd);
+      if (n.fn.meta && n.fn.meta.precedent) nl.appendChild(el("span", "pcm", " ・ 踏襲元あり"));
+      fnNodes.push({ g: n.fn, el: bd, box: d });
+      if (n.other) addOrd(d, n.path);
+      d.addEventListener("click", function () { openPopup(n.fn); });
+    } else if (n.path) {
+      addOrd(d, n.path);
+      d.addEventListener("click", function () { openFile(n.path, true); });
+    }
+  }
+
+  function closePopup() {
+    hideTip();
+    if (!pop) return;
+    pop.g.rows.forEach(function (r) { r.pels = []; });
+    pop.ov.remove();
+    pop = null;
+  }
+  function popUpdate() {
+    if (!pop) return;
+    var g = pop.g, t = g.crows.length, c = cnt(g.crows), full = t > 0 && c === t;
+    pop.stat.textContent = t ? "変更 " + t + " 行 ・ OK " + c : "差分なし";
+    pop.btn.textContent = full ? "OK を外す" : "この関数を OK";
+    pop.btn.classList.toggle("on", full);
+    pop.bx.classList.toggle("done", full);
+  }
+  function openPopup(g) {
+    closePopup();
+    var f = g.file;
+    var ov = el("div", "pop");
+    var bx = el("div", "popbox");
+    var hd = el("div", "pophd");
+    hd.appendChild(el("span", "tag", { new: "新規", changed: "変更" }[g.kind] || "変更"));
+    var ttl = el("h3", "fname", g.name);
+    ttl.dataset.quote = "関数 " + f.path + " " + g.name;
+    hd.appendChild(ttl);
+    var stat = el("span", "stat");
+    hd.appendChild(stat);
+    var btn = el("button", "btn", "この関数を OK");
+    btn.type = "button";
+    btn.addEventListener("click", function () { if (g.crows.length) setRows(g.crows, !g.crows.every(isOk)); });
+    if (g.crows.length) hd.appendChild(btn);
+    var x = el("button", "btn", "閉じる");
+    x.type = "button";
+    x.addEventListener("click", closePopup);
+    hd.appendChild(x);
+    bx.appendChild(hd);
+    bx.appendChild(el("div", "popfile", f.path));
+    if (g.meta && g.meta.note) bx.appendChild(el("div", "fnnote", g.meta.note));
+    var body = el("div", "popbody");
+    if (g.rows.length) {
+      var code = el("div", "code");
+      var t = el("table", "diff");
+      var lastHi = -1;
+      var tb = null;
+      g.rows.forEach(function (rw) {
+        if (tb === null || (lastHi >= 0 && rw.hi !== lastHi)) {
+          if (tb !== null) {
+            var gp = el("tr"); var gc = el("td", "gap", "⋯"); gc.colSpan = 3; gp.appendChild(gc); t.appendChild(gp);
+          }
+          tb = el("tbody");
+          t.appendChild(tb);
+        }
+        lastHi = rw.hi;
+        tb.appendChild(rowTr(rw, f, "panel"));
+      });
+      code.appendChild(t);
+      body.appendChild(code);
+    } else {
+      body.appendChild(el("div", "nodiff", "この関数の変更行は、差分にありません。"));
+    }
+    var pc = g.meta && g.meta.precedent;
+    if (pc) {
+      var det = el("details", "prec");
+      var sm = el("summary", null, "踏襲元のコードを見る: " + pc.name);
+      det.appendChild(sm);
+      det.appendChild(el("div", "popfile", pc.path + " " + pc.start + "-" + pc.end + " 行"));
+      var pcode = el("div", "code");
+      var pt = el("table", "diff");
+      pc.text.split("\n").forEach(function (line, i) {
+        var tr = el("tr", "ctx");
+        tr.appendChild(el("td", "n", String(pc.start + i)));
+        var c = el("td", null, "  ");
+        c.appendChild(codeSpan(line, langOf(pc.path)));
+        tr.appendChild(c);
+        pt.appendChild(tr);
+      });
+      pcode.appendChild(pt);
+      det.appendChild(pcode);
+      body.appendChild(det);
+    }
+    bx.appendChild(body);
+    ov.appendChild(bx);
+    ov.addEventListener("click", function (e) { if (e.target === ov) closePopup(); });
+    document.body.appendChild(ov);
+    pop = { g: g, ov: ov, bx: bx, stat: stat, btn: btn };
+    popUpdate();
+    refresh();
+    if (window.commentsRefresh) window.commentsRefresh();
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePopup(); });
+
+  files = parse(data.all);
+  files.forEach(function (f) { byPath[f.path] = f; buildFns(f); });
+  renderAll();
+  buildSide();
+  renderMap();
+  refresh();
+  if (window.commentsRefresh) window.commentsRefresh();
+  var first = (meta.order && meta.order[0] && meta.order[0].paths && meta.order[0].paths[0]);
+  var hit = files.filter(function (f) { return f.fns.some(function (g) { return g.crows.length; }); })[0];
+  openFile(byPath[first] && byPath[first].fns.some(function (g) { return g.crows.length; }) ? first : (hit ? hit.path : files[0].path), false);
+  showFileMap();
+})();
+</script>
+<script src="../comments.js"></script>

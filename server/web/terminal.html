@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コマンド実行</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  :root { --bg:#fff; --fg:#1d1c1d; --mute:#616061; --line:#ddd; --accent:#1264a3; --pre:#f4f4f4; --danger:#b42318; --ok:#1a7f37; --card:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1a1d21; --fg:#d1d2d3; --mute:#9a9b9c; --line:#383b3f; --accent:#4fa3e0; --pre:#222529; --danger:#f0746b; --ok:#4cc27a; --card:#1f2327; } }
+  * { box-sizing: border-box; }
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+  body { background:var(--bg); color:var(--fg); font:14px/1.6 system-ui,sans-serif; max-width:1120px; margin:0 auto; padding:10px 14px 14px; }
+  header { display:flex; align-items:center; gap:10px; margin-bottom:2px; }
+  header h1 { font-size:16px; margin:0; flex:1; }
+  header a { color:var(--accent); text-decoration:none; font-size:13px; }
+  h2 { font-size:13px; color:var(--mute); font-weight:600; margin:14px 0 6px; display:flex; align-items:center; gap:8px; }
+  .count { background:var(--accent); color:#fff; border-radius:10px; padding:0 8px; font-size:11px; }
+  .count.zero { background:var(--line); color:var(--mute); }
+  button { font:inherit; font-size:13px; background:var(--accent); color:#fff; border:1px solid transparent; border-radius:6px; padding:5px 12px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.ghost { background:transparent; color:var(--fg); border-color:var(--line); }
+  button.danger { background:transparent; color:var(--danger); border-color:var(--danger); }
+  button.small { padding:2px 8px; font-size:12px; }
+  .q { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:6px 0; }
+  .q .meta { color:var(--mute); font-size:12px; }
+  .q .meta b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--fg); font-size:13px; line-height:1.4; }
+  .q .meta .sub { display:block; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  pre { background:var(--pre); border-radius:6px; padding:8px 10px; margin:6px 0; overflow:auto; white-space:pre-wrap; word-break:break-all; font:12.5px/1.5 ui-monospace,Menlo,monospace; }
+  .btns { display:flex; gap:6px; align-items:center; }
+  .btns button { padding:5px 10px; white-space:nowrap; }
+  .btns .sp { flex:1; }
+  .reason { display:flex; gap:8px; margin-top:8px; }
+  .reason[hidden] { display:none; }
+  .reason input { flex:1; font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  .empty { color:var(--mute); font-size:13px; padding:2px; margin:4px 0; }
+  #presets { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs { display:flex; gap:4px; align-items:flex-end; flex-wrap:wrap; }
+  .tab { display:flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--line); border-bottom:0; border-radius:6px 6px 0 0; background:var(--pre); color:var(--mute); cursor:pointer; font-size:12px; max-width:220px; }
+  .tab.on { background:#000; color:#fff; border-color:#000; }
+  .tab span.t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tab .x { opacity:.7; padding:0 2px; }
+  .tab .dot { width:7px; height:7px; border-radius:50%; background:var(--ok); flex:none; }
+  .tab.done .dot { background:var(--mute); }
+  .panes { background:#000; border-radius:0 8px 8px 8px; padding:8px; }
+  .pane { height:min(58vh, 560px); }
+  .cols { display:grid; grid-template-columns:minmax(300px, 400px) minmax(0, 1fr); gap:14px; align-items:start; }
+  .cols h2:first-child { margin-top:4px; }
+  .right { position:sticky; top:12px; min-width:0; }
+  .q pre { max-height:9em; }
+  .compose { display:flex; gap:8px; align-items:stretch; margin:10px 0 0; }
+  .compose textarea { flex:1; min-width:0; resize:none; font:12.5px/1.5 ui-monospace,Menlo,monospace; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  body.framed header { padding-right:34px; }
+  .cols.solo { grid-template-columns:minmax(0, 1fr); }
+  .cols.solo .left { width:100%; max-width:760px; margin:0 auto; }
+  @media (max-width: 760px) { .cols { grid-template-columns:minmax(0, 1fr); } .right { position:static; } }
+  .h { border:1px solid var(--line); background:var(--card); border-radius:8px; margin:5px 0; }
+  .h .hh { display:grid; grid-template-columns:auto auto minmax(0, 1fr); gap:8px; align-items:baseline; padding:6px 10px; cursor:pointer; }
+  .h .hc { font:12px ui-monospace,Menlo,monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .h .sub { color:var(--mute); font-size:12px; white-space:nowrap; }
+  .h .hb { display:inline-block; padding:0 8px; border-radius:10px; font-size:12px; }
+  .h .hb.ok { background:rgba(26,127,55,.15); color:var(--ok); }
+  .h .hb.failed { background:rgba(180,35,24,.15); color:var(--danger); }
+  .h .hb.running { background:rgba(29,78,216,.15); color:var(--accent); }
+  .h .hb.other { background:var(--pre); color:var(--mute); }
+  .h .hd { border-top:1px solid var(--line); padding:6px 10px 8px; }
+  .h .hd pre { max-height:14em; margin:6px 0 0; }
+  .tstate { color:var(--mute); font-size:12px; margin:6px 0 0; min-height:1.4em; }
+  #out { white-space:pre-wrap; }
+  [hidden] { display:none !important; }
+  body.framed { max-width:none; height:100vh; margin:0; display:flex; flex-direction:column; overflow:hidden; }
+  body.framed .cols { flex:1; min-height:0; align-items:stretch; }
+  body.framed .cols > section { min-height:0; overflow-y:auto; padding-right:2px; }
+  body.framed .cols.solo .left { max-width:none; }
+  body.framed .right { position:static; }
+  body.framed .pane { height:calc(100vh - 190px); }
+</style>
+</head>
+<body>
+<header>
+  <h1>コマンド実行</h1>
+  <button id="goback" type="button" class="ghost small" hidden>元のページに戻る</button>
+</header>
+
+<div class="cols solo" id="maincols">
+<section class="left">
+<h2 id="presethead" hidden>よく使うコマンド</h2>
+<div id="presets"></div>
+<div class="compose">
+  <textarea id="cmdtext" rows="2" placeholder="コマンドを書いて、依頼として積む。Enter で積む、Shift と Enter で改行"></textarea>
+  <button id="cmdadd" type="button">積む</button>
+</div>
+<p id="cmdstate" class="empty" hidden></p>
+<h2>待ちの依頼 <span id="qcount" class="count zero">0</span></h2>
+<div id="queue"></div>
+<p id="qstate" class="empty">読み込み中</p>
+
+<h2>履歴 <span id="hcount" class="count zero">0</span></h2>
+<div id="history"></div>
+<p id="hstate" class="empty">まだ実行した依頼はありません</p>
+</section>
+
+<section class="right" id="rightcol" hidden>
+<div id="termarea" hidden>
+  <div class="tabs" id="tabs"></div>
+  <div class="panes" id="panes"></div>
+  <p class="tstate"><span id="termstate"></span> <button id="termkill" type="button" class="danger small" hidden>終了させる</button></p>
+</div>
+
+<div id="outwrap" hidden>
+  <h2>出力</h2>
+  <pre id="out"></pre>
+</div>
+</section>
+</div>
+
+<script src="miniterm.js"></script>
+<script>if (window.top !== window) document.body.classList.add("framed");</script>
+
+<script>
+(function () {
+  var out = document.getElementById("out");
+  var outwrap = document.getElementById("outwrap");
+  document.getElementById("goback").hidden = window.top !== window || !window.opener;
+
+  function api(path, body, token) {
+    var opt = { headers: {} };
+    if (token) opt.headers["X-Token"] = token;
+    if (body !== undefined) {
+      opt.method = "POST";
+      if (body !== null) {
+        opt.headers["Content-Type"] = "application/json";
+        opt.body = JSON.stringify(body);
+      }
+    }
+    return fetch(path, opt).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); });
+  }
+  function el(tag, props, kids) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { n[k] = props[k]; });
+    (kids || []).forEach(function (c) { n.append(c); });
+    return n;
+  }
+  function stampOf(id) {
+    var m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(id);
+    return m ? m[2] + "/" + m[3] + " " + m[4] + ":" + m[5] : "";
+  }
+  function originOf(item) {
+    var o = item.origin || item.pane || "";
+    var m = /^(.*) \((.+)\)$/.exec(o);
+    return m ? { title: m[1], token: m[2] } : { title: o, token: "" };
+  }
+
+  var qbox = document.getElementById("queue");
+  var qstate = document.getElementById("qstate");
+  var qcount = document.getElementById("qcount");
+  var lastSig = null;
+
+  function showOut(text) { outwrap.hidden = false; out.textContent = text; layout(); }
+
+  function showLog(id, left) {
+    api("/api/queue/log?id=" + encodeURIComponent(id)).then(function (r) {
+      if (r.ok) showOut(r.body.output + "\n--\nここまでの出力です。完了や失敗は claude に通知されます");
+      if (left > 0) setTimeout(function () { showLog(id, left - 1); }, 2000);
+    });
+  }
+
+  function act(kind, item, btns, reason) {
+    btns.forEach(function (b) { b.disabled = true; });
+    var body = { id: item.id, sha: item.sha };
+    if (kind === "reject") body.reason = reason || "";
+    api("/api/queue/" + kind, body).then(function (r) {
+      if (!r.ok) {
+        showOut("エラー " + r.status + ": " + (r.body.error || "") + "\n依頼の内容が変わったか、すでに処理された可能性があります");
+      } else if (kind === "run") {
+        showOut("実行を開始しました: " + item.id);
+        showLog(item.id, 8);
+      } else {
+        showOut("拒否しました: " + item.id + (reason ? "\n理由: " + reason : ""));
+      }
+      lastSig = null;
+      loadQueue();
+    });
+  }
+
+  var termarea = document.getElementById("termarea");
+  var rightcol = document.getElementById("rightcol");
+  var maincols = document.getElementById("maincols");
+  function layout() {
+    var open = sessions.length > 0 || !outwrap.hidden;
+    rightcol.hidden = !open;
+    maincols.classList.toggle("solo", !open);
+  }
+  var tabsEl = document.getElementById("tabs");
+  var panesEl = document.getElementById("panes");
+  var termstate = document.getElementById("termstate");
+  var termkill = document.getElementById("termkill");
+  var sessions = [];
+  var active = null;
+  var MAX = 4;
+
+  function bytes(b64) { return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); }); }
+  function running() { return sessions.filter(function (x) { return !x.exited; }).length; }
+
+  function activate(s) {
+    active = s;
+    sessions.forEach(function (x) {
+      var on = x === s;
+      x.pane.style.display = on ? "block" : "none";
+      x.tab.className = "tab" + (on ? " on" : "") + (x.exited ? " done" : "");
+    });
+    termstate.textContent = s ? s.status : "";
+    termkill.hidden = !s || s.exited;
+    termkill.disabled = false;
+    if (s && s.term) { s.term.fit(); s.term.focus(); }
+  }
+
+  function refreshChrome() {
+    termarea.hidden = sessions.length === 0;
+    layout();
+  }
+
+  function removeSession(s) {
+    var i = sessions.indexOf(s);
+    if (i < 0) return;
+    sessions.splice(i, 1);
+    if (s.es) s.es.close();
+    if (s.term) s.term.dispose();
+    s.pane.remove();
+    s.tab.remove();
+    if (active === s) activate(sessions[sessions.length - 1] || null);
+    refreshChrome();
+  }
+
+  function newSession(label) {
+    var pane = el("div", { className: "pane" });
+    panesEl.append(pane);
+    var s = { sid: null, label: label, pane: pane, term: null, es: null, exited: false, status: "準備しています", chain: Promise.resolve() };
+    var x = el("span", { className: "x", textContent: "×", title: "閉じる。動いている端末は終了させます" });
+    s.tab = el("div", { className: "tab" }, [el("span", { className: "dot" }), el("span", { className: "t", textContent: label, title: label }), x]);
+    s.tab.addEventListener("click", function () { activate(s); });
+    x.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (!s.exited && s.sid && !confirm("動いている端末を終了させて、閉じますか")) return;
+      if (!s.exited && s.sid) api("/api/pty/" + s.sid + "/kill", {});
+      removeSession(s);
+    });
+    tabsEl.append(s.tab);
+    sessions.push(s);
+    termarea.hidden = false;
+    layout();
+    activate(s);
+    s.term = new MiniTerm(pane);
+    activate(s);
+    refreshChrome();
+    return s;
+  }
+
+  function connect(s, sid) {
+    s.sid = sid;
+    s.es = new EventSource("/api/pty/" + sid + "/stream");
+    s.status = "実行中。入力はこの画面に直接してください";
+    if (active === s) activate(s);
+    s.es.onmessage = function (e) { s.term.write(bytes(e.data)); };
+    s.es.addEventListener("exit", function (e) {
+      s.es.close();
+      s.exited = true;
+      s.status = "終了しました exit=" + e.data;
+      s.term.write("\r\n\x1b[2m[" + s.status + "]\x1b[0m\r\n");
+      if (active === s) activate(s); else s.tab.className = "tab done";
+      refreshChrome();
+      lastSig = null;
+      loadQueue();
+    });
+    s.term.onData(function (d) {
+      if (s.exited) return;
+      s.chain = s.chain.then(function () { return api("/api/pty/" + sid + "/input", { data: d }); });
+    });
+    s.term.onResize(function (size) { if (!s.exited) api("/api/pty/" + sid + "/resize", { cols: size.cols, rows: size.rows }); });
+    s.term.focus();
+  }
+
+  function fail(s, text) {
+    s.exited = true;
+    s.status = text;
+    s.term.write("\r\n\x1b[31m" + text + "\x1b[0m\r\n");
+    if (active === s) activate(s);
+    refreshChrome();
+  }
+
+  function startPty(item, btns) {
+    if (running() >= MAX) { showOut("動いている端末が多すぎます。どれかを終わらせてください"); return; }
+    btns.forEach(function (b) { b.disabled = true; });
+    var first = (item.body || "").trim().split("\n")[0];
+    var s = newSession(first.length > 28 ? first.slice(0, 28) + "…" : first);
+    api("/api/queue/run-pty", { id: item.id, sha: item.sha, cols: s.term.cols, rows: s.term.rows }).then(function (r) {
+      if (!r.ok) {
+        fail(s, "開始できませんでした。" + (r.body.error || "") + "。依頼の内容が変わったか、すでに処理された可能性があります");
+        lastSig = null; loadQueue();
+        return;
+      }
+      connect(s, r.body.session);
+      lastSig = null; loadQueue();
+    }).catch(function (e) { fail(s, "開始できませんでした。" + e.message); });
+  }
+
+  var cmdtext = document.getElementById("cmdtext");
+  var cmdadd = document.getElementById("cmdadd");
+  var cmdstate = document.getElementById("cmdstate");
+  function addCommand() {
+    var text = cmdtext.value.trim();
+    if (!text) return;
+    cmdadd.disabled = true;
+    api("/api/queue/add", { body: text }).then(function (res) {
+      cmdadd.disabled = false;
+      cmdstate.hidden = res.ok;
+      if (res.ok) {
+        cmdtext.value = "";
+      } else {
+        cmdstate.textContent = res.status === 409 ? "同じ依頼がすでに積まれています" : "積めませんでした (" + res.status + ")";
+      }
+      lastSig = null;
+      loadQueue();
+    });
+  }
+  cmdadd.onclick = addCommand;
+  cmdtext.onkeydown = function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addCommand(); }
+  };
+  termkill.onclick = function () {
+    if (!active || active.exited) return;
+    termkill.disabled = true;
+    api("/api/pty/" + active.sid + "/kill", {});
+  };
+  window.addEventListener("resize", function () { if (active && active.term) active.term.fit(); });
+
+  function renderItem(item) {
+    var o = originOf(item);
+    var sub = stampOf(item.id) + (o.token ? " ・ " + o.token : "");
+    var meta = el("div", { className: "meta" }, [el("b", { textContent: o.title, title: o.title }), el("span", { className: "sub", textContent: sub, title: sub })]);
+    var pre = el("pre", { textContent: item.body });
+    var pty = el("button", { textContent: "端末で実行", title: "この画面の端末で実行します。対話が要るコマンドも動きます" });
+    var run = el("button", { textContent: "実行して通知", className: "ghost", title: "裏で実行して、終わったら依頼元の claude に結果を通知します" });
+    var rej = el("button", { textContent: "拒否", className: "danger", title: "理由を添えて拒否します" });
+    var btns = el("div", { className: "btns" }, [pty, run, el("span", { className: "sp" }), rej]);
+    var reasonRow = el("div", { className: "reason", hidden: true });
+    var input = el("input", { type: "text", placeholder: "理由 (任意)。依頼元の claude に届きます", maxLength: 500 });
+    var ok = el("button", { textContent: "拒否する", className: "danger" });
+    var cancel = el("button", { textContent: "やめる", className: "ghost" });
+    var all = [pty, run, rej, ok, cancel, input];
+    reasonRow.append(input, ok, cancel);
+    pty.onclick = function () { startPty(item, all); };
+    run.onclick = function () { act("run", item, all); };
+    rej.onclick = function () { reasonRow.hidden = false; input.focus(); };
+    cancel.onclick = function () { reasonRow.hidden = true; input.value = ""; };
+    ok.onclick = function () { act("reject", item, all, input.value.trim()); };
+    input.onkeydown = function (e) { if (e.key === "Enter") ok.click(); if (e.key === "Escape") cancel.click(); };
+    return el("div", { className: "q" }, [meta, pre, btns, reasonRow]);
+  }
+
+  function loadQueue() {
+    return api("/api/queue").then(function (r) {
+      if (!r.ok) {
+        qstate.hidden = false;
+        qstate.textContent = r.status === 401 ? "認証できません。トップページ / でログインしてください。"
+          : r.status === 404 ? "依頼の機能が無効です" : "読み込めません";
+        lastSig = null;
+        return;
+      }
+      var items = r.body.items;
+      qcount.textContent = String(items.length);
+      if (window.parent !== window) window.parent.postMessage({ type: "queue-count", count: items.length }, location.origin);
+      qcount.className = "count" + (items.length ? "" : " zero");
+      qstate.hidden = items.length > 0;
+      qstate.textContent = "待っている依頼はありません";
+      var sig = items.map(function (i) { return i.id + i.sha; }).join();
+      if (sig === lastSig) return;
+      lastSig = sig;
+      qbox.textContent = "";
+      items.forEach(function (item) { qbox.append(renderItem(item)); });
+    });
+  }
+
+  var pbox = document.getElementById("presets");
+
+  function loadPresets() {
+    return api("/api/queue/presets").then(function (r) {
+      if (!r.ok) return;
+      pbox.textContent = "";
+      document.getElementById("presethead").hidden = !r.body.items.length;
+      r.body.items.forEach(function (p) {
+        var b = el("button", { textContent: p.label, className: "ghost", title: p.body.trim() });
+        b.onclick = function () {
+          b.disabled = true;
+          api("/api/queue/preset", { key: p.key }).then(function (res) {
+            b.disabled = false;
+            if (!res.ok) showOut(res.status === 409 ? "同じ依頼がすでに積まれています" : "積めませんでした (" + res.status + ")");
+            lastSig = null;
+            loadQueue();
+          });
+        };
+        pbox.append(b);
+      });
+    });
+  }
+
+  var hbox = document.getElementById("history");
+  var hstate = document.getElementById("hstate");
+  var hcount = document.getElementById("hcount");
+  var hopen = {};
+  var HLABEL = { running: "実行中", ok: "成功", failed: "失敗", terminal: "端末", unknown: "不明" };
+  function elapsed(item) {
+    if (!item.started) return "";
+    var end = item.ended ? Date.parse(item.ended) : Date.now();
+    var sec = Math.max(0, Math.round((end - Date.parse(item.started)) / 1000));
+    return sec < 60 ? sec + " 秒" : Math.floor(sec / 60) + " 分 " + (sec % 60) + " 秒";
+  }
+  function whenOf(item) {
+    return item.started ? new Date(item.started).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  }
+  function renderHistory(items) {
+    hcount.textContent = String(items.length);
+    hcount.className = "count" + (items.length ? "" : " zero");
+    hstate.hidden = items.length > 0;
+    hbox.textContent = "";
+    items.forEach(function (item) {
+      var kind = item.state === "ok" || item.state === "failed" || item.state === "running" ? item.state : "other";
+      var label = (item.state === "running" ? "● " : "") + (HLABEL[item.state] || item.state) + (item.state === "failed" && item.rc != null ? " " + item.rc : "");
+      var first = item.body.trim().split("\n")[0];
+      var detail = el("div", { className: "hd", hidden: !hopen[item.id] });
+      var head = el("div", { className: "hh" }, [
+        el("span", { className: "hb " + kind, textContent: label }),
+        el("span", { className: "sub", textContent: whenOf(item) }),
+        el("span", { className: "hc", textContent: first, title: first }),
+      ]);
+      function fill() {
+        detail.textContent = "";
+        var o = originOf(item);
+        detail.append(el("div", { className: "sub", textContent: [o.title, "所要 " + (elapsed(item) || "-")].filter(Boolean).join(" ・ ") }));
+        detail.append(el("pre", { textContent: item.body.trim() }));
+        if (item.has_log) {
+          var out = el("pre", { textContent: "読み込み中" });
+          detail.append(out);
+          api("/api/queue/log?id=" + encodeURIComponent(item.id)).then(function (r) {
+            out.textContent = r.ok ? r.body.output + (r.body.truncated ? "\n(長いので末尾だけ)" : "") : "読み込めませんでした";
+          });
+        }
+      }
+      if (hopen[item.id]) fill();
+      head.onclick = function () {
+        hopen[item.id] = !hopen[item.id];
+        detail.hidden = !hopen[item.id];
+        if (hopen[item.id]) fill();
+      };
+      hbox.append(el("div", { className: "h" }, [head, detail]));
+    });
+  }
+  var hsig = "";
+  function loadHistory() {
+    return api("/api/queue/history?limit=50").then(function (r) {
+      if (!r.ok) return;
+      var sig = JSON.stringify(r.body.items.map(function (i) { return [i.id, i.state, i.rc]; }));
+      if (sig === hsig) return;
+      hsig = sig;
+      renderHistory(r.body.items);
+    });
+  }
+
+  function listen() {
+    if (!window.EventSource) return;
+    var es = new EventSource("/api/events");
+    es.onmessage = function (e) {
+      var ev;
+      try { ev = JSON.parse(e.data); } catch (x) { return; }
+      if (ev.kind === "queue") { loadQueue(); loadHistory(); }
+    };
+  }
+
+  function start() {
+    loadQueue();
+    loadHistory();
+    loadPresets();
+    listen();
+    setInterval(function () { if (document.visibilityState === "visible") { loadQueue(); loadHistory(); } }, 30000);
+  }
+
+  var token = location.hash.length > 1 ? location.hash.slice(1) : "";
+  if (token) {
+    history.replaceState(null, "", location.pathname);
+    api("/api/login", null, token).then(start);
+  } else {
+    start();
+  }
+})();
+</script>
+<script>
+document.getElementById("goback").addEventListener("click", function () {
+  if (window.opener) {
+    try { window.opener.focus(); } catch (e) {}
+    window.close();
+  }
+});
+</script>
+</body>
+</html>

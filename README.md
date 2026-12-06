@@ -1,0 +1,53 @@
+# browser-dev
+
+ブラウザの会話欄で Claude と開発を進める仕組み。橋と cmdserver を 1 つにした統合サーバー `server/main.py` を中心にする。
+
+| 部品 | 場所 | 役目 |
+| --- | --- | --- |
+| サーバー | `server/main.py` ほか | 起動は `main.py`、HTTP の土台は `http_server.py`、API は `routes.py`、一覧と統合は `snapshot.py`、依頼の積み順は `command_queue.py`、端末は `terminal.py`、PR は `prs.py`、作業ごとの claude は `works.py` |
+| 画面 | `server/web/` | `index.html` は骨組み。実体は `ui/app/` の ES モジュール。成果物ページに入るコメント UI は `comments.js` が `ui/main.js` を読み込む。端末と PR 一覧もここ |
+| bdev-request | `bin/bdev-request` | 標準入力のコマンドを、画面の待ちの依頼に積む。サーバーが起動した claude の PATH に入る |
+| run_and_report.sh | `server/run_and_report.sh` | 依頼を実行し、完了か失敗を作業ディレクトリの会話へ書く。サーバーが依頼の実行に使う |
+| comments_cli.py | `server/comments_cli.py` | comments.jsonc を壊さず書く。notify や受付の skill が外から呼ぶ |
+| skill | `skills/` | `intake` 受付、`command-request` コマンド依頼、`plan-html` 計画、`review-html` 差分のレビュー、`qa-html` QA |
+| render | `render/render.py` | `plan.jsonc` や `qa-report.jsonc` を検査し、同じフォルダに HTML を作る。`hooks/hooks.json` が、Write と Edit のたびに呼ぶ |
+
+画面と成果物ページはサーバーの API だけを呼ぶ。ファイル経由の受け渡しはない。作業の詳細は `GET /api/works/<名前>`。
+
+サーバーは 2 つのポートで待つ。画面側が 8770、成果物側が 8771。成果物の JavaScript からコマンド実行を呼べないようにするため。
+
+## 使い方
+
+会社の設定がマーケットプレイスを絞っているため、プラグインは `--plugin-dir` で直接読む。
+
+```
+claude --plugin-dir ~/Develop/kamata/repos/browser-dev
+```
+
+常駐部分は plugin の外にある。`_work/bin/comments_cli.py` へ symlink を張り、plist を作る。
+
+```
+python3 -I install.py --dry-run
+python3 -I install.py --load
+```
+
+- `--work-root` の既定は `~/Develop/_work`、`--cwd` の既定は `~/Develop`
+- plist は repo の実パスを指す。コードを直したら `launchctl kickstart -k gui/$(id -u)/local.browser-dev` で反映する
+- トークンは `~/.local/state/browser-dev/token`
+
+## 設定
+
+- 端末の画面に出す定型コマンドは `~/.config/browser-dev/presets.json` に書く。形は `{"キー": {"label": "表示名", "body": "コマンド"}}`。無ければ何も出ない
+- PR 一覧は `gh` で自分が author の open な PR を取る。`--prs-query org:my-org` で検索条件を足せる。`--prs-interval 0` で止める
+- 履歴は `--state-dir` の下に置く。既定は `~/.local/state/browser-dev`
+
+## 試験
+
+```
+cd server/tests && python3 -m unittest test_server
+```
+
+## コメントの状態
+
+人のコメントは、`open` が未返信、`answered` が返信済み、`cancelled` が取り消し。Claude の返信は `done`。
+古い `comments.jsonc` は、`python3 -I server/migrate_status.py <作業置き場>` で件数を確かめ、`--apply` を付けて直す。サーバーの再起動より先に実行する。

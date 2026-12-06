@@ -1,0 +1,507 @@
+/* yellow-doc-css: 7 */
+/* 置き場の資料すべてが読む共有 CSS。使い方は work スキルの「共有 CSS (assets/doc.css)」 */
+
+@import 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap';
+
+:root {
+  --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-sans: var(--font-body);
+  --font-head: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --doc-width: 960px;
+
+  --tk-comment: #94a1b3;
+  --tk-string: #ffc56d;
+  --tk-number: #ffc56d;
+  --tk-keyword: #ff8fa3;
+  --tk-func: #38c7ff;
+  --tk-punct: #939bc1;
+  --tk-var: #ffffff;
+  --diff-add-line: rgba(0, 146, 27, 0.28);
+  --diff-del-line: rgba(218, 54, 50, 0.26);
+
+  --code-block-bg: #111a2b;
+  --code-block-fg: #e3e9f4;
+  --code-file-bg: #24324a;
+  --code-file-fg: rgba(255, 255, 255, 0.92);
+  --code-inline-bg: #edf0f5;
+  --code-inline-fg: #1b2a44;
+}
+
+/* 地の文の code は文字色も一緒に決めるので、ダーク対応の無いページでも OS に合わせて切り替えてよい */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --code-inline-bg: #1e2531;
+    --code-inline-fg: #d6e0f2;
+  }
+}
+
+/* 色の値。各ページの <style> も :root に同じ名前を持つので、html:root で詳細度を 1 つ上げて上書きする */
+/* OS がダークのとき、ダークの値は <meta name="color-scheme" content="light dark"> を持つページにだけ当てる。
+   持たないページはそのページ自身の色のまま出す (ライトの色だけを直書きしたページの文字が淡くなって読めなくなるため) */
+@media not all and (prefers-color-scheme: dark) {
+  html:root:not([data-theme="dark"]) {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --fg: #161a21;
+    --muted: #5b6474;
+    --border: #dbe0e8;
+    --line-strong: #b9c1ce;
+    --accent: #2453c4;
+    --accent-soft: #e8eefc;
+    --warm: #b85c0a;
+    --warm-soft: #fdf0e1;
+    --bad: #c2312e;
+    --addendum-bg: #fff5d6;
+    --addendum-border: #e3bd4e;
+    --table-stripe: #f2f4f8;
+    --code-bg: #edf0f5;
+    --code-fg: #1b2a44;
+    --code-border: #dbe0e8;
+    --code-inline-bg: #edf0f5;
+    --code-inline-fg: #1b2a44;
+    --code-block-edge: transparent;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  html:root[data-theme="light"] {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --fg: #161a21;
+    --muted: #5b6474;
+    --border: #dbe0e8;
+    --line-strong: #b9c1ce;
+    --accent: #2453c4;
+    --accent-soft: #e8eefc;
+    --warm: #b85c0a;
+    --warm-soft: #fdf0e1;
+    --bad: #c2312e;
+    --addendum-bg: #fff5d6;
+    --addendum-border: #e3bd4e;
+    --table-stripe: #f2f4f8;
+    --code-bg: #edf0f5;
+    --code-fg: #1b2a44;
+    --code-border: #dbe0e8;
+    --code-inline-bg: #edf0f5;
+    --code-inline-fg: #1b2a44;
+    --code-block-edge: transparent;
+    color-scheme: light;
+  }
+
+  html:root:not([data-theme="light"]):has(meta[name="color-scheme"][content~="dark"]) {
+    --bg: #0f1217;
+    --surface: #161b23;
+    --fg: #e5e9ef;
+    --muted: #9aa4b4;
+    --border: #2b323e;
+    --line-strong: #434d5c;
+    --accent: #86a8ff;
+    --accent-soft: #1b2540;
+    --warm: #f2a457;
+    --warm-soft: #2e2214;
+    --bad: #ff7a72;
+    --addendum-bg: #2a2412;
+    --addendum-border: #87701f;
+    --table-stripe: #131820;
+    --code-bg: #1e2531;
+    --code-fg: #d6e0f2;
+    --code-border: #2b323e;
+    --code-inline-bg: #1e2531;
+    --code-inline-fg: #d6e0f2;
+    --code-block-edge: #2b323e;
+    color-scheme: dark;
+  }
+}
+
+html:root[data-theme="dark"] {
+  --bg: #0f1217;
+  --surface: #161b23;
+  --fg: #e5e9ef;
+  --muted: #9aa4b4;
+  --border: #2b323e;
+  --line-strong: #434d5c;
+  --accent: #86a8ff;
+  --accent-soft: #1b2540;
+  --warm: #f2a457;
+  --warm-soft: #2e2214;
+  --bad: #ff7a72;
+  --addendum-bg: #2a2412;
+  --addendum-border: #87701f;
+  --table-stripe: #131820;
+  --code-bg: #1e2531;
+  --code-fg: #d6e0f2;
+  --code-border: #2b323e;
+  --code-inline-bg: #1e2531;
+  --code-inline-fg: #d6e0f2;
+  --code-block-edge: #2b323e;
+  color-scheme: dark;
+}
+
+html body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+code, pre, kbd, samp { font-family: var(--font-mono); }
+
+/* ここから下は main 配下に限って詳細度を 1 つ上げ、各ページの <style> にある同じ指定を上書きする */
+main h1 {
+  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  line-height: 1.4;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+main h2 {
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+
+/* 章の区切り線は main 直下の h2 だけに引く。カードや一覧の中の h2 に線が入ると、カードの上端と二重に見える */
+main > h2 {
+  margin-top: 2.6em;
+  padding-top: 0.9em;
+  padding-bottom: 0;
+  border-bottom: 0;
+  border-top: 1px solid var(--border);
+}
+
+main h3 {
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+
+main h3::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.5em;
+  border-radius: 2px;
+  background: var(--accent);
+  vertical-align: 0.12em;
+}
+
+main h4 { color: var(--muted); }
+
+main a { color: var(--accent); }
+
+main li::marker { color: var(--muted); }
+
+main .meta {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+}
+
+/* 表は角丸の白いカードに載せる。角丸は collapse では効かないので separate にし、線は下と左だけ引く */
+main table {
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+main th,
+main td {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+:where(main) :is(th, td) {
+  padding: 9px 12px;
+  text-align: left;
+}
+
+:where(main) td { vertical-align: top; }
+
+main :is(th, td) + :is(th, td) { border-left: 1px solid var(--border); }
+
+main table > :last-child > tr:last-child > :is(th, td) { border-bottom: 0; }
+
+main th {
+  background: var(--table-stripe);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+main table > :first-child > tr:first-child > :first-child { border-top-left-radius: 9px; }
+main table > :first-child > tr:first-child > :last-child { border-top-right-radius: 9px; }
+main table > :last-child > tr:last-child > :first-child { border-bottom-left-radius: 9px; }
+main table > :last-child > tr:last-child > :last-child { border-bottom-right-radius: 9px; }
+
+main .tbl > table {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+main .tbl {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, var(--bg));
+}
+
+/* 図の部品と要約 (.plain)。色と角だけを揃え、余白や並べ方は各ページの指定に任せる */
+/* :not([class*=" "]) で派生クラスの無いものだけに当てる。.box.new のように色を足したページ側の指定を消さないため */
+main .dg:not([class*=" "]),
+main .plain:not([class*=" "]) {
+  background: var(--surface, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 30, 50, 0.04);
+}
+
+main .dg-ttl,
+main .dg-cap { color: var(--muted); }
+
+main .box:not([class*=" "]) {
+  background: var(--bg);
+  border-color: var(--line-strong, var(--border));
+  border-radius: 10px;
+}
+
+main .lane-h:not([class*=" "]) {
+  border-color: var(--line-strong, var(--border));
+  color: var(--muted);
+}
+
+main .arw-d,
+main .arw-r { color: var(--accent); }
+
+main .plain .lab {
+  display: inline-block;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft, transparent);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+main .addendum {
+  background: var(--addendum-bg);
+  border-left-color: var(--addendum-border);
+}
+
+main pre {
+  background: var(--code-block-bg);
+  color: var(--code-block-fg);
+  /* ダークでは背景とほぼ同じ暗さになるので、線で境目を出す */
+  border: 1px solid var(--code-block-edge);
+  border-radius: 10px;
+  /* 余白は中の code に持たせる。pre に付けると横スクロールバーがコードの最終行に重なる */
+  padding: 0;
+  margin: 1.3rem 0;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.7;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 4;
+  -webkit-overflow-scrolling: touch;
+  /* JetBrains Mono は => を ⇒ に合成する。原文どおり読めるよう合字を切る */
+  font-variant-ligatures: none;
+}
+
+/* 直下の code の余白を打ち消さないよう、こちらを先に置く (詳細度が同じなので後勝ち) */
+main pre code {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+main pre > code {
+  display: block;
+  /* 中身の幅まで伸ばす。無いと diff の行背景が横スクロールの先で切れる */
+  min-width: fit-content;
+  padding: 1rem 1.15rem;
+}
+
+/* <pre data-file="config/routes.rb"> で上端にファイル名の帯を出す。sticky で横スクロールしても左端に残る */
+main pre[data-file]::before {
+  content: attr(data-file);
+  display: block;
+  position: sticky;
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  background: var(--code-file-bg);
+  color: var(--code-file-fg);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  border-radius: 10px 10px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+main pre[data-file] > code { padding-top: 0.85rem; }
+
+/* :root を足して詳細度をもう 1 つ上げる。ページ側にライトの pre 前提の行の色帯があると、淡い背景に白文字が乗って読めない */
+:root main pre .add,
+:root main pre .del,
+:root main pre .diff-add,
+:root main pre .diff-del {
+  /* block だと行末の改行が独立した空行になり、色帯の間に隙間が空く */
+  display: inline-block;
+  /* code の左右の余白の外まで色帯を伸ばす。負のマージンで広げた分を min-width にも足す */
+  padding-inline: 1.15rem;
+  margin-inline: -1.15rem;
+  min-width: calc(100% + 2.3rem);
+  /* ページ側の濃い赤や緑の文字色は濃紺の上で沈むので、pre の色を継ぐ */
+  color: inherit;
+}
+
+:root main pre .add,
+:root main pre .diff-add { background: var(--diff-add-line); }
+
+:root main pre .del,
+:root main pre .diff-del { background: var(--diff-del-line); }
+
+main pre .tk-c { color: var(--tk-comment); }
+main pre .tk-s { color: var(--tk-string); }
+main pre .tk-n { color: var(--tk-number); }
+main pre .tk-k { color: var(--tk-keyword); font-weight: 600; }
+main pre .tk-f { color: var(--tk-func); }
+main pre .tk-p { color: var(--tk-punct); }
+main pre .tk-v { color: var(--tk-var); }
+main pre .tk-dim { color: var(--tk-comment); }
+
+main pre::-webkit-scrollbar { height: 10px; }
+main pre::-webkit-scrollbar-track { background: transparent; }
+main pre::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+main pre:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.36); background-clip: padding-box; }
+
+main pre ::selection { background: rgba(120, 170, 255, 0.32); }
+
+/* 地の文の code は線で囲まず背景だけにする。1 段落に何個も出ると、線があると行がタイルの列に見える */
+main :not(pre) > code {
+  background: var(--code-inline-bg);
+  color: var(--code-inline-fg);
+  border: 0;
+  border-radius: 4px;
+  padding: 0.1em 0.38em;
+  margin: 0 0.1em;
+  font-size: 0.84em;
+  font-weight: 500;
+  /* 日本語と並ぶと沈んで見えるのを持ち上げる */
+  vertical-align: 0.06em;
+  /* 長いパスが行の幅をはみ出さないよう、どこでも折り返す */
+  word-break: break-all;
+  font-variant-ligatures: none;
+}
+
+/* 見出しの中では行の高さを変えない (下の行と重なる) */
+main :is(h1, h2, h3, h4, h5) code {
+  padding-block: 0;
+  line-height: 1.15;
+  font-size: 0.86em;
+  vertical-align: 0.02em;
+}
+
+main a code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+}
+
+/* 目次。新しい雛形 (template.html) の nav.doc-toc だけに効かせ、自前の目次を持つ既存のページには触れない */
+nav.doc-toc {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+nav.doc-toc:empty { display: none; }
+
+nav.doc-toc > b {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+nav.doc-toc ol { list-style: none; margin: 0; padding: 0; }
+nav.doc-toc li { margin: 0; }
+
+nav.doc-toc a {
+  display: block;
+  color: var(--muted);
+  padding: 3px 10px;
+  border-radius: 6px;
+  border-left: 2px solid transparent;
+  text-decoration: none;
+}
+
+nav.doc-toc a:hover { color: var(--fg); background: var(--table-stripe); }
+nav.doc-toc .c a { color: var(--fg); font-weight: 700; margin-top: 12px; font-family: var(--font-head); }
+nav.doc-toc .s a { padding-left: 20px; }
+nav.doc-toc a.on { color: var(--accent); background: var(--accent-soft, transparent); border-left-color: var(--accent); }
+
+@media (min-width: 1180px) {
+  nav.doc-toc {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 300px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 28px 14px 28px 18px;
+    border-right: 1px solid var(--border);
+    background: var(--surface, var(--bg));
+  }
+
+  nav.doc-toc::-webkit-scrollbar { display: none; }
+
+  nav.doc-toc:not(:empty) ~ main {
+    margin: 0 auto 0 max(340px, calc(300px + (100vw - 300px - var(--doc-width)) / 2));
+  }
+}
+
+@media (max-width: 1179px) {
+  nav.doc-toc {
+    max-width: var(--doc-width);
+    margin: 24px auto 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 12px;
+    background: var(--surface, var(--bg));
+  }
+}
