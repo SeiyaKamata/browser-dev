@@ -11,15 +11,18 @@
 .cm-box::-webkit-scrollbar, .cm-pop-log::-webkit-scrollbar { display: none; }
 .cm-box { max-height: 60vh; margin: 8px 0; padding: 8px 12px; overflow-y: auto; border: 1px solid var(--cm-line); border-radius: 6px; background: var(--cm-bg); color: var(--cm-fg); font-size: 14px; font-weight: 400; }
 .cm-box[hidden] { display: none; }
-.cm-pop { position: fixed; z-index: 30; width: min(420px, calc(100vw - 24px)); margin: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.cm-pop { position: fixed; z-index: 30; width: min(720px, calc(100vw - 24px)); max-height: 80vh; margin: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
 .cm-pop-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
 .cm-pop-quote { flex: 1; min-width: 0; color: var(--cm-muted); font-size: 12px; overflow-wrap: anywhere; }
 .cm-pop .cm-pop-close { padding: 0 6px; border: 0; background: none; color: var(--cm-muted); font: inherit; font-size: 16px; line-height: 1.2; cursor: pointer; }
-.cm-pop-log { max-height: 40vh; overflow-y: auto; }
+.cm-pop-log { max-height: 55vh; overflow-y: auto; }
+.cm-pop .composer-body textarea { min-height: 64px; }
 .cm-pop .cm-pop-row { display: block; width: 100%; margin: 4px 0; padding: 4px 8px; border: 1px solid var(--cm-line); border-radius: 6px; background: var(--cm-bg); color: var(--cm-fg); font: inherit; font-size: 13px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .cm-trigger { position: fixed; z-index: 30; padding: 4px 10px; border: 1px solid #d97757; border-radius: 14px; background: #d97757; color: #fff; font: 13px/1.4 system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
 .cm-trigger[hidden], .cm-orphans[hidden] { display: none; }
 .cm-orphans { position: fixed; left: 16px; bottom: 16px; z-index: 20; padding: 4px 12px; border: 1px solid var(--cm-line); border-radius: 14px; background: var(--cm-bg); color: var(--cm-fg); font: 12px/1.6 system-ui, sans-serif; cursor: pointer; }
+::selection { background: #2f81f7; color: #fff; }
+::highlight(cm-pick) { background-color: color-mix(in srgb, #2f81f7 55%, transparent); }
 ::highlight(cm-has) { background-color: color-mix(in srgb, #d97757 30%, transparent); }
 ::highlight(cm-wait) { background-color: color-mix(in srgb, #22c55e 35%, transparent); }
 body > .cm-stale { position: absolute; top: 56px; right: 16px; z-index: 10; padding: 4px 10px; border: 1px solid #d97757; border-radius: 6px; background: var(--cm-bg); color: var(--cm-fg); font-size: 12px; }

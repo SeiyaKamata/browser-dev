@@ -1,6 +1,7 @@
 import json, os, sys, threading, time
 
 interrupted = threading.Event()
+decisions = {}
 out_lock = threading.Lock()
 
 
@@ -20,6 +21,12 @@ def answer(uuid, text):
             time.sleep(0.1)
     if text.startswith("CRASH"):
         os._exit(3)
+    if text.startswith("PERM"):
+        rid = "perm-" + uuid
+        emit({"type": "control_request", "request_id": rid, "request": {"subtype": "can_use_tool", "tool_name": "Edit", "display_name": "Edit", "description": ".github/workflows/t.yml", "input": {"file_path": "/x/.github/workflows/t.yml", "old_string": "a: 1", "new_string": "a: 2"}, "decision_reason_type": "rule"}})
+        decisions[rid] = threading.Event()
+        decisions[rid].wait(10)
+        text = "perm:" + str(decisions.get(rid + "-result"))
     reply = "echo: " + text
     emit({"type": "assistant", "message": {"content": [{"type": "text", "text": reply}], "usage": {"input_tokens": 10}}})
     emit({"type": "result", "user_message_uuids": [uuid], "is_error": False, "result": reply, "modelUsage": {"m": {"contextWindow": 1000}}})
@@ -28,7 +35,11 @@ def answer(uuid, text):
 emit({"type": "system", "subtype": "init", "skills": ["a", "b"]})
 for line in sys.stdin:
     msg = json.loads(line)
-    if msg.get("type") == "control_request":
+    if msg.get("type") == "control_response":
+        r = msg["response"]
+        decisions[r["request_id"] + "-result"] = r["response"]["behavior"]
+        decisions[r["request_id"]].set()
+    elif msg.get("type") == "control_request":
         interrupted.set()
     elif msg.get("type") == "user":
         text = msg["message"]["content"][0]["text"]

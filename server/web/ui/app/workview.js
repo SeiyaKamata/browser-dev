@@ -1,4 +1,4 @@
-import { CHAT, ROOT, api, artifactUrl } from "../api.js";
+import { CHAT, ROOT, api, config, timelineUrl } from "../api.js";
 import { el } from "../dom.js";
 import { createComposer } from "../composer.js";
 import { createStore } from "../store.js";
@@ -6,6 +6,7 @@ import { pendingNodes, renderThread } from "../thread.js";
 import { state } from "./model.js";
 
 const SPLIT_KEY = "bdev-split-open";
+const DOCK_KEY = "bdev-dock-open";
 const MODELS = [["", "既定"], ["sonnet", "sonnet"], ["opus", "opus"], ["haiku", "haiku"], ["fable", "fable"]];
 const EFFORTS = [["", "既定"], ["low", "low"], ["medium", "medium"], ["high", "high"], ["xhigh", "xhigh"], ["max", "max"]];
 
@@ -35,7 +36,7 @@ export function createWorkView(main) {
       return;
     }
 
-    const url = isRoot ? "" : artifactUrl(f.name);
+    const url = isRoot ? "" : timelineUrl(f.name);
     const splitBtn = el("button", { textContent: splitOpen ? "横を閉じる" : "横に開く", title: "成果物を会話の横に表示する" });
     const headChildren = [el("div", { className: "mtitle", textContent: isRoot ? "受付" : f.title || f.name })];
     if (!isRoot) {
@@ -72,9 +73,20 @@ export function createWorkView(main) {
     modelSel.addEventListener("change", saveModel);
     effortSel.addEventListener("change", saveModel);
     const opts = el("div", { className: "opts" }, [el("span", { textContent: "model" }), modelSel, el("span", { textContent: "effort" }), effortSel, optNote]);
-    const composerBox = el("div", { className: "composer" }, [composer.node, opts]);
+    const permBox = el("div", { className: "permbox" });
+    const composerBox = el("div", { className: "composer" }, [permBox, composer.node, opts]);
     const cols = el("div", { className: "cols" }, [el("div", { className: "chatcol" }, [log, composerBox])]);
-    main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols);
+    const queueTask = isRoot ? config.workRoot.split("/").pop() : name;
+    const dock = el("div", { className: "dock", hidden: true });
+    const setDock = (open) => {
+      dock.hidden = !open;
+      if (open && !dock.firstChild) dock.append(el("iframe", { src: `/terminal?task=${encodeURIComponent(queueTask)}`, title: "依頼" }));
+      try { localStorage.setItem(DOCK_KEY, open ? "1" : ""); } catch {}
+    };
+    let dockWanted = false;
+    try { dockWanted = localStorage.getItem(DOCK_KEY) === "1"; } catch {}
+    setDock(dockWanted);
+    main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, dock);
     const showPane = (open) => {
       cols.querySelector(".pane")?.remove();
       if (open && !isRoot) cols.append(el("iframe", { className: "pane", src: url, title: "成果物" }));
@@ -89,12 +101,50 @@ export function createWorkView(main) {
     actions = {
       focus: () => area.focus(),
       toggleSplit: isRoot ? null : () => splitBtn.click(),
+      toggleDock: () => setDock(dock.hidden),
       openTab: isRoot ? null : () => window.open(url, `work-${f.name}`),
     };
 
     const store = createStore({ work: name });
-    const c = { store };
+    const c = { store, name };
     current = c;
+    const drawPerms = () => {
+      const list = state.permissions.get(name) || [];
+      const first = list[0];
+      if (!first) { permBox.replaceChildren(); return; }
+      const answer = async (allow) => {
+        permBox.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+        try {
+          await api.permission(name, first.id, allow);
+        } catch (e) {
+          alert(`答えを送れませんでした: ${e.message}`);
+        }
+      };
+      const diff = [];
+      for (const [k, v] of first.other || []) diff.push(el("span", { textContent: `${k}: ${v}` }));
+      if (first.old) diff.push(...first.old.split("\n").map((t) => el("span", { className: "del", textContent: `- ${t}` })));
+      if (first.new) diff.push(...first.new.split("\n").map((t) => el("span", { className: "add", textContent: `+ ${t}` })));
+      if (first.content) diff.push(...first.content.split("\n").map((t) => el("span", { className: "add", textContent: `+ ${t}` })));
+      if (first.command) diff.push(el("span", { textContent: first.command }));
+      const more = list.length - 1;
+      const deny = el("button", { className: "pdeny", textContent: "拒否" });
+      const allow = el("button", { className: "pallow", textContent: "許可", disabled: Boolean(first.truncated) });
+      deny.addEventListener("click", () => answer(false));
+      allow.addEventListener("click", () => answer(true));
+      permBox.replaceChildren(el("div", { className: "perm" }, [
+        el("div", { className: "phead" }, [el("span", { textContent: "許可が必要です" }), el("span", { className: "ptag", textContent: first.tool })]),
+        el("div", { className: "ppath", textContent: first.path }),
+        ...(first.truncated ? [el("div", { className: "ptrunc", textContent: "内容が長く、全部は表示できません。全部を見られないものは許可できません" })] : []),
+        ...(diff.length ? [el("div", { className: "pdiff" }, diff)] : []),
+        el("div", { className: "prow" }, [
+          el("span", { className: "psp", textContent: more > 0 ? `答えるまで、claude はここで待っています。ほかに ${more} 件待っています` : "答えるまで、claude はここで待っています" }),
+          deny,
+          allow,
+        ]),
+      ]));
+    };
+    c.drawPerms = drawPerms;
+    drawPerms();
 
     const draw = () => {
       const mine = store.comments.filter((m) => m.file === CHAT.file && m.quote === CHAT.quote);
@@ -168,5 +218,7 @@ export function createWorkView(main) {
     if (wantFocus) composer.focus();
   }
 
-  return { render, stop, actions: () => actions };
+  const permissionsChanged = (name) => { if (current && current.name === name && current.drawPerms) current.drawPerms(); };
+
+  return { render, stop, permissionsChanged, actions: () => actions };
 }

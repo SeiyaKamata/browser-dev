@@ -46,7 +46,7 @@ function showOverlay() {
     const back = Object.assign(document.createElement("div"), { className: "bdev-term-back", hidden: true });
     const panel = Object.assign(document.createElement("div"), { className: "bdev-term-panel" });
     const close = Object.assign(document.createElement("button"), { className: "bdev-term-close", type: "button", textContent: "×", title: "閉じる。実行中のコマンドは止まりません" });
-    const frame = Object.assign(document.createElement("iframe"), { title: "コマンド実行" });
+    const frame = Object.assign(document.createElement("iframe"), { title: "ターミナル" });
     const hide = () => { back.hidden = true; };
     close.addEventListener("click", hide);
     back.addEventListener("mousedown", (e) => { if (e.target === back) hide(); });

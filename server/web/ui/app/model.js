@@ -28,7 +28,9 @@ export const state = {
   ctx: new Map(),
   query: "",
   shown: { 待ち: false, 完了: false },
-  queueCount: 0,
+  queueCounts: {},
+  watching: {},
+  permissions: new Map(),
 };
 
 export function parseJsonc(text) {
@@ -83,13 +85,15 @@ function applyStatus(rows) {
   const alive = new Set();
   const bg = new Map();
   const ctx = new Map();
+  const permissions = new Map();
   for (const row of rows) {
+    if (row.permissions && row.permissions.length) permissions.set(row.name, row.permissions);
     if (row.working) working.add(row.name);
     if (row.alive) alive.add(row.name);
     if (row.bg) bg.set(row.name, row.bg);
     if (row.ctx && row.ctx.window) ctx.set(row.name, { ratio: row.ctx.tokens / row.ctx.window, tokens: row.ctx.tokens, window: row.ctx.window });
   }
-  Object.assign(state, { working, alive, bg, ctx });
+  Object.assign(state, { working, alive, bg, ctx, permissions });
 }
 
 export async function loadAll() {
@@ -98,7 +102,8 @@ export async function loadAll() {
   state.board = data.board && typeof data.board === "object" ? data.board : {};
   state.usage = data.usage && Object.keys(data.usage).length ? data.usage : null;
   applyStatus(data.items);
-  state.queueCount = data.pending || 0;
+  state.queueCounts = data.counts || {};
+  state.watching = data.watching || {};
 }
 
 export async function loadStatus() {

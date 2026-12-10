@@ -56,6 +56,15 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def counts_of(names):
+    counts = {}
+    for name in names:
+        m = NAME_RE.match(name)
+        if m:
+            counts[m.group(2)] = counts.get(m.group(2), 0) + 1
+    return counts
+
+
 class Queue:
     def __init__(self, root, notify):
         self.pending = Path(root) / "pending"
@@ -135,6 +144,9 @@ class Queue:
                 continue
             items.append({"id": path.name, "pane": m.group(2), "origin": origin_of(m.group(2)), "body": data.decode("utf-8", errors="replace"), "sha": digest(data)})
         return items
+
+    def counts(self):
+        return counts_of(p.name for p in self.pending.glob("*.sh")) if self.pending.is_dir() else {}
 
     def add(self, body, origin):
         if not NAME_RE.match(f"00000000000000-{origin}.sh"):

@@ -19,6 +19,8 @@ MAX_BODY = 1024 * 1024
 COOKIE_MAX_AGE = 30 * 24 * 3600
 WEB_FILES = ("comments.js", "prs.html")
 WORK_INDEX = Path(__file__).resolve().parent.parent / "templates" / "work-index.html"
+WORK_INDEX_PRS = WORK_INDEX.with_name("work-index-prs.html")
+WORK_INDEX_TIMELINE = WORK_INDEX.with_name("work-index-timeline.html")
 
 
 def same(a, b):
@@ -112,6 +114,10 @@ class BaseHandler(BaseHTTPRequestHandler):
             ).encode("utf-8")
         if len(parts) in (1, 2) and (len(parts) == 1 or parts[1] == "index.html") and not parts[0].startswith(".") and (self.work_root / parts[0]).is_dir():
             return WORK_INDEX.read_bytes()
+        if len(parts) == 2 and parts[1] == "index-prs.html" and not parts[0].startswith(".") and (self.work_root / parts[0]).is_dir():
+            return WORK_INDEX_PRS.read_bytes()
+        if len(parts) == 2 and parts[1] in ("index-timeline.html", "work-index-timeline.html") and not parts[0].startswith(".") and (self.work_root / parts[0]).is_dir():
+            return WORK_INDEX_TIMELINE.read_bytes()
         return None
 
     def serve_file(self, rel, web=False):
@@ -156,6 +162,8 @@ class BaseHandler(BaseHTTPRequestHandler):
                     self.wfile.write(b": keepalive\n\n")
                 for n, event in items:
                     after = n
+                    if self.scope != "app" and event.get("kind") == "state":
+                        event = {**event, "state": {**event["state"], "permissions": []}}
                     self.wfile.write(f"id: {n}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):

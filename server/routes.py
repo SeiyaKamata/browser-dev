@@ -9,14 +9,18 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import command_queue
 import terminal
+import timeline
 import prs
 import works
 from http_server import COOKIE_MAX_AGE, HOST, MAX_BODY, BaseHandler, same
 from snapshot import list_works, overview, read_small, work_detail
 
 WORK_DETAIL = re.compile(r"^/api/works/([^/]+)$")
-WORK_API = re.compile(r"^/api/works/([^/]+)/(comments|interrupt|cancel)$")
-WORK_EXTRA = re.compile(r"^/api/works/([^/]+)/(model|attach)(?:/([A-Za-z0-9_-]{1,64}))?$")
+WORK_PRS = re.compile(r"^/api/works/([^/]+)/prs$")
+WORK_PRS_OP = re.compile(r"^/api/works/([^/]+)/prs/(watch|add|remove|act)$")
+WORK_PRS_CANDIDATES = re.compile(r"^/api/works/([^/]+)/prs/candidates$")
+WORK_API = re.compile(r"^/api/works/([^/]+)/(comments|interrupt|cancel|permission)$")
+WORK_EXTRA = re.compile(r"^/api/works/([^/]+)/(model|attach|timeline)(?:/([A-Za-z0-9_-]{1,64}))?$")
 PTY_POST = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/(input|resize|kill)$")
 PTY_STREAM = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/stream$")
 MAX_ATTACH = 15 * 1024 * 1024
@@ -85,6 +89,29 @@ class Routes:
             if not folder:
                 return self.send_json(404, {"error": "unknown work"})
             return self.send_json(200, {"comments": works.read_comments(folder)})
+        m = WORK_PRS.match(path)
+        if m:
+            folder = self.manager.resolve(m.group(1))
+            if not folder:
+                return self.send_json(404, {"error": "unknown work"})
+            return self.send_json(200, prs.with_tasks(self.prs.snapshot(), self.work_root, m.group(1)))
+        m = WORK_PRS_CANDIDATES.match(path)
+        if m:
+            folder = self.manager.resolve(m.group(1))
+            if not folder:
+                return self.send_json(404, {"error": "unknown work"})
+            mine = {prs.lkey(p["repo"], p["number"]) for p in prs.with_tasks(self.prs.snapshot(), self.work_root, m.group(1))["prs"]}
+            rest = [{"repo": p["repo"], "number": p["number"], "title": p["title"], "url": p["url"]} for p in self.prs.snapshot()["prs"] if prs.lkey(p["repo"], p["number"]) not in mine]
+            return self.send_json(200, {"prs": rest})
+        m = WORK_EXTRA.match(path)
+        if m and m.group(2) == "timeline":
+            folder = self.manager.resolve(m.group(1))
+            if not folder:
+                return self.send_json(404, {"error": "unknown work"})
+            try:
+                return self.send_json(200, timeline.load(folder))
+            except timeline.TimelineError as e:
+                return self.send_json(e.status, {"error": e.message})
         if path == "/api/config":
             return self.send_json(200, {"appPort": self.port, "artifactPort": self.artifact_port, "workRoot": self.root_str, "scope": self.scope})
         m = WORK_DETAIL.match(path)
@@ -92,7 +119,10 @@ class Routes:
             folder = self.manager.resolve(m.group(1))
             if not folder:
                 return self.send_json(404, {"error": "unknown work"})
-            return self.send_json(200, work_detail(self.manager, folder))
+            detail = work_detail(self.manager, folder)
+            if self.scope != "app" and detail.get("state"):
+                detail["state"] = {**detail["state"], "permissions": []}
+            return self.send_json(200, detail)
         m = WORK_EXTRA.match(path)
         if m and m.group(2) == "model" and not m.group(3):
             folder = self.manager.resolve(m.group(1))
@@ -107,7 +137,7 @@ class Routes:
         if self.ui_get(path):
             return
         if path == "/api/overview":
-            return self.send_json(200, overview(self.manager, self.work_root, parse_qs(urlparse(self.path).query).get("light") == ["1"], len(self.queue.list()) if self.queue else 0))
+            return self.send_json(200, overview(self.manager, self.work_root, parse_qs(urlparse(self.path).query).get("light") == ["1"], len(self.queue.list()) if self.queue else 0, self.queue.counts() if self.queue else {}, self.prs.watched_counts() if self.prs else {}))
         if path == "/api/works":
             return self.send_json(200, {"items": list_works(self.manager, works.CFG.work_root), "draining": self.manager.draining})
         if path == "/api/health":
@@ -123,7 +153,8 @@ class Routes:
         if path == "/api/board":
             return self.send_json(200, read_small(self.work_root / "board.json")) or True
         if path == "/api/prs":
-            return self.send_json(200, self.prs.snapshot()) or True
+            task = parse_qs(url.query).get("task", [""])[0]
+            return self.send_json(200, prs.with_tasks(self.prs.snapshot(), self.work_root, task)) or True
         stream = PTY_STREAM.match(path)
         if stream:
             self.stream_pty(stream.group(1))
@@ -217,6 +248,15 @@ class Routes:
                 return self.send_json(e.status, {"error": e.message})
             self.audit("queue_run_pty", id=item_id, pane=result["pane"], sha=sha[:12], session=result["session"][:8])
             return self.send_json(200, result)
+        if path == "/api/pty/shell":
+            try:
+                cols, rows = terminal.clamp_size(body.get("cols"), body.get("rows"))
+                session = self.sessions.create(["zsh", "-il"], cols, rows, str(Path.home()), persistent=True)
+            except terminal.PtyError as e:
+                self.audit("reject", why=e.message, path=path)
+                return self.send_json(e.status, {"error": e.message})
+            self.audit("pty_shell", session=session.id[:8])
+            return self.send_json(200, {"session": session.id})
         if path == "/api/queue/add":
             text = body.get("body")
             if not isinstance(text, str) or not text.strip() or len(text) > 4000:
@@ -252,6 +292,13 @@ class Routes:
         self.send_json(404, {"error": "not found"})
 
     def work_extra(self, folder, name, kind, ident, body):
+        if kind == "timeline":
+            try:
+                result = timeline.apply(folder, body.get("ops"), "human")
+            except timeline.TimelineError as e:
+                return self.send_json(e.status, {"error": e.message, **e.extra})
+            self.audit("timeline", work=name, ops=len(body["ops"]), rev=result["rev"])
+            return self.send_json(200, result)
         if kind == "model":
             if self.scope != "app":
                 return self.send_json(403, {"error": "ui only"})
@@ -306,6 +353,32 @@ class Routes:
             status, message = self.prs.act(repo, number, action)
             self.audit("pr-action", repo=repo, number=number, action=action, status=status)
             return self.send_json(status, {"ok": status == 200, "error": message})
+        m = WORK_PRS_OP.match(path)
+        if m:
+            folder = self.manager.resolve(m.group(1))
+            if not folder:
+                return self.send_json(404, {"error": "unknown work"})
+            task, op = os.path.basename(folder), m.group(2)
+            repo, number = body.get("repo"), body.get("number")
+            if op == "add":
+                if not isinstance(body.get("url"), str):
+                    return self.send_json(400, {"error": "bad request"})
+                status, message = self.prs.add_pr(task, body["url"].strip())
+            elif not (isinstance(repo, str) and isinstance(number, int)):
+                return self.send_json(400, {"error": "bad request"})
+            elif op == "remove":
+                status, message = self.prs.remove_pr(task, repo, number)
+            elif op == "act":
+                if body.get("action") not in ("ai_review", "ready", "merge"):
+                    return self.send_json(400, {"error": "bad request"})
+                status, message = self.prs.act(repo, number, body["action"])
+                self.audit("pr-action", repo=repo, number=number, action=body["action"], status=status)
+            elif isinstance(body.get("on"), bool):
+                status, message = self.prs.set_watch(task, repo, number, body["on"])
+            else:
+                return self.send_json(400, {"error": "bad request"})
+            self.audit("pr-" + op, task=task, status=status)
+            return self.send_json(status, {"ok": status == 200, "error": message})
         m = WORK_API.match(path) or WORK_EXTRA.match(path)
         if m:
             folder = self.manager.resolve(m.group(1))
@@ -330,6 +403,16 @@ class Routes:
                 result = self.manager.work(folder).cancel_comment(created)
                 self.audit("cancel", work=m.group(1), result=result)
                 return self.send_json(200, {"ok": True, "result": result})
+            if m.group(2) == "permission":
+                if self.scope != "app":
+                    self.audit("reject", why="scope", path=path)
+                    return self.send_json(403, {"error": "ui only"})
+                rid, allow = body.get("id"), body.get("allow")
+                if not isinstance(rid, str) or not isinstance(allow, bool):
+                    return self.send_json(400, {"error": "id and allow required"})
+                ok = self.manager.work(folder).answer_permission(rid, allow)
+                self.audit("permission", work=m.group(1), allow=allow, ok=ok)
+                return self.send_json(200 if ok else 409, {"ok": ok})
             file = body.get("file") or "index.html"
             quote = body.get("quote") or "会話"
             result = self.manager.work(folder).request_interrupt((file, quote))

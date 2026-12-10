@@ -51,6 +51,7 @@ function svgIcon(...paths) {
   }
   return svg;
 }
+const EYE_ICON = ["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"];
 const PR_ICON = ["M6 3v12", "M18 9v6", "M15 6h-3a3 3 0 0 0-3 3", "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"];
 const TERM_ICON = ["M4 17l6-6-6-6", "M12 19h8"];
 const INBOX_ICON = ["M22 12h-6l-2 3h-4l-2-3H2", "M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"];
@@ -113,10 +114,6 @@ export function createSidebar(host, rail, actions) {
       const name = card.dataset.name;
       card.classList.toggle("working", state.working.has(name));
       card.classList.toggle("alive", state.alive.has(name));
-      const bg = state.bg.get(name);
-      card.classList.toggle("bg", Boolean(bg));
-      const note = card.querySelector(".bgnote");
-      if (note) note.textContent = bg ? [bg.agents && `agents ${bg.agents}`, bg.commands && `コマンド ${bg.commands}`].filter(Boolean).join(" ・ ") + " を待っています" : "";
       const bar = card.querySelector(".ctxbar");
       const icon = card.querySelector(".ticon");
       const info = state.ctx.get(name);
@@ -136,22 +133,26 @@ export function createSidebar(host, rail, actions) {
   }
 
   function drawQueueBadge() {
-    for (const node of document.querySelectorAll(".sidebadge")) {
-      node.textContent = String(state.queueCount);
-      node.hidden = state.queueCount === 0;
+    for (const node of document.querySelectorAll("[data-qtask]")) {
+      const n = state.queueCounts[node.dataset.qtask] || 0;
+      node.textContent = String(n);
+      node.hidden = n === 0;
     }
   }
 
   function renderCard(f, num = "") {
     const selected = actions.selected() === f.name;
+    const icon = workIcon(f.name);
+    icon.append(Object.assign(el("span", { className: "badge cardq", title: "待ちの依頼" }), { hidden: true }));
+    if (state.watching[f.name]) icon.append(el("span", { className: "watchmark", title: `PR を ${state.watching[f.name]} 件監視中。動いてはいないが、変化を待っている` }, [svgIcon(...EYE_ICON)]));
     const card = el("div", { className: `card${num ? " numbered" : ""}${state.working.has(f.name) ? " working" : ""}${state.alive.has(f.name) ? " alive" : ""}${selected ? " sel" : ""}` }, [
-      workIcon(f.name),
+      icon,
       ...(num ? [el("span", { className: "num", textContent: num })] : []),
       el("div", { className: "title", textContent: f.title || f.name, title: f.title || f.name }),
-      el("div", { className: "bgnote" }),
       el("div", { className: "ctxbar" }, [el("div", { className: "fill" })]),
     ]);
     card.dataset.name = f.name;
+    icon.querySelector(".cardq").dataset.qtask = f.name;
     card.draggable = true;
     card.addEventListener("dragstart", (e) => {
       e.dataTransfer.setData("text/plain", f.name);
@@ -169,13 +170,15 @@ export function createSidebar(host, rail, actions) {
 
   function drawRail(items) {
     const open = railButton("サイドバーを開く", [el("span", { textContent: "☰" })], () => actions.setSideHidden(false));
-    const term = railButton("コマンド実行の開閉。space と c", [svgIcon(...TERM_ICON), Object.assign(el("span", { className: "badge sidebadge" }), { hidden: true })], () => toggleTerminal());
+    const term = railButton("ターミナルの開閉。space と t", [svgIcon(...TERM_ICON)], () => toggleTerminal());
     const prs = railButton("PR 一覧", [svgIcon(...PR_ICON)], (e) => actions.openPrs(e.metaKey || e.ctrlKey));
     const inbox = railButton("受付", [svgIcon(...INBOX_ICON)], () => actions.open(ROOT));
     inbox.classList.add("inbox");
     const works = items.filter((f) => f.column === "進行中").map((f) => {
       const btn = railButton(f.title || f.name, [workIcon(f.name)], () => actions.open(f.name), actions.selected() === f.name);
       btn.dataset.name = f.name;
+      btn.append(Object.assign(el("span", { className: "badge" }), { hidden: true }));
+      btn.lastChild.dataset.qtask = f.name;
       btn.classList.toggle("working", state.working.has(f.name));
       return btn;
     });
@@ -241,7 +244,7 @@ export function createSidebar(host, rail, actions) {
     reload.addEventListener("click", () => actions.reload());
     const fold = el("button", { textContent: "◀ 閉じる", title: "サイドバーを閉じる" });
     fold.addEventListener("click", () => actions.setSideHidden(true));
-    const term = el("button", { className: "navbtn", title: "コマンド実行の開閉。space と c" }, [svgIcon(...TERM_ICON), el("span", { textContent: "コマンド実行" }), Object.assign(el("span", { className: "badge sidebadge" }), { hidden: true })]);
+    const term = el("button", { className: "navbtn", title: "ターミナルの開閉。space と t" }, [svgIcon(...TERM_ICON), el("span", { textContent: "ターミナル" })]);
     term.addEventListener("click", () => toggleTerminal());
     const newreq = el("div", { className: `newreq navbtn${actions.selected() === ROOT ? " sel" : ""}` }, [svgIcon(...INBOX_ICON), el("span", { textContent: "受付" })]);
     newreq.addEventListener("click", () => actions.open(ROOT));

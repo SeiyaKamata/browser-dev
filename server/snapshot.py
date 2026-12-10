@@ -92,7 +92,7 @@ def read_small(path):
         return {}
 
 
-def overview(manager, work_root, light, pending=0):
+def overview(manager, work_root, light, pending=0, counts=None, watching=None):
     items = []
     hidden = {"assets", "bin", "bridge", "cmdserver", "kit"}
     for entry in sorted(os.scandir(work_root), key=lambda e: e.name):
@@ -104,6 +104,7 @@ def overview(manager, work_root, light, pending=0):
         if work is not None:
             st = work.state()
             row["working"], row["alive"] = st["working"], st["alive"]
+            row["permissions"] = st["permissions"]
             row["bg"] = {"agents": st["agents"], "commands": st["commands"]} if st["working"] and (st["agents"] or st["commands"]) else None
             row["ctx"] = st["ctx"] if st["ctx"] and st["ctx"].get("window") else None
         else:
@@ -129,4 +130,4 @@ def overview(manager, work_root, light, pending=0):
                     except OSError:
                         pass
         items.append(row)
-    return {"items": items, "pending": pending, "usage": read_small(Path(work_root, ".usage.json")), "board": read_small(Path(work_root, "board.json"))}
+    return {"items": items, "pending": pending, "counts": counts or {}, "watching": watching or {}, "usage": read_small(Path(work_root, ".usage.json")), "board": read_small(Path(work_root, "board.json"))}

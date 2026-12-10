@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>コマンド実行</title>
+<title>ターミナル</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
   :root { --bg:#fff; --fg:#1d1c1d; --mute:#616061; --line:#ddd; --accent:#1264a3; --pre:#f4f4f4; --danger:#b42318; --ok:#1a7f37; --card:#fff; }
@@ -75,11 +75,29 @@
   body.framed .cols.solo .left { max-width:none; }
   body.framed .right { position:static; }
   body.framed .pane { height:calc(100vh - 190px); }
+  body.shell .left { display:none; }
+  body.shell .pane { height:calc(100vh - 110px); }
+  body.shell header h1 { font-size:14px; }
+  body.framed.shell .pane, body.framed.task .pane { height:calc(100vh - 100px); }
+  body.task header, body.task #presets, body.task #presethead, body.task .compose, body.task #cmdstate { display:none; }
+  body.task { padding-top:6px; }
+  body.task .cols > section { min-width:0; }
+  body.task .q { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:5px 10px; margin:4px 0; }
+  body.task .q .meta b { display:none; }
+  body.task .q .meta { flex:none; }
+  body.task .q .meta .sub { margin:0; }
+  body.task .q pre { flex:1; min-width:0; margin:0; padding:3px 8px; max-height:3em; }
+  body.task .q .btns { flex:none; }
+  body.task .q .btns .sp { display:none; }
+  body.task .q .btns button { padding:3px 9px; }
+  body.task .q .reason { flex:0 0 100%; margin-top:2px; }
+  h2.fold { cursor:pointer; user-select:none; }
+  #newshell { margin-left:6px; align-self:center; }
 </style>
 </head>
 <body>
 <header>
-  <h1>コマンド実行</h1>
+  <h1>ターミナル</h1>
   <button id="goback" type="button" class="ghost small" hidden>元のページに戻る</button>
 </header>
 
@@ -96,14 +114,16 @@
 <div id="queue"></div>
 <p id="qstate" class="empty">読み込み中</p>
 
-<h2>履歴 <span id="hcount" class="count zero">0</span></h2>
+<h2 id="hhead" class="fold"><span id="harrow">▸</span> 履歴 <span id="hcount" class="count zero">0</span></h2>
+<div id="hwrap" hidden>
 <div id="history"></div>
 <p id="hstate" class="empty">まだ実行した依頼はありません</p>
+</div>
 </section>
 
 <section class="right" id="rightcol" hidden>
 <div id="termarea" hidden>
-  <div class="tabs" id="tabs"></div>
+  <div class="tabs" id="tabs"><button id="newshell" type="button" class="ghost small" title="新しい端末を開く" hidden>＋ 新しい端末</button></div>
   <div class="panes" id="panes"></div>
   <p class="tstate"><span id="termstate"></span> <button id="termkill" type="button" class="danger small" hidden>終了させる</button></p>
 </div>
@@ -116,7 +136,12 @@
 </div>
 
 <script src="miniterm.js"></script>
-<script>if (window.top !== window) document.body.classList.add("framed");</script>
+<script>
+if (window.top !== window) document.body.classList.add("framed");
+var TASK = new URLSearchParams(location.search).get("task") || "";
+var SHELL = !TASK;
+document.body.classList.add(SHELL ? "shell" : "task");
+</script>
 
 <script>
 (function () {
@@ -188,17 +213,18 @@
   var rightcol = document.getElementById("rightcol");
   var maincols = document.getElementById("maincols");
   function layout() {
-    var open = sessions.length > 0 || !outwrap.hidden;
+    var open = SHELL || sessions.length > 0 || !outwrap.hidden;
     rightcol.hidden = !open;
-    maincols.classList.toggle("solo", !open);
+    maincols.classList.toggle("solo", SHELL || !open);
   }
   var tabsEl = document.getElementById("tabs");
+  var newshell = document.getElementById("newshell");
   var panesEl = document.getElementById("panes");
   var termstate = document.getElementById("termstate");
   var termkill = document.getElementById("termkill");
   var sessions = [];
   var active = null;
-  var MAX = 4;
+  var MAX = 8;
 
   function bytes(b64) { return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); }); }
   function running() { return sessions.filter(function (x) { return !x.exited; }).length; }
@@ -217,7 +243,7 @@
   }
 
   function refreshChrome() {
-    termarea.hidden = sessions.length === 0;
+    termarea.hidden = !SHELL && sessions.length === 0;
     layout();
   }
 
@@ -231,6 +257,7 @@
     s.tab.remove();
     if (active === s) activate(sessions[sessions.length - 1] || null);
     refreshChrome();
+    if (SHELL && sessions.length === 0) startShell();
   }
 
   function newSession(label) {
@@ -246,7 +273,7 @@
       if (!s.exited && s.sid) api("/api/pty/" + s.sid + "/kill", {});
       removeSession(s);
     });
-    tabsEl.append(s.tab);
+    tabsEl.insertBefore(s.tab, newshell);
     sessions.push(s);
     termarea.hidden = false;
     layout();
@@ -288,6 +315,17 @@
     if (active === s) activate(s);
     refreshChrome();
   }
+
+  function startShell() {
+    if (running() >= MAX) { termstate.textContent = "動いている端末が多すぎます。どれかを閉じてください"; return; }
+    var s = newSession("zsh");
+    api("/api/pty/shell", { cols: s.term.cols, rows: s.term.rows }).then(function (r) {
+      if (!r.ok) { fail(s, "開始できませんでした。" + (r.body.error || "")); return; }
+      connect(s, r.body.session);
+    }).catch(function (e) { fail(s, "開始できませんでした。" + e.message); });
+  }
+  newshell.onclick = startShell;
+  newshell.hidden = !SHELL;
 
   function startPty(item, btns) {
     if (running() >= MAX) { showOut("動いている端末が多すぎます。どれかを終わらせてください"); return; }
@@ -337,7 +375,7 @@
 
   function renderItem(item) {
     var o = originOf(item);
-    var sub = stampOf(item.id) + (o.token ? " ・ " + o.token : "");
+    var sub = stampOf(item.id) + (o.token && !TASK ? " ・ " + o.token : "");
     var meta = el("div", { className: "meta" }, [el("b", { textContent: o.title, title: o.title }), el("span", { className: "sub", textContent: sub, title: sub })]);
     var pre = el("pre", { textContent: item.body });
     var pty = el("button", { textContent: "端末で実行", title: "この画面の端末で実行します。対話が要るコマンドも動きます" });
@@ -368,9 +406,8 @@
         lastSig = null;
         return;
       }
-      var items = r.body.items;
+      var items = r.body.items.filter(function (i) { return !TASK || originOf(i).token === TASK; });
       qcount.textContent = String(items.length);
-      if (window.parent !== window) window.parent.postMessage({ type: "queue-count", count: items.length }, location.origin);
       qcount.className = "count" + (items.length ? "" : " zero");
       qstate.hidden = items.length > 0;
       qstate.textContent = "待っている依頼はありません";
@@ -405,6 +442,11 @@
     });
   }
 
+  var hwrap = document.getElementById("hwrap");
+  document.getElementById("hhead").onclick = function () {
+    hwrap.hidden = !hwrap.hidden;
+    document.getElementById("harrow").textContent = hwrap.hidden ? "▸" : "▾";
+  };
   var hbox = document.getElementById("history");
   var hstate = document.getElementById("hstate");
   var hcount = document.getElementById("hcount");
@@ -458,8 +500,9 @@
   }
   var hsig = "";
   function loadHistory() {
-    return api("/api/queue/history?limit=50").then(function (r) {
+    return api("/api/queue/history?limit=" + (TASK ? 300 : 50)).then(function (r) {
       if (!r.ok) return;
+      if (TASK) r.body.items = r.body.items.filter(function (i) { return originOf(i).token === TASK; }).slice(0, 50);
       var sig = JSON.stringify(r.body.items.map(function (i) { return [i.id, i.state, i.rc]; }));
       if (sig === hsig) return;
       hsig = sig;
@@ -478,6 +521,7 @@
   }
 
   function start() {
+    if (SHELL) { startShell(); return; }
     loadQueue();
     loadHistory();
     loadPresets();

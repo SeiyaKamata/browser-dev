@@ -83,9 +83,47 @@ def _closed(line):
     return line.count("{") == line.count("}") and line.rstrip().endswith(("}", "};", ");", ";"))
 
 
+GO_TYPE_RE = re.compile(r"^type\s+(\w+)(?:\[[^\]]*\])?\s+\S")
+GQL_TYPE_RE = re.compile(r"^(?:extend\s+)?(?:type|input|enum|interface|union|scalar)\s+(\w+)")
+
+
+def _block_end(lines, i, closer):
+    """i 行目から始まる塊の最後の行番号 (1 始まり)。開き括弧が無い、または同じ行で閉じていれば 1 行。"""
+    if "{" not in lines[i] and not lines[i].rstrip().endswith(("(", ",")):
+        return i + 1
+    if lines[i].count("{") and lines[i].count("{") == lines[i].count("}"):
+        return i + 1
+    j = i + 1
+    while j < len(lines) and not lines[j].startswith(closer):
+        j += 1
+    return min(j, len(lines) - 1) + 1
+
+
+def ranges_gql(lines):
+    out, i = [], 0
+    while i < len(lines):
+        m = GQL_TYPE_RE.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        k = i
+        while k < len(lines) and "{" not in lines[k] and k - i < 12 and lines[k].strip():
+            k += 1
+        end = _block_end(lines, k, "}") if k < len(lines) and "{" in lines[k] else i + 1
+        out.append({"sym": m.group(1), "start": i + 1, "end": end, "type": True})
+        i = end
+    return out
+
+
 def ranges_go(lines):
     out, i = [], 0
     while i < len(lines):
+        t = GO_TYPE_RE.match(lines[i])
+        if t:
+            end = _block_end(lines, i, "}")
+            out.append({"sym": t.group(1), "start": i + 1, "end": end, "type": True})
+            i = end
+            continue
         m = GO_RE.match(lines[i])
         if not m:
             i += 1
@@ -144,22 +182,36 @@ def ranges_py(lines):
     return out
 
 
+RB_CLASS_RE = re.compile(r"^(\s*)(?:class|module)\s+([\w:]+)")
+
+
 def ranges_rb(lines):
-    out = []
+    out, scopes = [], []
     for i, line in enumerate(lines):
+        c = RB_CLASS_RE.match(line)
+        if c:
+            indent = len(c.group(1))
+            while scopes and scopes[-1][0] >= indent:
+                scopes.pop()
+            scopes.append((indent, c.group(2).split("::")[-1]))
+            continue
         m = RB_RE.match(line)
         if not m:
             continue
+        indent = len(m.group(1))
+        while scopes and scopes[-1][0] >= indent:
+            scopes.pop()
         j = i + 1
         while j < len(lines) and lines[j].rstrip() != m.group(1) + "end":
             j += 1
-        out.append({"sym": m.group(2), "start": i + 1, "end": min(j, len(lines) - 1) + 1})
+        sym = (scopes[-1][1] + "." + m.group(2)) if scopes else m.group(2)
+        out.append({"sym": sym, "start": i + 1, "end": min(j, len(lines) - 1) + 1})
     return out
 
 
 RANGERS = {
     ".go": ranges_go, ".ts": ranges_js, ".tsx": ranges_js, ".js": ranges_js, ".jsx": ranges_js,
-    ".py": ranges_py, ".rb": ranges_rb,
+    ".graphqls": ranges_gql, ".graphql": ranges_gql, ".py": ranges_py, ".rb": ranges_rb, ".rake": ranges_rb,
 }
 
 
@@ -218,7 +270,7 @@ def changed_functions(ranges, added):
             if not inside:
                 continue
             kind = "new" if len(inside) >= r["end"] - r["start"] else "changed"
-            hit.append({"sym": r["sym"], "kind": kind})
+            hit.append({"sym": r["sym"], "kind": kind, "type": bool(r.get("type"))})
         if hit:
             res[path] = hit
     return res
@@ -329,11 +381,14 @@ def cmd_init(a):
     fgraph = {}
     for p, s in zip(paths, short):
         funcs = [{"name": f["sym"].replace("executionContext.", ""), "sym": f["sym"], "kind": f["kind"], "note": "", "usedBy": [], "uses": []}
+                 if not f.get("type") else
+                 {"name": f["sym"], "sym": f["sym"], "kind": f["kind"], "isType": True, "note": "", "usedBy": [], "uses": []}
                  for f in fns.get(p, [])]
         fgraph[s] = {"note": "", "funcs": funcs}
     meta = {
         "title": "差分レビュー",
         "repo": "",
+        "url": "",
         "summary": [],
         "focus": [],
         "order": [{"group": "未分類", "paths": short}],

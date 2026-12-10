@@ -159,6 +159,18 @@ table.diff tr.add td { background: var(--add-bg); color: var(--add-fg); }
 table.diff tr.add td.n { background: var(--add-gutter); }
 table.diff tr.del td { background: var(--del-bg); color: var(--del-fg); }
 table.diff tr.del td.n { background: var(--del-gutter); }
+table.diff.sbs td.sep { border-left: 1px solid var(--line); }
+table.diff.sbs td.empty { background: var(--hunk-bg); }
+table.diff.sbs td.add { background: var(--add-bg); color: var(--add-fg); }
+table.diff.sbs td.add.n { background: var(--add-gutter); }
+table.diff.sbs td.del { background: var(--del-bg); color: var(--del-fg); }
+table.diff.sbs td.del.n { background: var(--del-gutter); }
+table.diff.sbs td.ok { background: var(--okrow-bg); }
+table.diff.sbs td.ok.n, table.diff.sbs td.ok.ckc { background: var(--okrow-gutter); }
+table.diff.sbs td.ok.add { color: var(--add-fg); } table.diff.sbs td.ok.del { color: var(--del-fg); }
+table.diff.sbs { table-layout: fixed; }
+table.diff.sbs td { white-space: pre-wrap; overflow-wrap: anywhere; }
+table.diff.sbs td.n { width: auto; min-width: 0; }
 table.diff tr.hunk td { background: var(--hunk-bg); color: var(--muted); padding-block: 2px; }
 .hljs-keyword, .hljs-literal, .hljs-built_in { color: var(--hl-keyword); }
 .hljs-string { color: var(--hl-string); }
@@ -257,13 +269,14 @@ table.diff td.gap { color: var(--muted); text-align: center; background: var(--h
 tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tools { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; font-size: 12.5px; }
 .tools label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.tools .fkinds { display: flex; gap: 4px 14px; flex-wrap: wrap; align-items: center; padding-left: 14px; border-left: 1px solid var(--line); }
 .mapbox.fg { min-width: 0; }
 .pcm { color: var(--accent); }
 .prec { border-top: 1px solid var(--line); }
 .prec summary { cursor: pointer; padding: 8px 14px; font-size: 12.5px; color: var(--accent); }
 .mapband { position: absolute; top: 0; bottom: 0; background: var(--hunk-bg); border: 1.5px dashed var(--accent); border-radius: 8px; }
 .nd.own { border-color: var(--accent); border-width: 2px; background: var(--surface); }
-.pop { position: fixed; inset: 0; background: rgba(10, 14, 22, .5); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.pop { position: fixed; inset: 0; background: rgba(10, 14, 22, .5); z-index: 25; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .popbox { background: var(--surface); border: 2px solid var(--line); border-radius: 8px; width: min(1100px, 100%); max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
 .popbox.done { border-color: var(--okrow-bar); }
 .pophd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg); border-radius: 8px 8px 0 0; }
@@ -274,6 +287,34 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
 .side { display: none; }
 .nd .ord { display: inline-block; min-width: 18px; padding: 0 5px; margin-right: 6px; border-radius: 9px; background: var(--accent); color: #fff; font: 700 11px var(--mono); text-align: center; }
 .na .at .ord { margin-right: 4px; background: var(--muted); }
+.nd .fl { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; border-top: 1px dashed var(--line); padding-top: 5px; }
+.nd .fr { font-family: var(--mono); font-size: 10.5px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); cursor: pointer; overflow-wrap: anywhere; line-height: 1.35; }
+.nd .fr:hover { box-shadow: 0 0 0 2px var(--accent); }
+.nd .fr .bd { display: inline-block; margin-left: 4px; color: var(--muted); }
+.nd .fr.allok { background: var(--done-bg); border-color: var(--done-bar); }
+.nd .fr.allok .bd { padding: 0 6px; border-radius: 9px; background: var(--done-bar); color: #fff; font-weight: 700; }
+.nd .fr small { display: block; color: var(--muted); font-family: inherit; }
+.nd .fo { margin-top: 4px; font-size: 10.5px; color: var(--accent); text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
+.nd .tg { float: right; font-size: 10.5px; color: var(--muted); }
+.mapbar { display: flex; gap: 8px; margin: 0 0 8px; }
+.file .fhead { position: sticky; top: 0; z-index: 4; box-shadow: 0 1px 0 var(--line); }
+.file { scroll-margin-top: 56px; }
+.file .fhead .fname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.file .fhead .fname bdi { direction: ltr; unicode-bidi: isolate; }
+
+.nd.open, .nd.open.allok, .nd.open.changed, .nd.open.new { background: transparent !important; border-style: dashed; border-width: 1.5px; box-shadow: none; padding: 6px 14px 12px; }
+.nd.open:hover { border-color: var(--accent); }
+.nd.fnn { position: relative; left: auto; top: auto; width: 100%; margin-top: 8px; cursor: pointer; }
+.nd.fnn .okb { margin-top: 4px; font: inherit; font-size: 10.5px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 0 8px; cursor: pointer; }
+.nd.open.grow { animation: boxopen .35s ease-out; }
+.nd.open.grow .fnn { animation: fngrow .35s ease-out both; transform-origin: top center; }
+@keyframes boxopen { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fngrow { from { transform: scale(.35); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fxin2 { from { opacity: 0; } to { opacity: 1; } }
+#map.anim svg { animation: fxin2 .3s ease .25s both; }
+tr.flash td { animation: flashbg 1.6s ease; }
+@keyframes flashbg { 0%, 60% { background: rgba(255, 200, 0, .35); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .nd.open.grow, .nd.open.grow .fnn, #map.anim svg { animation: none; } }
 </style>
 
 <div class="layout">
@@ -309,6 +350,7 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
       <div class="legend">
         <span class="lg new">新規・変更</span><span class="lg deleted">削除</span><span class="lg context">触っていない既存</span><span class="lg done">OK 済み</span>
       </div>
+      <div class="mapbar"><button type="button" class="btn" id="expall">すべての箱を開く</button><button type="button" class="btn" id="colall">すべて閉じる</button><span class="legend" style="margin:0">箱を押すと、その場で関数が開く</span></div>
       <div class="mapscroll"><div class="mapbox" id="map"></div></div>
     </div>
     <div id="fnpanel" hidden></div>
@@ -319,6 +361,9 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
       <div class="step"><h2 id="allt">全体の差分で、残りを見る</h2></div>
       <div class="tools">
         <label><input type="checkbox" id="hideok"> OK の行を隠す</label>
+        <label><input type="checkbox" id="hidefull"> 全部 OK のファイルを隠す</label>
+        <span class="fkinds" id="fkinds"></span>
+        <span class="legend" style="margin:0" id="fhidden"></span>
       </div>
     </div>
     <main id="files" style="margin-top:12px"></main>
@@ -345,6 +390,13 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     });
   }
   if (meta.title) { document.getElementById("ttl").textContent = meta.title; document.title = meta.title; }
+  if (meta.url && /^https?:\/\//.test(meta.url)) {
+    var ml = document.createElement("a");
+    ml.href = meta.url; ml.target = "_blank"; ml.rel = "noopener noreferrer";
+    ml.textContent = "PR を開く: " + meta.url;
+    ml.style.cssText = "display:inline-block;margin-top:6px;font-size:13px;color:var(--accent)";
+    document.getElementById("ttl").insertAdjacentElement("afterend", ml);
+  }
   document.getElementById("meta").textContent = [meta.repo, data.branch, "基準 " + (data.base || "").slice(0, 9), "先頭 " + (data.head || "").slice(0, 9)].filter(Boolean).join(" / ");
   [["summary", "sumsec", "sumlist"], ["focus", "focsec", "foclist"]].forEach(function (k) {
     var items = meta[k[0]];
@@ -360,7 +412,7 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     if (/(_test\.|\.test\.|\.spec\.|__tests__|(^|\/)tests?\/|(^|\/)spec\/)/.test(path)) return "test";
     return "impl";
   }
-  var LANG = { go: "go", js: "javascript", ts: "typescript", tsx: "typescript", rb: "ruby", py: "python", sql: "sql", json: "json", yml: "yaml", yaml: "yaml", md: "markdown", css: "css", html: "xml", sh: "bash", graphqls: "graphql", graphql: "graphql" };
+  var LANG = { go: "go", js: "javascript", ts: "typescript", tsx: "typescript", rb: "ruby", rake: "ruby", gemspec: "ruby", ru: "ruby", py: "python", sql: "sql", json: "json", yml: "yaml", yaml: "yaml", md: "markdown", css: "css", html: "xml", sh: "bash", graphqls: "graphql", graphql: "graphql" };
   function langOf(path) { var m = /\.([A-Za-z0-9]+)$/.exec(path); return m ? LANG[m[1].toLowerCase()] : undefined; }
   function codeSpan(text, lang) {
     var s = document.createElement("span");
@@ -451,6 +503,80 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     save(); refresh();
   }
 
+  var dragOn = null, dragDirty = false;
+  function dragApply(r) {
+    if (isOk(r) === dragOn) return;
+    if (dragOn) ok[r.key] = true; else delete ok[r.key];
+    dragDirty = true;
+    refresh();
+  }
+  function dragEnd() {
+    if (dragOn === null) return;
+    dragOn = null;
+    if (dragDirty) save();
+    dragDirty = false;
+  }
+  document.addEventListener("mouseup", dragEnd);
+  window.addEventListener("blur", dragEnd);
+
+  function okCell(r, mode) {
+    if (mode !== "all" && mode !== "pall") return null;
+    var c0 = el("td", "ckc");
+    if (r.t !== "ctx") {
+      var b = el("button", null, isOk(r) ? "✓" : "");
+      b.type = "button";
+      b.title = "この行を OK にする。押したまま上下になぞると、続く行も同じ状態にする";
+      b.addEventListener("mousedown", function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        dragOn = !isOk(r);
+        dragDirty = false;
+        dragApply(r);
+      });
+      b.addEventListener("mouseenter", function () { if (dragOn !== null) dragApply(r); });
+      b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setRows([r], !isOk(r)); } });
+      c0.appendChild(b);
+      if (mode === "all") r.btn = b; else (r.pbtns = r.pbtns || []).push(b);
+    }
+    return c0;
+  }
+
+  function sideCells(r, f, mode) {
+    if (!r) return [el("td", "empty"), el("td", "empty"), el("td", "empty")];
+    var c0 = okCell(r, mode);
+    var cn = el("td", "n", String(r.t === "del" ? r.o : r.n));
+    var cc = el("td", null);
+    cc.appendChild(codeSpan(r.text, langOf(f.path)));
+    cc.dataset.quote = "全体 " + f.path + ":" + (r.t === "del" ? "旧" + r.o : r.n) + " " + r.text.trim().slice(0, 50);
+    var cells = [c0, cn, cc].filter(Boolean);
+    cells.forEach(function (td) { td.classList.add(r.t); });
+    if (r.t !== "ctx") {
+      var proxy = {
+        classList: {
+          toggle: function (c, on) { cells.forEach(function (td) { td.classList.toggle(c, on); }); },
+          add: function (c) { cells.forEach(function (td) { td.classList.add(c); }); },
+          remove: function (c) { cells.forEach(function (td) { td.classList.remove(c); }); }
+        },
+        scrollIntoView: function (o) { cc.scrollIntoView(o); }
+      };
+      if (isOk(r)) proxy.classList.toggle("ok", true);
+      (mode === "all" ? r.els : r.pels).push(proxy);
+    }
+    return cells;
+  }
+
+  function sideRows(h) {
+    var out = [], i = 0, rows = h.rows;
+    while (i < rows.length) {
+      if (rows[i].t === "ctx") { out.push([rows[i], rows[i]]); i++; continue; }
+      var dels = [], adds = [];
+      while (i < rows.length && rows[i].t === "del") dels.push(rows[i++]);
+      while (i < rows.length && rows[i].t === "add") adds.push(rows[i++]);
+      for (var k = 0; k < Math.max(dels.length, adds.length); k++) out.push([dels[k] || null, adds[k] || null]);
+    }
+    return out;
+  }
+
   function rowTr(r, f, mode) {
     var tr = el("tr", r.t + (r.t !== "ctx" && isOk(r) ? " ok" : ""));
     var sign = r.t === "add" ? "+" : r.t === "del" ? "-" : " ";
@@ -458,18 +584,7 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     var c2 = el("td", "n", r.t === "del" ? "" : String(r.n));
     var c3 = el("td", null, sign + " ");
     c3.appendChild(codeSpan(r.text, langOf(f.path)));
-    var c0 = null;
-    if (mode === "all" || mode === "pall") {
-      c0 = el("td", "ckc");
-      if (r.t !== "ctx") {
-        var b = el("button", null, isOk(r) ? "✓" : "");
-        b.type = "button";
-        b.title = "この行を OK にする";
-        b.addEventListener("click", function () { setRows([r], !isOk(r)); });
-        c0.appendChild(b);
-        if (mode === "all") r.btn = b; else (r.pbtns = r.pbtns || []).push(b);
-      }
-    }
+    var c0 = okCell(r, mode);
     tr.dataset.quote = "全体 " + f.path + ":" + (r.t === "del" ? "旧" + r.o : r.n) + " " + r.text.trim().slice(0, 50);
     tr.appendChild(c1); tr.appendChild(c2);
     if (c0) tr.appendChild(c0);
@@ -497,6 +612,7 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     document.getElementById("mapt").textContent = "ファイルの関係図";
     var mv = document.getElementById("mapview");
     if (mv.offsetHeight > 0) stageH = mv.offsetHeight;
+    renderMap(); refresh();
     if (window.commentsRefresh) window.commentsRefresh();
   }
 
@@ -560,19 +676,38 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     if (window.commentsRefresh) window.commentsRefresh();
   }
 
-  function fileCode(f, mode) {
+  function fileCode(f, mode, side) {
     var code = el("div", "code");
     if (!f.hunks.length) code.appendChild(el("div", "note", "差分の行はありません。"));
     f.hunks.forEach(function (h) {
-      var t = el("table", "diff");
+      var t = el("table", "diff" + (side ? " sbs" : ""));
       var tb = el("tbody");
+      if (side) {
+        var cg = el("colgroup");
+        [28, 44, null, 28, 44, null].forEach(function (w) {
+          var c = el("col");
+          if (w) c.style.width = w + "px";
+          cg.appendChild(c);
+        });
+        t.appendChild(cg);
+      }
       var hr = el("tr", "hunk");
       var hc = el("td", null, h.head);
-      hc.colSpan = 4;
+      hc.colSpan = side ? 6 : 4;
       hr.dataset.quote = "全体 " + f.path + " " + h.head;
       hr.appendChild(hc);
       tb.appendChild(hr);
-      h.rows.forEach(function (r) { tb.appendChild(rowTr(r, f, mode)); });
+      if (side) {
+        sideRows(h).forEach(function (pr) {
+          var tr = el("tr");
+          var left = sideCells(pr[0], f, mode);
+          var right = sideCells(pr[1], f, mode);
+          left.concat(right).forEach(function (td, i) { if (i === left.length) td.classList.add("sep"); tr.appendChild(td); });
+          tb.appendChild(tr);
+        });
+      } else {
+        h.rows.forEach(function (r) { tb.appendChild(rowTr(r, f, mode)); });
+      }
       t.appendChild(tb);
       code.appendChild(t);
     });
@@ -589,7 +724,12 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
       head.appendChild(el("span", "fnum", String(idx + 1)));
       head.appendChild(el("span", "tag " + f.status, f.status === "A" ? "新規" : f.status === "D" ? "削除" : "変更"));
       head.appendChild(el("span", "tag", KIND_LABEL[f.kind]));
-      head.appendChild(el("span", "fname", f.path));
+      var fnm = el("span", "fname");
+      fnm.title = f.path;
+      var fb = document.createElement("bdi");
+      fb.textContent = f.path;
+      fnm.appendChild(fb);
+      head.appendChild(fnm);
       var st = el("span", "stat");
       st.innerHTML = '<span class="a">+' + f.add + '</span> <span class="d">-' + f.del + "</span>";
       head.appendChild(st);
@@ -597,16 +737,39 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
       head.appendChild(f.astat);
       var ab = el("button", "toggle", "このファイルをすべて OK");
       ab.type = "button";
-      ab.addEventListener("click", function () { setRows(f.crows, !f.crows.every(isOk)); });
+      ab.addEventListener("click", function () {
+        var on = !f.crows.every(isOk);
+        setRows(f.crows, on);
+        if (on) {
+          setFold(true);
+          if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" });
+        }
+      });
       f.abtn = ab;
       if (f.crows.length) head.appendChild(ab);
       var tg = el("button", "toggle", "たたむ");
       tg.type = "button";
       head.appendChild(tg);
       box.appendChild(head);
-      var code = fileCode(f, "all");
+      var code = fileCode(f, "all", f.side);
       box.appendChild(code);
-      tg.addEventListener("click", function () { code.hidden = !code.hidden; tg.textContent = code.hidden ? "ひらく" : "たたむ"; });
+      var sb = el("button", "toggle", "左右に並べる");
+      sb.type = "button";
+      sb.addEventListener("click", function () {
+        f.side = !f.side;
+        f.rows.forEach(function (r) { r.els = []; r.btn = null; });
+        var nc = fileCode(f, "all", f.side);
+        nc.hidden = code.hidden;
+        box.replaceChild(nc, code);
+        code = nc;
+        sb.textContent = f.side ? "上下に並べる" : "左右に並べる";
+        refresh();
+        if (window.commentsRefresh) window.commentsRefresh();
+      });
+      head.insertBefore(sb, tg);
+      function setFold(v) { code.hidden = v; tg.textContent = v ? "ひらく" : "たたむ"; }
+      tg.addEventListener("click", function () { setFold(!code.hidden); });
+      if (f.crows.length && f.crows.every(isOk)) setFold(true);
       f.box = box;
       mainEl.appendChild(box);
     });
@@ -703,13 +866,45 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     set("pf", of + " / " + tf); set("sf", of + " / " + tf);
     set("sn", non + " 行 (" + nonf + " ファイル)");
     document.getElementById("barfill").style.width = (tl ? (ol / tl) * 100 : 0) + "%";
+    if (typeof applyFileFilter === "function") applyFileFilter();
   }
 
   document.getElementById("hideok").addEventListener("change", function (e) { document.getElementById("files").classList.toggle("hideok", e.target.checked); });
 
+  var kindOn = { impl: true, test: true, gen: true };
+  var hideFull = false;
+  function applyFileFilter() {
+    var hidden = 0;
+    files.forEach(function (f) {
+      if (!f.box) return;
+      var full = f.crows.length > 0 && f.crows.every(isOk);
+      var hide = !kindOn[f.kind] || (hideFull && full);
+      f.box.hidden = hide;
+      if (hide) hidden++;
+    });
+    var h = document.getElementById("fhidden");
+    if (h) h.textContent = hidden ? hidden + " ファイルを隠している" : "";
+  }
+  function buildKindFilter() {
+    var box = document.getElementById("fkinds");
+    if (!box) return;
+    ["impl", "test", "gen"].forEach(function (k) {
+      var n = files.filter(function (f) { return f.kind === k; }).length;
+      var lb = el("label");
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = true;
+      cb.addEventListener("change", function () { kindOn[k] = cb.checked; applyFileFilter(); });
+      lb.appendChild(cb);
+      lb.appendChild(document.createTextNode(" " + KIND_LABEL[k] + " " + n));
+      if (!n) lb.style.opacity = "0.5";
+      box.appendChild(lb);
+    });
+  }
+  document.getElementById("hidefull").addEventListener("change", function (e) { hideFull = e.target.checked; applyFileFilter(); });
+
   function drawMap(box, g, decorate) {
     box.textContent = "";
-    var NW = 200, GAP = 70, TOP = 24;
+    var NW = 200, GAP = 70, TOP = 24; var OFF = 20;
     var nodes = {};
     g.nodes.forEach(function (n) {
       var d = el("div", "nd " + n.kind + (n.go ? " go" : "") + (n.own ? " own" : ""));
@@ -719,16 +914,18 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
       nl.textContent = tag + (n.lines && n.lines.length ? " ・ " + n.lines.join(" ／ ") : "");
       d.appendChild(nl);
       if (decorate) decorate(n, d, nl);
-      d.style.left = n.layer * (NW + GAP) + "px";
+      d.style.left = OFF + n.layer * (NW + GAP) - (n.pad || 0) + "px";
+      if (n.pad) d.style.width = (NW + 2 * n.pad + 3) + "px";
       d.style.top = "0px";
       d.style.visibility = "hidden";
+      if (n.path) d.dataset.path = n.path;
       box.appendChild(d);
       nodes[n.id] = { n: n, d: d };
     });
-    box.style.minWidth = (g.layers.length * (NW + GAP)) + "px";
+    box.style.minWidth = (g.layers.length * (NW + GAP) + 2 * OFF) + "px";
     g.layers.forEach(function (l, i) {
       var c = el("div", "mapcol", l);
-      c.style.left = i * (NW + GAP) + "px";
+      c.style.left = OFF + i * (NW + GAP) + "px";
       c.title = l;
       box.appendChild(c);
     });
@@ -742,6 +939,7 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
       nodes[n.id].d.style.top = y + "px";
       nodes[n.id].d.style.visibility = "visible";
       nodes[n.id].y = y; nodes[n.id].h = h;
+      nodes[n.id].d._h = h;
       ys[n.layer] = y + h + 14;
       bottom = Math.max(bottom, y + h);
     });
@@ -756,14 +954,21 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     var pp = document.createElementNS(NS, "path");
     pp.setAttribute("d", "M0,0 L8,4 L0,8 z"); pp.setAttribute("style", "fill:var(--muted)");
     mk.appendChild(pp); defs.appendChild(mk); svg.appendChild(defs);
+    function anchorY(nd, sym) {
+      var r = sym && nd.d._fr && nd.d._fr[sym];
+      return r ? nd.y + r.offsetTop + r.offsetHeight / 2 : nd.y + nd.h / 2;
+    }
     g.edges.forEach(function (e) {
       var a = nodes[e[0]], b = nodes[e[1]];
       if (!a || !b) return;
       if (a.n.layer === b.n.layer) return;
       var back = a.n.layer > b.n.layer;
       var L = back ? b : a, R = back ? a : b;
-      var x1 = L.n.layer * (NW + GAP) + NW, y1 = L.y + L.h / 2;
-      var x2 = R.n.layer * (NW + GAP), y2 = R.y + R.h / 2;
+      var ya = anchorY(a, e[3]), yb = anchorY(b, e[4]);
+      function hasRow(nd, sym) { return !!(sym && nd.d._fr && nd.d._fr[sym]); }
+      var symL = back ? e[4] : e[3], symR = back ? e[3] : e[4];
+      var x1 = OFF + L.n.layer * (NW + GAP) + NW + (L.n.pad || 0) - (hasRow(L, symL) ? (L.n.pad || 0) + 2 : 0), y1 = back ? yb : ya;
+      var x2 = OFF + R.n.layer * (NW + GAP) - (R.n.pad || 0) + (hasRow(R, symR) ? (R.n.pad || 0) + 2 : 0), y2 = back ? ya : yb;
       var dx = (x2 - x1) / 2;
       var path = document.createElementNS(NS, "path");
       path.setAttribute("d", "M" + x1 + "," + y1 + " C" + (x1 + dx) + "," + y1 + " " + (x2 - dx) + "," + y2 + " " + x2 + "," + y2);
@@ -774,7 +979,7 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     box.insertBefore(svg, box.firstChild);
     if (g.band) {
       var band = el("div", "mapband");
-      band.style.left = g.band[0] * (NW + GAP) - 12 + "px";
+      band.style.left = OFF + g.band[0] * (NW + GAP) - 12 + "px";
       band.style.width = (g.band[1] - g.band[0] + 1) * (NW + GAP) - GAP + 24 + "px";
       box.insertBefore(band, box.firstChild);
     }
@@ -817,16 +1022,102 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     return { layers: layers, nodes: nodes, edges: edges };
   }
 
-  function renderMap() {
+  var expanded = {};
+  function fnLevelEdges(g) {
+    var idOf = {}, pathOf = {};
+    g.nodes.forEach(function (n) { if (n.path) { idOf[n.path] = n.id; pathOf[n.id] = n.path; } });
+    var cand = {};
+    function put(fa, fb, sa, sb) {
+      var a = idOf[fa], b = idOf[fb];
+      if (!a || !b || a === b) return;
+      var k = a + ">" + b;
+      (cand[k] = cand[k] || []).push([a, b, null, sa, sb]);
+    }
+    files.forEach(function (f) {
+      f.fns.forEach(function (g2) {
+        ((g2.meta && g2.meta.uses) || []).forEach(function (u) {
+          if (!u.f || !byPath[u.f]) return;
+          var m = matchFn(byPath[u.f], u);
+          put(f.path, u.f, g2.sym, m && m.sym);
+        });
+        ((g2.meta && g2.meta.usedBy) || []).forEach(function (u) {
+          if (!u.f || !byPath[u.f]) return;
+          var m = matchFn(byPath[u.f], u);
+          put(u.f, f.path, m && m.sym, g2.sym);
+        });
+      });
+    });
+    var out = [], seen = {};
+    g.edges.forEach(function (e) {
+      var ex = expanded[pathOf[e[0]]] || expanded[pathOf[e[1]]];
+      var list = ex && cand[e[0] + ">" + e[1]];
+      if (!list) { out.push(e); return; }
+      list.forEach(function (c) {
+        var sa = expanded[pathOf[c[0]]] ? c[3] : null, sb = expanded[pathOf[c[1]]] ? c[4] : null;
+        var k = c[0] + ">" + c[1] + "|" + sa + "|" + sb;
+        if (seen[k]) return;
+        seen[k] = 1;
+        out.push([c[0], c[1], e[2], sa, sb]);
+      });
+    });
+    return out;
+  }
+  var growPath = null;
+  function jumpToFn(fn) {
+    var r = fn.crows[0], tr = r && r.els && r.els[0], f = fn.file;
+    if (!tr) return;
+    var code = f.box.querySelector(".code");
+    if (code && code.hidden) { var bs = f.box.querySelectorAll(".fhead button.toggle"); bs[bs.length - 1].click(); }
+    tr.scrollIntoView({ block: "center", behavior: "smooth" });
+    var rows = [];
+    fn.crows.forEach(function (x) { x.els.forEach(function (e) { e.classList.add("flash"); rows.push(e); }); });
+    setTimeout(function () { rows.forEach(function (e) { e.classList.remove("flash"); }); }, 1700);
+  }
+  function renderMap(tries, anim) {
     var g = data.graph;
     var box = document.getElementById("map");
     if (!g || !g.nodes || !g.nodes.length) g = autoGraph();
     if (!box || !g.nodes) return;
+    var prev = {};
+    if (anim) Array.prototype.forEach.call(box.querySelectorAll(".nd[data-path]"), function (d) { prev[d.dataset.path] = d.offsetTop; });
     nodeBadges = [];
-    g.nodes.forEach(function (n) { n.go = !!n.path; });
+    fnNodes = [];
+    g.nodes.forEach(function (n) {
+      n.go = !!n.path;
+      var ff = n.path && byPath[n.path];
+      n.pad = (ff && ff.fns && ff.fns.length && expanded[n.path]) ? 14 : 0;
+    });
+    g = { layers: g.layers, nodes: g.nodes, band: g.band, edges: fnLevelEdges(g) };
     drawMap(box, g, function (n, d, nl) {
       addOrd(d, n.path);
+      var f = n.path && byPath[n.path];
+      var canOpen = !!(f && f.fns && f.fns.length);
       if (n.path) { var bd = el("span", "bd", ""); nl.appendChild(bd); nodeBadges.push({ path: n.path, el: bd, box: d }); }
+      if (canOpen) nl.appendChild(el("span", "tg", expanded[n.path] ? "▾ 閉じる" : "▸ 関数 " + f.fns.length));
+      if (canOpen && expanded[n.path]) {
+        d.classList.add("open");
+        if (growPath === n.path) d.classList.add("grow");
+        f.fns.forEach(function (fn) {
+          var fd = el("div", "nd fnn go " + (fn.kind === "new" ? "new" : "changed"));
+          fd.appendChild(el("div", "nn", fn.name));
+          var fl = el("div", "nl", (fn.meta && fn.meta.isType ? "型 ・ " : "") + (fn.crows.length ? "変更 " + fn.crows.length + " 行" : "差分なし"));
+          var b2 = el("span", "bd", "");
+          fl.appendChild(b2);
+          fd.appendChild(fl);
+          if (fn.crows.length) {
+            var ob = el("button", "okb", "OK / 外す");
+            ob.type = "button";
+            ob.addEventListener("click", function (e) { e.stopPropagation(); setRows(fn.crows, !fn.crows.every(isOk)); });
+            fd.appendChild(ob);
+          }
+          var tip = (fn.meta && fn.meta.note) || "";
+          if (tip) tipFor(fd, tip);
+          fd.addEventListener("click", function (e) { e.stopPropagation(); openPopup(fn); });
+          fnNodes.push({ g: fn, el: b2, box: fd });
+          (d._fr = d._fr || {})[fn.sym] = fd;
+          d.appendChild(fd);
+        });
+      }
       if (n.attach && n.attach.length) {
         var na = el("div", "na");
         n.attach.forEach(function (a) {
@@ -838,9 +1129,42 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
         });
         d.appendChild(na);
       }
-      if (n.path) d.addEventListener("click", function () { openFile(n.path, true); });
+      if (n.path) d.addEventListener("click", function () {
+        if (canOpen) {
+          expanded[n.path] = !expanded[n.path];
+          growPath = expanded[n.path] ? n.path : null;
+          renderMap(0, true); refresh();
+          growPath = null;
+          if (window.commentsRefresh) window.commentsRefresh();
+        } else openFile(n.path, true);
+      });
+    });
+    if (anim) {
+      box.classList.add("anim");
+      Array.prototype.forEach.call(box.querySelectorAll(".nd[data-path]"), function (d) {
+        var from = prev[d.dataset.path];
+        if (from == null) return;
+        var to = d.style.top;
+        d.style.top = from + "px";
+        void d.offsetHeight;
+        d.style.transition = "top .3s ease";
+        d.style.top = to;
+      });
+      setTimeout(function () { box.classList.remove("anim"); }, 700);
+    }
+    requestAnimationFrame(function () {
+      if (document.getElementById("mapview").hidden || (tries || 0) >= 3) return;
+      var moved = Array.prototype.some.call(box.querySelectorAll(".nd[data-path]"), function (d) { return Math.abs(d.offsetHeight - d._h) > 1; });
+      if (moved) { renderMap((tries || 0) + 1); refresh(); if (window.commentsRefresh) window.commentsRefresh(); }
     });
   }
+  function setAllExpanded(v) {
+    files.forEach(function (f) { if (f.fns && f.fns.length) expanded[f.path] = v; });
+    renderMap(); refresh();
+    if (window.commentsRefresh) window.commentsRefresh();
+  }
+  document.getElementById("expall").addEventListener("click", function () { setAllExpanded(true); });
+  document.getElementById("colall").addEventListener("click", function () { setAllExpanded(false); });
 
   function ordNo(path) {
     var f = path && byPath[path];
@@ -904,7 +1228,7 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
     });
     f.fns.forEach(function (g) {
       nodes.push({ id: g.nid, name: g.name, kind: g.kind, layer: layerOf[g.nid], fn: g, go: true, own: true,
-        lines: [g.crows.length ? "変更 " + g.crows.length + " 行" : "差分なし"] });
+        lines: [(g.meta && g.meta.isType ? "型 ・ " : "") + (g.crows.length ? "変更 " + g.crows.length + " 行" : "差分なし")] });
     });
     nodes.sort(function (a, b) { return a.layer - b.layer; });
     var layers = [];
@@ -1036,8 +1360,14 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
   files = parse(data.all);
   files.forEach(function (f) { byPath[f.path] = f; buildFns(f); });
   renderAll();
+  buildKindFilter();
   buildSide();
   renderMap();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+    if (document.getElementById("mapview").hidden) return;
+    renderMap(); refresh();
+    if (window.commentsRefresh) window.commentsRefresh();
+  });
   refresh();
   if (window.commentsRefresh) window.commentsRefresh();
   var first = (meta.order && meta.order[0] && meta.order[0].paths && meta.order[0].paths[0]);

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI 部品の見本</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 24px 64px; background: var(--k-bg); color: var(--k-fg); font: 14px/1.6 system-ui, -apple-system, "Hiragino Sans", sans-serif; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { margin: 0 0 4px; font-size: 20px; }
+p.lead { margin: 0 0 24px; color: var(--k-muted); }
+section { margin: 0 0 24px; }
+h2 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--k-muted); letter-spacing: .02em; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.demo { padding: 14px; border-radius: 10px; background: var(--k-surface); }
+.menu { width: 300px; }
+code { font-size: 12px; color: var(--k-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>UI 部品の見本</h1>
+<p class="lead">共通の部品は <code>/ui/kit.css</code> に定義する。色と大きさは、先頭の変数で決める。</p>
+
+<section>
+<h2>ボタン <code>.k-btn</code></h2>
+<div class="demo row">
+  <button class="k-btn">標準</button>
+  <button class="k-btn primary">主な操作</button>
+  <button class="k-btn ghost">目立たない</button>
+  <button class="k-btn danger">削除</button>
+  <button class="k-btn" disabled>無効</button>
+</div>
+<div class="demo row" style="margin-top:8px">
+  <button class="k-btn sm">小さい</button>
+  <button class="k-btn sm primary">承認して進める</button>
+  <button class="k-btn sm ghost">＋ 成果物を紐づける</button>
+  <button class="k-btn sm ghost icon" title="詳細">▸</button>
+  <button class="k-btn sm ghost icon" title="消す">✕</button>
+</div>
+</section>
+
+<section>
+<h2>切り替え <code>.k-seg</code></h2>
+<div class="demo row">
+  <span class="k-seg"><button>手順</button><button class="on">関門</button><button>メモ</button></span>
+  <span class="k-seg"><button class="on">AI</button><button>人</button></span>
+  <span class="k-seg sm"><button class="on">AI</button><button>人</button></span>
+</div>
+</section>
+
+<section>
+<h2>札 <code>.k-chip</code></h2>
+<div class="demo row">
+  <span class="k-chip">未着手</span>
+  <span class="k-chip accent">作業中</span>
+  <span class="k-chip ok">完了</span>
+  <span class="k-chip danger">止まり</span>
+  <span class="k-chip ai">AI</span>
+  <span class="k-chip human">人</span>
+  <span class="k-chip gate">関門</span>
+</div>
+</section>
+
+<section>
+<h2>入力欄 <code>.k-input</code></h2>
+<div class="demo row">
+  <input class="k-input" placeholder="作業名で絞り込む">
+  <input class="k-input" value="書いた内容">
+</div>
+</section>
+
+<section>
+<h2>メニュー <code>.k-menu</code></h2>
+<div class="demo">
+  <div class="k-menu menu">
+    <input class="k-menu-search" placeholder="探す">
+    <div class="k-menu-list">
+      <button class="k-menu-item">memo.html</button>
+      <button class="k-menu-item on">plan.html</button>
+      <button class="k-menu-item">review-pr1.html</button>
+    </div>
+  </div>
+</div>
+</section>
+</main>
+</body>
+</html>

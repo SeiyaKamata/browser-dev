@@ -1,5 +1,7 @@
+import fcntl
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -22,7 +24,7 @@ query($q: String!) {
         latestReviews(first: 10) { nodes { state submittedAt author { login } } }
         commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
           __typename
-          ... on CheckRun { name status conclusion detailsUrl }
+          ... on CheckRun { name status conclusion detailsUrl startedAt completedAt }
           ... on StatusContext { context state targetUrl }
         } } } } } }
       }
@@ -35,17 +37,27 @@ FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILU
 CI_LABEL = {"SUCCESS": "成功", "FAILURE": "失敗", "ERROR": "失敗", "PENDING": "実行中", "EXPECTED": "実行中", None: "なし"}
 DECISION_LABEL = {"APPROVED": "approve された", "CHANGES_REQUESTED": "変更の依頼が付いた", "REVIEW_REQUIRED": "レビュー待ちに戻った", None: "レビューの判定が消えた"}
 KEEP_SECONDS = 48 * 3600
-EMPTY = {"login": "", "prs": [], "fetched": None, "error": None, "actions": {}}
+EMPTY = {"login": "", "prs": [], "fetched": None, "error": None, "actions": {}, "closed": {}}
 BOT = "coderabbitai"
 AI_COMMAND = "@coderabbitai review"
 ACTIONS = ("ai_review", "self_review", "ready", "merge")
+PR_URL = re.compile(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)")
+PRS_FILE = ".prs.jsonc"
+LOCK = ".prs.lock"
+PRS_HEADER = "// この作業の PR の一覧。PR を作ると hook が足す。画面からも足せる。watch が true の PR は、橋が変化を見張る。\n"
 
 
 def summarize_checks(rollup):
     if not rollup:
         return {"state": None, "failed": [], "pending": 0, "total": 0}
     failed, pending, total = [], 0, 0
-    for c in rollup["contexts"]["nodes"]:
+    latest = {}
+    for i, c in enumerate(rollup["contexts"]["nodes"]):
+        key = (c["__typename"], c.get("name") or c.get("context"))
+        stamp = (c.get("startedAt") or "", i)
+        if key not in latest or stamp >= latest[key][0]:
+            latest[key] = (stamp, c)
+    for _, c in latest.values():
         total += 1
         if c["__typename"] == "CheckRun":
             name, url = c["name"], c["detailsUrl"]
@@ -59,7 +71,8 @@ def summarize_checks(rollup):
                 pending += 1
             elif c["state"] in FAILED:
                 failed.append({"name": name, "url": url})
-    return {"state": rollup["state"], "failed": failed, "pending": pending, "total": total}
+    state = "FAILURE" if failed else "PENDING" if pending else "SUCCESS" if total else rollup["state"]
+    return {"state": state, "failed": failed, "pending": pending, "total": total}
 
 
 def ai_evidence(node, rollup):
@@ -142,6 +155,63 @@ def diff(old, new):
     return out
 
 
+def lkey(repo, number):
+    return f"{repo.lower()}#{number}"
+
+
+def row_key(row):
+    repo, number = row.get("repo"), row.get("number")
+    found = PR_URL.search(str(row.get("url") or ""))
+    if found and not (repo and number):
+        repo, number = found.group(1), int(found.group(2))
+    return lkey(str(repo), int(number)) if repo and number else None
+
+
+def same(row, repo, number):
+    return row_key(row) == lkey(repo, number)
+
+
+def read_rows(folder):
+    path = Path(folder) / PRS_FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    except OSError:
+        return None
+    text = re.sub(r"^\s*//.*$", "", text, flags=re.M)
+    try:
+        rows = json.loads(text).get("prs") or []
+    except (ValueError, AttributeError):
+        return None
+    return [r for r in rows if isinstance(r, dict)]
+
+
+def write_rows(folder, rows):
+    path = Path(folder) / PRS_FILE
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(PRS_HEADER + json.dumps({"prs": rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def watch_messages(prs, watched, now, previous):
+    out = []
+    vanished = []
+    live = {lkey(p["repo"], p["number"]): p for p in prs}
+    for key, tasks in watched.items():
+        name = key.split("/")[-1]
+        pr = live.get(key)
+        if pr is None:
+            if key in previous:
+                vanished.append(key)
+                out += [(t, f"監視していた PR {name} が、一覧から消えました。マージされたか、閉じられたようです。手順書を読んで、続きを進めてください。") for t in tasks]
+            continue
+        texts = [c["text"] for c in pr.get("changes", []) if c["epoch"] == now]
+        if texts:
+            out += [(t, f"監視していた PR {name} に変化がありました: {'、'.join(texts)}。手順書を読んで、続きを進めてください。") for t in tasks]
+    return out, vanished
+
+
 def attach_changes(prs, previous, now):
     old = {(p["repo"], p["number"]): p for p in previous}
     cutoff = now - KEEP_SECONDS
@@ -165,6 +235,8 @@ class Watcher:
         self.interval = interval
         self.extra_query = extra_query.strip()
         self.gh = gh or shutil.which("gh")
+        self.notify = None
+        self.work_root = "."
         self.lock = threading.Lock()
         self.data = self._load() or dict(EMPTY)
 
@@ -204,15 +276,51 @@ class Watcher:
             works.log("PR の取得に失敗", e)
             fetched = None
             error = str(e)
+        watched = self.watched()
         with self.lock:
             if fetched is None:
                 self.data.update(error=error, errored=started)
             else:
                 actions = json.loads(json.dumps(self.data.get("actions") or {}))
+                previous = {lkey(p["repo"], p["number"]) for p in self.data["prs"]}
+                live_keys = {lkey(p["repo"], p["number"]) for p in fetched["prs"]}
+                gone = [(p["repo"], p["number"]) for p in self.data["prs"] if lkey(p["repo"], p["number"]) not in live_keys]
+                closed = dict(self.data.get("closed") or {})
                 attach_actions(fetched["prs"], actions)
-                attach_changes(fetched["prs"], self.data["prs"], int(time.time()))
-                fetched.update(fetched=started, error=None, actions=actions)
+                now = int(time.time())
+                attach_changes(fetched["prs"], self.data["prs"], now)
+                fetched.update(fetched=started, error=None, actions=actions, closed=closed)
                 self.data = fetched
+                messages, vanished = watch_messages(fetched["prs"], watched, now, previous)
+            self._save()
+            if fetched is not None:
+                for repo, number in gone:
+                    self.record_closed(repo, number)
+                for key in vanished:
+                    self.clear_watch(key)
+                for task, text in messages:
+                    try:
+                        if self.notify:
+                            self.notify(task, text)
+                    except Exception as e:
+                        works.log("PR の通知に失敗", e)
+
+    def lookup_closed(self, repo, number):
+        try:
+            info = json.loads(self._gh("pr", "view", str(number), "--repo", repo, "--json", "state,title,mergedAt"))
+        except Exception as e:
+            works.log("PR の結果の取得に失敗", e)
+            return None
+        if info.get("state") not in ("MERGED", "CLOSED"):
+            return None
+        return {"state": info["state"], "title": info.get("title") or "", "at": info.get("mergedAt") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+
+    def record_closed(self, repo, number):
+        found = self.lookup_closed(repo, number)
+        if found is None:
+            return
+        with self.lock:
+            self.data.setdefault("closed", {})[lkey(repo, number)] = found
             self._save()
 
     def _save(self):
@@ -239,6 +347,85 @@ class Watcher:
                 else:
                     current["self_reviewed"] = True
             self._save()
+
+    def live(self, repo, number):
+        with self.lock:
+            return any(p["repo"].lower() == repo.lower() and p["number"] == number for p in self.data["prs"])
+
+    def folder(self, task):
+        return Path(self.work_root) / task
+
+    def edit_rows(self, task, change):
+        folder = self.folder(task)
+        if not folder.is_dir():
+            return 404, "作業が見つかりません"
+        with open(folder / LOCK, "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            rows = read_rows(folder)
+            if rows is None:
+                return 500, ".prs.jsonc が読めません"
+            result = change(rows)
+            if result is not None:
+                return result
+            write_rows(folder, rows)
+        return 200, None
+
+    def add_pr(self, task, url):
+        found = PR_URL.search(url or "")
+        if not found:
+            return 400, "GitHub の PR の URL ではありません"
+        repo, number = found.group(1), int(found.group(2))
+        if not self.live(repo, number):
+            self.record_closed(repo, number)
+
+        def change(rows):
+            if any(same(r, repo, number) for r in rows):
+                return None
+            rows.append({"url": f"https://{found.group(0)}", "repo": repo, "number": number, "added": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
+
+        return self.edit_rows(task, change)
+
+    def remove_pr(self, task, repo, number):
+        def change(rows):
+            rows[:] = [r for r in rows if not same(r, repo, number)]
+
+        return self.edit_rows(task, change)
+
+    def set_watch(self, task, repo, number, on):
+        if on and not self.live(repo, number):
+            return 400, "取得できていない PR は監視できません。自分が author の open な PR だけです"
+
+        def change(rows):
+            row = next((r for r in rows if same(r, repo, number)), None)
+            if row is None:
+                return 404, "この作業にその PR がありません"
+            if on:
+                row["watch"] = True
+            else:
+                row.pop("watch", None)
+
+        return self.edit_rows(task, change)
+
+    def watched(self):
+        out = {}
+        for path in sorted(Path(self.work_root).glob("*/.prs.jsonc")):
+            for row in read_rows(path.parent) or []:
+                key = row_key(row)
+                if key and row.get("watch"):
+                    out.setdefault(key, []).append(path.parent.name)
+        return out
+
+    def watched_counts(self):
+        out = {}
+        for tasks in self.watched().values():
+            for t in tasks:
+                out[t] = out.get(t, 0) + 1
+        return out
+
+    def clear_watch(self, key):
+        for task in self.watched().get(key, []):
+            repo, _, number = key.rpartition("#")
+            self.set_watch(task, repo, int(number), False)
 
     def merge_flag(self, repo):
         info = json.loads(self._gh("api", f"repos/{repo}"))
@@ -279,3 +466,39 @@ class Watcher:
         while not self.stopping.is_set():
             self.refresh()
             self.stopping.wait(self.interval)
+
+
+def task_links(work_root):
+    links = {}
+    for path in sorted(Path(work_root).glob("*/.prs.jsonc")):
+        for row in read_rows(path.parent) or []:
+            key = row_key(row)
+            if key:
+                links.setdefault(key, []).append(path.parent.name)
+    return links
+
+
+def stub(row, closed=None):
+    key = row_key(row)
+    repo, _, number = key.rpartition("#")
+    return {
+        "repo": row.get("repo") or repo, "number": int(number), "url": row.get("url") or f"https://github.com/{repo}/pull/{number}",
+        "title": (closed or {}).get("title") or "まだ取得できていません", "stub": True, "merged": (closed or {}).get("state") == "MERGED", "closed": (closed or {}).get("state") == "CLOSED", "branch": "", "draft": False, "decision": None, "mergeable": "", "comments": 0, "unresolved": 0,
+        "updated": "", "ci": {"state": "", "pending": 0, "failed": []}, "changes": [], "tasks": [],
+    }
+
+
+def with_tasks(data, work_root, task=""):
+    links = task_links(work_root)
+    prs = [dict(p, tasks=links.get(lkey(p["repo"], p["number"]), [])) for p in data.get("prs", [])]
+    out = dict(data)
+    if task:
+        out["scope"] = {"task": task, "total": len(prs)}
+        rows = read_rows(Path(work_root) / task) or []
+        flags = {row_key(r): bool(r.get("watch")) for r in rows}
+        prs = [dict(p, watching=flags.get(lkey(p["repo"], p["number"]), False)) for p in prs if task in p["tasks"]]
+        have = {lkey(p["repo"], p["number"]) for p in prs}
+        closed = data.get("closed") or {}
+        prs += [dict(stub(r, closed.get(row_key(r))), tasks=[task], watching=False) for r in rows if row_key(r) and row_key(r) not in have]
+    out["prs"] = prs
+    return out

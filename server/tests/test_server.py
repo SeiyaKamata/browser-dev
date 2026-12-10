@@ -157,6 +157,31 @@ class IdeTest(unittest.TestCase):
         done = wait(lambda: next((c for c in self.comments()[before:] if c["status"] == "done"), None))
         self.assertEqual(done["text"], "中断しました。")
 
+    def permissions(self):
+        row = next(i for i in self.srv.req("GET", "/api/works")[1]["items"] if i["name"] == self.work)
+        return row["state"]["permissions"]
+
+    def test_06a_permission_allow_and_deny(self):
+        for allow, behavior in ((True, "allow"), (False, "deny")):
+            self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": "PERM"})
+            pending = wait(lambda: self.permissions() or None)
+            self.assertEqual(pending[0]["tool"], "Edit")
+            self.assertEqual(pending[0]["old"], "a: 1")
+            self.assertEqual(pending[0]["new"], "a: 2")
+            s, _ = self.srv.req("POST", f"/api/works/{self.work}/permission", {"id": pending[0]["id"], "allow": True}, host="artifacts")
+            self.assertEqual(s, 403)
+            seen = self.srv.req("GET", f"/api/works/{self.work}", host="artifacts")[1]
+            self.assertEqual(seen["state"]["permissions"], [])
+            self.assertEqual(len(self.permissions()), 1)
+            s, r = self.srv.req("POST", f"/api/works/{self.work}/permission", {"id": pending[0]["id"], "allow": allow})
+            self.assertEqual((s, r["ok"]), (200, True))
+            self.assertEqual(self.permissions(), [])
+            done = wait(lambda: next((c for c in reversed(self.comments()) if c["status"] == "done" and c["text"] == "echo: perm:" + behavior), None))
+            self.assertIsNotNone(done)
+            self.assertTrue(any(c["text"].startswith("許可しました" if allow else "拒否しました") for c in self.comments()))
+        s, r = self.srv.req("POST", f"/api/works/{self.work}/permission", {"id": "nope", "allow": True})
+        self.assertEqual(s, 409)
+
     def test_06b_cancel_processing_keeps_queued(self):
         post = lambda text: self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": text})[1]["created"]
         slow = post("SLEEP")
@@ -253,6 +278,58 @@ class Stage2Test(unittest.TestCase):
             self.assertEqual(r.status, 200, path)
             self.assertIn(b"comments.js", body)
 
+    def test_pr_list_page_and_api_per_work(self):
+        task = "20260101_0000_x_task"
+        with open(os.path.join(self.root, task, ".prs.jsonc"), "w") as f:
+            f.write('{"prs": [{"url": "https://github.com/o/r/pull/1"}]}')
+        c = http.client.HTTPConnection("127.0.0.1", 18774)
+        c.request("GET", f"/_work/{task}/index-prs.html", headers={"Host": "127.0.0.1:18774", "Cookie": f"bdev_token={TOKEN}"})
+        r = c.getresponse(); body = r.read()
+        self.assertEqual(r.status, 200)
+        self.assertIn("/prs".encode(), body)
+        c.request("GET", f"/api/works/{task}/prs", headers={"Host": "127.0.0.1:18774", "Cookie": f"bdev_token={TOKEN}"})
+        r = c.getresponse(); data = json.loads(r.read())
+        self.assertEqual(r.status, 200)
+        self.assertEqual(data["scope"]["task"], task)
+        self.assertEqual([(p["number"], p["stub"]) for p in data["prs"]], [(1, True)])
+        c.request("GET", "/api/works/nothing/prs", headers={"Host": "127.0.0.1:18774", "Cookie": f"bdev_token={TOKEN}"})
+        r = c.getresponse(); r.read()
+        self.assertEqual(r.status, 404)
+
+    def test_pr_add_remove_watch(self):
+        task = "20260101_0000_x_task"
+        base = f"/api/works/{task}/prs"
+        self.assertEqual(self.srv.req("POST", base + "/add", {"url": "https://example.com/x"}, host="artifacts")[0], 400)
+        self.assertEqual(self.srv.req("POST", base + "/add", {"url": "https://github.com/o/r/pull/7"}, host="artifacts")[0], 200)
+        self.assertEqual(self.srv.req("POST", base + "/add", {"url": "https://github.com/o/r/pull/7"}, host="artifacts")[0], 200)
+        s, data = self.srv.req("GET", base, host="artifacts")
+        self.assertEqual([p["number"] for p in data["prs"] if p["number"] == 7], [7])
+        self.assertEqual(self.srv.req("POST", base + "/watch", {"repo": "o/r", "number": 7, "on": True}, host="artifacts")[0], 400)
+        self.assertEqual(self.srv.req("POST", base + "/watch", {"repo": "o/r", "number": "7", "on": True}, host="artifacts")[0], 400)
+        self.assertEqual(self.srv.req("POST", base + "/act", {"repo": "o/r", "number": 7, "action": "nuke"}, host="artifacts")[0], 400)
+        self.assertEqual(self.srv.req("POST", base + "/act", {"repo": "o/r", "number": 7, "action": "merge"}, host="artifacts")[0], 404)
+        self.assertEqual(self.srv.req("POST", base + "/remove", {"repo": "o/r", "number": 7}, host="artifacts")[0], 200)
+        s, data = self.srv.req("GET", base, host="artifacts")
+        self.assertEqual([p["number"] for p in data["prs"] if p["number"] == 7], [])
+        self.assertEqual(self.srv.req("GET", base + "/candidates", host="artifacts")[0], 200)
+        self.assertEqual(self.srv.req("POST", "/api/works/nothing/prs/add", {"url": "https://github.com/o/r/pull/7"}, host="artifacts")[0], 404)
+
+    def test_timeline_api_and_page(self):
+        task = "20260101_0000_x_task"
+        s, page = self.srv.req("GET", f"/_work/{task}/index-timeline.html", host="artifacts")
+        self.assertEqual(s, 200)
+        s, page = self.srv.req("GET", f"/_work/{task}/work-index-timeline.html", host="artifacts")
+        self.assertEqual(s, 200)
+        s, doc = self.srv.req("GET", f"/api/works/{task}/timeline", host="artifacts")
+        self.assertEqual((s, doc["items"]), (200, []))
+        s, r = self.srv.req("POST", f"/api/works/{task}/timeline", {"ops": [{"op": "add", "title": "調査"}, {"op": "add", "title": "裏取り"}]}, host="artifacts")
+        self.assertEqual(s, 200)
+        s, doc = self.srv.req("GET", f"/api/works/{task}/timeline", host="artifacts")
+        self.assertEqual([i["by"] for i in doc["items"]], ["human", "human"])
+        s, r = self.srv.req("POST", f"/api/works/{task}/timeline", {"ops": [{"op": "set", "id": doc["items"][1]["id"], "item_rev": 99, "fields": {"title": "x"}}]}, host="artifacts")
+        self.assertEqual(s, 409)
+        self.assertEqual(self.srv.req("POST", "/api/works/nothing/timeline", {"ops": [{"op": "add", "title": "a"}]}, host="artifacts")[0], 404)
+
     def test_ui_modules_are_served(self):
         for host in ("artifacts", "app"):
             c = http.client.HTTPConnection("127.0.0.1", 18774 if host == "artifacts" else 18773)
@@ -334,6 +411,42 @@ class Stage2Test(unittest.TestCase):
                     pass
         c.close()
         self.assertIn(b"pty-works", seen)
+
+    def test_shell_session_takes_free_input(self):
+        s, r = self.srv.req("POST", "/api/pty/shell", {"cols": 80, "rows": 24})
+        self.assertEqual(s, 200)
+        sid = r["session"]
+        s, _ = self.srv.req("POST", f"/api/pty/{sid}/input", {"data": "echo shell-$((20+22))\n"})
+        self.assertEqual(s, 200)
+        c = http.client.HTTPConnection("127.0.0.1", 18773, timeout=20)
+        c.request("GET", f"/api/pty/{sid}/stream", headers={"Host": "127.0.0.1:18773", "Cookie": f"bdev_token={TOKEN}"})
+        resp = c.getresponse()
+        import base64
+        seen = b""
+        end = time.time() + 15
+        while time.time() < end and b"shell-42" not in seen.replace(b"$((20+22))", b""):
+            line = resp.fp.readline().decode()
+            if line.startswith("data: ") and not line.startswith("data: 0"):
+                try:
+                    seen += base64.b64decode(line[6:].strip())
+                except ValueError:
+                    pass
+        c.close()
+        self.srv.req("POST", f"/api/pty/{sid}/kill", {})
+        self.assertIn(b"shell-42", seen.replace(b"$((20+22))", b""))
+        self.assertEqual(self.srv.req("POST", "/api/pty/shell", {"cols": 1, "rows": 1})[0], 400)
+
+    def test_overview_counts_pending_per_work(self):
+        qdir = os.path.join(self.tmp, "queue", "pending")
+        os.makedirs(qdir, exist_ok=True)
+        for name in ("20260101000011-taskA.sh", "20260101000012-taskA.sh", "20260101000013-taskB.sh"):
+            open(os.path.join(qdir, name), "w").write(name + "\n")
+        s, r = self.srv.req("GET", "/api/overview?light=1")
+        self.assertEqual(s, 200)
+        self.assertEqual({k: v for k, v in r["counts"].items() if k.startswith("task")}, {"taskA": 2, "taskB": 1})
+        for name in os.listdir(qdir):
+            if "-task" in name:
+                os.remove(os.path.join(qdir, name))
 
     def test_root_shows_login_then_workspace(self):
         c = http.client.HTTPConnection("127.0.0.1", 18773)

@@ -6,12 +6,21 @@ const MAX_QUOTE = 400;
 const norm = (s) => s.replace(/\s+/g, " ").trim();
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text || "" });
 
-function buildIndex() {
+function buildIndex(strict = false) {
   let str = "";
   const nodes = [];
   const offs = [];
+  const kept = new Map();
+  const selectable = (el) => {
+    if (!kept.has(el)) {
+      const style = getComputedStyle(el);
+      const noSelect = (style.userSelect || style.webkitUserSelect) === "none";
+      kept.set(el, !noSelect && (!strict || el.getClientRects().length > 0));
+    }
+    return kept.get(el);
+  };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement && !n.parentElement.closest(SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+    acceptNode: (n) => (n.parentElement && !n.parentElement.closest(SKIP) && selectable(n.parentElement) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
   });
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const value = n.nodeValue;
@@ -70,10 +79,17 @@ export function createSelection(ctx, store) {
   const trigger = Object.assign(make("button", "cm-trigger", "💬 コメント"), { hidden: true, type: "button" });
   const orphanButton = Object.assign(make("button", "cm-orphans"), { hidden: true, type: "button" });
 
+  function pick(range) {
+    if (!(window.CSS && CSS.highlights && window.Highlight)) return;
+    if (range) CSS.highlights.set("cm-pick", new Highlight(range));
+    else CSS.highlights.delete("cm-pick");
+  }
+
   function closePopup() {
     if (!pop) return;
     pop.box.remove();
     pop = null;
+    pick(null);
   }
 
   function placePopup(rect) {
@@ -141,6 +157,7 @@ export function createSelection(ctx, store) {
 
   function drawAll() {
     const index = buildIndex();
+    let strict = null;
     groups = new Map();
     for (const c of store.comments) {
       if (c.file !== ctx.fileKey) continue;
@@ -152,7 +169,11 @@ export function createSelection(ctx, store) {
     const has = [];
     const wait = [];
     for (const [quote, list] of groups) {
-      const ranges = locate(index, quote);
+      let ranges = locate(index, quote);
+      if (!ranges.length) {
+        strict = strict || buildIndex(true);
+        ranges = locate(strict, quote);
+      }
       if (!ranges.length) {
         orphans.push(quote);
         continue;
@@ -185,7 +206,7 @@ export function createSelection(ctx, store) {
     if (trigger.parentElement !== container) container.append(trigger);
     const rects = range.getClientRects();
     const rect = rects.length ? rects[rects.length - 1] : range.getBoundingClientRect();
-    pending = { quote, rect, container };
+    pending = { quote, rect, container, range: range.cloneRange() };
     trigger.style.left = `${Math.min(Math.max(8, rect.right), innerWidth - 120)}px`;
     trigger.style.top = `${Math.min(rect.bottom + 6, innerHeight - 40)}px`;
     trigger.hidden = false;
@@ -198,7 +219,10 @@ export function createSelection(ctx, store) {
       const target = pending;
       trigger.hidden = true;
       getSelection().removeAllRanges();
-      if (target) openPopup(target.quote, target.rect, target.container);
+      if (target) {
+        openPopup(target.quote, target.rect, target.container);
+        pick(target.range);
+      }
     });
     orphanButton.addEventListener("click", () => openPopup(null, null));
     document.addEventListener("selectionchange", () => {

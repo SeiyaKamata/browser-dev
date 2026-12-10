@@ -2,7 +2,7 @@ import { el } from "../dom.js";
 
 const PRS_TAB = "bdev-prs";
 
-function openTab() {
+function openTab(task = "") {
   const win = window.open("", PRS_TAB);
   if (!win) return;
   let loaded = false;
@@ -11,7 +11,7 @@ function openTab() {
   } catch {
     loaded = true;
   }
-  if (!loaded) win.location.href = "/prs.html";
+  if (!loaded) win.location.href = task ? `/prs.html?task=${encodeURIComponent(task)}` : "/prs.html";
   win.focus();
 }
 
@@ -19,7 +19,7 @@ export function isPrsOpen() {
   return Boolean(document.querySelector(".prsmodal"));
 }
 
-function openModal() {
+function openModal(task = "") {
   if (isPrsOpen()) return;
   const close = () => {
     modal.remove();
@@ -37,10 +37,10 @@ function openModal() {
     if (e.data.type === "close-prs") close();
     if (e.data.type === "open-prs-tab") {
       close();
-      openTab();
+      openTab(task);
     }
   };
-  const frame = el("iframe", { src: "/prs.html?embed=1", title: "PR 一覧" });
+  const frame = el("iframe", { src: `/prs.html?embed=1${task ? `&task=${encodeURIComponent(task)}` : ""}`, title: "PR 一覧" });
   const modal = el("div", { className: "prsmodal" }, [el("div", { className: "prsbox" }, [frame])]);
   modal.addEventListener("mousedown", (e) => { if (e.target === modal) close(); });
   document.addEventListener("keydown", onKey, true);
@@ -49,12 +49,12 @@ function openModal() {
   frame.addEventListener("load", () => frame.focus());
 }
 
-export function openPrs(newTab) {
-  if (newTab) openTab();
-  else openModal();
+export function openPrs(newTab, task = "") {
+  if (newTab) openTab(task);
+  else openModal(task);
 }
 
-export function togglePrs() {
+export function togglePrs(task = "") {
   if (isPrsOpen()) window.postMessage({ type: "close-prs" }, "*");
-  else openModal();
+  else openModal(task);
 }

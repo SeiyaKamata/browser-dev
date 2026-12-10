@@ -1,0 +1,191 @@
+:root {
+  --k-bg: #ffffff;
+  --k-surface: #f6f7f9;
+  --k-surface-hover: #eff1f4;
+  --k-raised: #ffffff;
+  --k-fg: #1d2329;
+  --k-muted: #6a737d;
+  --k-line: rgba(15, 23, 42, .10);
+  --k-soft: rgba(15, 23, 42, .055);
+  --k-soft-hover: rgba(15, 23, 42, .10);
+  --k-accent: #2f6feb;
+  --k-accent-soft: rgba(47, 111, 235, .12);
+  --k-accent-fg: #ffffff;
+  --k-danger: #d1242f;
+  --k-danger-soft: rgba(209, 36, 47, .10);
+  --k-ok: #1a7f37;
+  --k-ok-soft: rgba(26, 127, 55, .14);
+  --k-ai: #7c4dcc;
+  --k-ai-soft: rgba(124, 77, 204, .13);
+  --k-human: #9a6700;
+  --k-human-soft: rgba(191, 135, 0, .17);
+  --k-radius: 8px;
+  --k-radius-sm: 6px;
+  --k-h: 28px;
+  --k-h-sm: 24px;
+  --k-shadow-raise: 0 1px 2px rgba(15, 23, 42, .14), 0 0 0 .5px rgba(15, 23, 42, .06);
+  --k-shadow-pop: 0 10px 30px rgba(15, 23, 42, .16), 0 0 0 1px rgba(15, 23, 42, .06);
+  --k-ring: 0 0 0 2px var(--k-bg), 0 0 0 4px var(--k-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --k-bg: #0e1116;
+    --k-surface: #171b22;
+    --k-surface-hover: #1d222b;
+    --k-raised: #363d4a;
+    --k-fg: #e6e9ee;
+    --k-muted: #8d96a3;
+    --k-line: rgba(255, 255, 255, .09);
+    --k-soft: rgba(255, 255, 255, .07);
+    --k-soft-hover: rgba(255, 255, 255, .12);
+    --k-accent: #6ea0ff;
+    --k-accent-soft: rgba(110, 160, 255, .16);
+    --k-accent-fg: #0b1220;
+    --k-danger: #ff7b72;
+    --k-danger-soft: rgba(255, 123, 114, .14);
+    --k-ok: #56d364;
+    --k-ok-soft: rgba(86, 211, 100, .16);
+    --k-ai: #c4a3ff;
+    --k-ai-soft: rgba(196, 163, 255, .16);
+    --k-human: #e3b341;
+    --k-human-soft: rgba(227, 179, 65, .18);
+    --k-shadow-raise: 0 1px 2px rgba(0, 0, 0, .5), 0 0 0 .5px rgba(255, 255, 255, .06);
+    --k-shadow-pop: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);
+  }
+}
+
+.k-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--k-h);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--k-radius);
+  background: var(--k-soft);
+  color: var(--k-fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .12s;
+}
+.k-btn:hover { background: var(--k-soft-hover); }
+.k-btn:focus-visible { outline: none; box-shadow: var(--k-ring); }
+.k-btn:disabled { opacity: .45; cursor: default; }
+.k-btn.primary { background: var(--k-accent); color: var(--k-accent-fg); }
+.k-btn.primary:hover { filter: brightness(1.08); }
+.k-btn.ghost { background: transparent; color: var(--k-muted); }
+.k-btn.ghost:hover { background: var(--k-soft); color: var(--k-fg); }
+.k-btn.danger { background: var(--k-danger-soft); color: var(--k-danger); }
+.k-btn.danger:hover { filter: brightness(.96); }
+.k-btn.sm { height: var(--k-h-sm); padding: 0 9px; font-size: 12px; border-radius: var(--k-radius-sm); }
+.k-btn.icon { width: var(--k-h-sm); padding: 0; }
+
+.k-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--k-radius);
+  background: var(--k-soft);
+}
+.k-seg button {
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--k-radius-sm);
+  background: transparent;
+  color: var(--k-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.k-seg button:hover { color: var(--k-fg); }
+.k-seg button.on { background: var(--k-raised); color: var(--k-fg); box-shadow: var(--k-shadow-raise); }
+.k-seg.sm button { height: 20px; padding: 0 9px; }
+
+.k-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--k-soft);
+  color: var(--k-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+button.k-chip { cursor: pointer; }
+.k-chip.ai { background: var(--k-ai-soft); color: var(--k-ai); }
+.k-chip.human, .k-chip.gate { background: var(--k-human-soft); color: var(--k-human); }
+.k-chip.ok { background: var(--k-ok-soft); color: var(--k-ok); }
+.k-chip.accent { background: var(--k-accent-soft); color: var(--k-accent); }
+.k-chip.danger { background: var(--k-danger-soft); color: var(--k-danger); }
+
+.k-input {
+  height: var(--k-h);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--k-radius);
+  background: var(--k-soft);
+  color: var(--k-fg);
+  font: inherit;
+  font-size: 13px;
+}
+.k-input::placeholder { color: var(--k-muted); }
+.k-input:focus { outline: none; box-shadow: 0 0 0 2px var(--k-accent); }
+
+.k-menu {
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--k-raised);
+  box-shadow: var(--k-shadow-pop);
+}
+.k-menu-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--k-h);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--k-radius-sm);
+  background: var(--k-soft);
+  color: var(--k-fg);
+  font: inherit;
+  font-size: 13px;
+}
+.k-menu-search:focus { outline: none; }
+.k-menu-list { display: grid; gap: 1px; margin-top: 4px; max-height: 220px; overflow-y: auto; }
+.k-menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--k-radius-sm);
+  background: transparent;
+  color: var(--k-fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.k-menu-item:hover, .k-menu-item.on { background: var(--k-soft); }
+.k-menu-empty { padding: 6px 8px; color: var(--k-muted); font-size: 12px; }
+
+.k-surface { background: var(--k-surface); border-radius: 10px; }
+
+.k-modal-back { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(8, 12, 20, .45); }
+.k-modal { box-sizing: border-box; width: 360px; max-width: 90vw; padding: 20px 20px 16px; border-radius: 14px; background: var(--k-raised); color: var(--k-fg); box-shadow: var(--k-shadow-pop); }
+.k-modal h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+.k-modal p { margin: 0 0 18px; color: var(--k-muted); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.k-modal .k-modal-acts { display: flex; justify-content: flex-end; gap: 8px; }

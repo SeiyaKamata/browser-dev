@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作業</title>
+<link rel="stylesheet" href="../ui/kit.css">
+<style>
+:root { --fg: var(--k-fg); --muted: var(--k-muted); --line: var(--k-line); --bg: var(--k-bg); --card: var(--k-surface); --accent: var(--k-accent); --chip: var(--k-soft); }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 40px 24px 64px; font: 15px/1.7 system-ui, -apple-system, "Hiragino Sans", sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 1000px; margin: 0 auto; }
+h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
+.summary { margin: 0 0 28px; color: var(--muted); }
+.it.prit .tt, .it.prit.s-done .tt { color: inherit; text-decoration: none; font-weight: 600; }
+.it.prit .tt small { margin-left: 8px; color: var(--muted); font-weight: 400; font-size: 12px; }
+.it.prit { cursor: default; grid-template-columns: auto auto minmax(0, 1fr); }
+.it.prit .side { grid-column: 2 / -1; grid-row: 2; flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; }
+.it.prit .steps { grid-row: 3; }
+.it.prit .trow { align-items: flex-start; }
+.it.prit .tt { line-height: 1.45; }
+.line.flat .it + .it { margin-top: 8px; }
+.prit .steps { grid-column: 2 / -1; display: flex; margin-top: 8px; padding: 0 4px 2px; overflow-x: auto; scrollbar-width: none; }
+.prit .steps::-webkit-scrollbar { display: none; }
+.prit .st { position: relative; flex: 1 0 78px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.prit .st::before { content: ""; position: absolute; top: 6px; right: 50%; width: 100%; height: 2px; background: var(--k-line); }
+.prit .st:first-child::before { display: none; }
+.prit .st.done::before, .prit .st.fail::before, .prit .st.wait::before, .prit .st.now::before, .prit .st.run::before { background: var(--k-ok); }
+.prit .st i { position: relative; z-index: 1; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--k-line); background: var(--card); }
+.prit .st.local { cursor: pointer; }
+.prit .st.local:hover span { color: var(--fg); }
+.prit .st.skip i { border-color: var(--k-muted); background: transparent; position: relative; }
+.prit .st.skip i::after { content: ""; position: absolute; left: 1px; right: 1px; top: 4px; height: 2px; background: var(--k-muted); transform: rotate(-45deg); }
+.prit .st.skip::before { background: var(--k-ok); }
+.prit .st.skip { text-decoration: line-through; }
+.prit .st.done i { border-color: var(--k-ok); background: var(--k-ok); }
+.prit .st.now i { border-color: var(--k-accent); background: var(--card); box-shadow: 0 0 0 3px var(--k-accent-soft); }
+.prit .st.run i { border-color: var(--k-accent); background: var(--k-accent); box-shadow: 0 0 0 3px var(--k-accent-soft); }
+.prit .st.fail i { border-color: var(--k-danger); background: var(--k-danger); }
+.prit .st.wait i { border-color: var(--k-human); background: var(--k-human); }
+.prit .st.now, .prit .st.run { color: var(--fg); font-weight: 600; }
+.prit .st.fail { color: var(--k-danger); font-weight: 600; }
+.prit .st.wait { color: var(--k-human); font-weight: 600; }
+.prit .st span { white-space: nowrap; }
+.grid { display: grid; gap: 12px; }
+.card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; text-decoration: none; }
+.card:hover { border-color: var(--accent); }
+.kind { grid-row: span 2; min-width: 84px; padding: 4px 10px; border-radius: 999px; background: var(--chip); color: var(--accent); font-size: 12px; font-weight: 700; text-align: center; }
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.file { grid-column: 2; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.meta { grid-column: 3; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.badge { padding: 0 8px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; line-height: 18px; }
+.empty { padding: 24px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
+
+.tl { margin: 0 0 36px; }
+.tl .tlhead { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.tl .tlhead h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 700; flex: 1; }
+.fhead { margin: 28px 0 8px; font-size: 14px; color: var(--muted); font-weight: 700; }
+.it .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.tl .note { color: var(--muted); font-size: 12px; }
+.tl .warn { padding: 6px 10px; margin: 0 0 8px; border: 1px solid #d29922; border-radius: 6px; font-size: 12px; }
+.line { position: relative; margin: 6px 0 0 8px; padding-left: 18px; border-left: 2px solid var(--line); }
+.it.ghosted { opacity: .35; }
+.it:hover { background: var(--k-surface-hover); }
+.it { cursor: pointer; }
+.it.grp .gchev { color: var(--muted); width: 18px; text-align: center; line-height: 24px; }
+.it.grp .tt.gname { font-weight: 700; color: var(--fg); text-decoration: none; }
+.it.grp.open { margin-bottom: 6px; }
+.it::before { content: ""; box-sizing: border-box; position: absolute; left: -25px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--muted); }
+.it { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: start; column-gap: 8px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--card); }
+.it.ghosted { opacity: .35; }
+.it .grip { cursor: grab; color: var(--muted); user-select: none; line-height: 24px; }
+.it .stat { appearance: none; -webkit-appearance: none; height: 22px; margin-top: 1px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; cursor: pointer; }
+.it.s-doing .stat { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.it.s-done .stat { background: color-mix(in srgb, #1a7f37 18%, transparent); color: #1a7f37; }
+.it.s-blocked .stat { background: color-mix(in srgb, #cf222e 18%, transparent); color: #cf222e; }
+.it .main { min-width: 0; }
+.it .trow { display: flex; align-items: center; gap: 6px; min-height: 24px; }
+.it .tt { min-width: 0; overflow-wrap: anywhere; cursor: text; line-height: 1.5; }
+.it.s-done .tt { color: var(--muted); text-decoration: line-through; }
+.it .tmeta { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.it .detail { margin: 6px 0 2px; display: grid; gap: 6px; }
+.it .drow { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 8px; align-items: start; }
+.it .dlabel { color: var(--muted); font-size: 12px; line-height: 24px; }
+.it .dbody { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 24px; min-width: 0; }
+.it .dtext { min-width: 0; flex: 1; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; cursor: text; padding: 2px 6px; border-radius: 6px; }
+.it .dtext.multi { white-space: pre-wrap; }
+.it .dtext:hover { background: var(--chip); }
+.it .chipx { border: 0; background: transparent; color: var(--muted); padding: 0 6px; cursor: pointer; font-size: 12px; }
+.it .chipx:hover { color: #cf222e; }
+.it .side { display: flex; align-items: center; gap: 6px; min-height: 24px; }
+.it .approve { white-space: nowrap; }
+.it .acts { display: inline-flex; opacity: 0; }
+.it:hover .acts, .it:focus-within .acts { opacity: 1; }
+.it.s-doing::before { border-color: var(--accent); background: var(--accent); }
+.it.s-done::before { border-color: #1a7f37; background: #1a7f37; }
+.it.s-blocked::before { border-color: #cf222e; background: #cf222e; }
+.it.k-gate::before { border-radius: 2px; transform: rotate(45deg); }
+.inl { box-sizing: border-box; width: 100%; font: inherit; color: inherit; line-height: inherit; padding: 0 0 1px; margin: 0; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; outline: none; resize: none; overflow: hidden; display: block; }
+.it .trow .inl { flex: 1; min-width: 0; }
+.it .dtext + .inl, .it .dbody .inl { padding: 2px 6px 1px; }
+.addform { position: relative; display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.newitem { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 4px 4px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; color: var(--fg); outline: none; }
+.it .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 6px; background: var(--k-accent-soft); color: var(--k-accent); font-size: 12px; text-decoration: none; }
+.it .chip:hover { filter: brightness(1.12); }
+.it .chip.missing { background: var(--k-soft); color: var(--k-muted); }
+.it .chipbox { display: inline-flex; align-items: center; border-radius: 6px; background: var(--k-accent-soft); }
+.it .chipbox .chip { background: transparent; padding-right: 4px; }
+.pop { position: absolute; top: 100%; left: 0; z-index: 20; width: 320px; max-width: 80vw; margin-top: 4px; }
+.popwrap { position: relative; display: inline-block; }
+.pop { position: absolute; top: 100%; left: 0; z-index: 20; width: 320px; max-width: 80vw; margin-top: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.gap { position: relative; height: 14px; }
+.gap .plus { position: absolute; left: -26px; top: 0; width: 14px; height: 14px; padding: 0; border: 0; background: var(--k-soft); color: var(--k-muted); cursor: pointer; line-height: 11px; border-radius: 50%; font-size: 11px; opacity: 0; background: var(--bg); }
+.line:hover .gap .plus, .gap:hover .plus { opacity: .55; }
+.gap .plus:hover { opacity: 1; }
+body.dragging .gap::after { content: ""; position: absolute; left: 0; right: 0; top: -9px; bottom: -9px; z-index: 2; }
+body.dragging .gap .plus { display: none; }
+.gap.over::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 2px; background: var(--accent); z-index: 3; }
+.gap.editing { height: auto; margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p class="summary" id="summary"></p>
+<section class="tl" id="tl"></section>
+<div class="grid" id="files"></div>
+</main>
+<script>
+(async () => {
+  const parts = decodeURIComponent(location.pathname).split("/").filter(Boolean);
+  const at = parts.indexOf("_work");
+  const name = at >= 0 ? parts[at + 1] : parts[parts.length - 2];
+  const enc = encodeURIComponent;
+  const title = document.getElementById("title");
+  const summary = document.getElementById("summary");
+  const files = document.getElementById("files");
+  title.textContent = name;
+  document.title = name;
+
+  const KINDS = [
+    [/^plan/, "計画", 0],
+    [/review|差分/, "レビュー", 1],
+    [/^qa/, "QA", 2],
+  ];
+  const kindOf = (file) => KINDS.find(([re]) => re.test(file)) || [null, "ドキュメント", 9];
+  const when = (ms) => {
+    const d = new Date(ms);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+
+  const tl = document.getElementById("tl");
+  const STATUS = [["todo", "未着手"], ["doing", "作業中"], ["done", "完了"], ["blocked", "止まり"]];
+  const KIND = [["step", "手順"], ["gate", "関門"], ["note", "メモ"]];
+  const KIND_ADD = [...KIND, ["pr", "PR"]];
+  let list = [];
+  let doc = { rev: -1, items: [] };
+  let notice = "";
+  const tag = (t, props, kids = []) => { const n = Object.assign(document.createElement(t), props || {}); n.append(...kids); return n; };
+  const url = `/api/works/${enc(name)}/timeline`;
+
+  async function send(ops) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ops }) });
+    if (res.status === 409) notice = "他で更新されていたので、読み込み直しました。もう一度操作してください";
+    else if (!res.ok) notice = `保存できませんでした: ${(await res.json().catch(() => ({}))).error || res.status}`;
+    else notice = "";
+    await refresh(true);
+  }
+  async function refresh(force) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return;
+      const next = await res.json();
+      if (!force && next.rev === doc.rev) return;
+      if (!force && tl.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      doc = next;
+      docReady = true;
+      draw();
+      migratePrs();
+    } catch {}
+  }
+
+  const open = new Set();
+  const groupOpen = new Map();
+  let prOnly = false;
+  try { prOnly = localStorage.getItem("bdev-tl-pronly") === "1"; } catch {}
+  function inline(node, value, save, multiline) {
+    const input = tag(multiline ? "textarea" : "input", { value, className: "inl" });
+    const fit = () => { if (multiline) { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; } };
+    node.replaceWith(input);
+    input.focus();
+    fit();
+    let done = false;
+    const finish = (commit) => {
+      if (done) return;
+      done = true;
+      if (commit && input.value !== value) save(input.value); else draw();
+    };
+    input.addEventListener("input", fit);
+    input.addEventListener("blur", () => finish(true));
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Escape") finish(false);
+      if (e.key === "Enter" && !(multiline && !e.metaKey && !e.ctrlKey)) { e.preventDefault(); finish(true); }
+    });
+  }
+
+  let dragging = null;
+  const endDrag = () => { dragging = null; document.body.classList.remove("dragging"); document.querySelectorAll(".gap.over").forEach((n) => n.classList.remove("over")); };
+
+  function fileChip(f) {
+    const known = list.find((x) => x.name === f);
+    return tag("a", { className: `chip${known ? "" : " missing"}`, href: `./${enc(f)}`, textContent: known ? (known.title || f) : f, title: known ? f : "まだありません" });
+  }
+
+  function chipWithRemove(node, onRemove) {
+    const x = tag("button", { className: "chipx", textContent: "×", title: "外す" });
+    x.addEventListener("click", onRemove);
+    return tag("span", { className: "chipbox" }, [node, x]);
+  }
+
+  function picker(label, options, onPick) {
+    if (!options.length) return null;
+    const add = tag("button", { className: "k-btn ghost sm", textContent: label });
+    const wrap = tag("span", { className: "popwrap" }, [add]);
+    add.addEventListener("click", () => {
+      const search = tag("input", { className: "k-menu-search", placeholder: "探す" });
+      const listNode = tag("div", { className: "k-menu-list" });
+      const pop = tag("div", { className: "pop k-menu" }, [search, listNode]);
+      const fill = () => {
+        const q = search.value.trim().toLowerCase();
+        const hits = options.filter(([, t]) => t.toLowerCase().includes(q));
+        listNode.replaceChildren(...(hits.length ? hits.map(([v, t]) => {
+          const row = tag("button", { type: "button", className: "k-menu-item", textContent: t });
+          row.addEventListener("mousedown", (e) => e.preventDefault());
+          row.addEventListener("click", () => onPick(v));
+          return row;
+        }) : [tag("div", { className: "k-menu-empty", textContent: "見つかりません" })]));
+      };
+      fill();
+      wrap.append(pop);
+      search.focus();
+      search.addEventListener("input", fill);
+      search.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Escape") draw();
+        if (e.key === "Enter") { const first = listNode.querySelector(".k-menu-item"); if (first) first.click(); }
+      });
+      search.addEventListener("blur", () => draw());
+    });
+    return wrap;
+  }
+
+  function renderDetail(item, edit) {
+    const row = (label, content) => tag("div", { className: "drow" }, [tag("div", { className: "dlabel", textContent: label }), tag("div", { className: "dbody" }, content)]);
+    const text = (key, label, addLabel, multi) => {
+      const value = item[key] || "";
+      if (!value) {
+        const add = tag("button", { className: "k-btn ghost sm", textContent: addLabel });
+        add.addEventListener("click", () => inline(add, "", (v) => edit({ [key]: v }), multi));
+        return row(label, [add]);
+      }
+      const view = tag("div", { className: `dtext${multi ? " multi" : ""}`, textContent: value, title: "クリックで直す" });
+      view.addEventListener("click", () => inline(view, value, (v) => edit({ [key]: v }), multi));
+      return row(label, [view]);
+    };
+    const kinds = tag("div", { className: "k-seg" }, KIND.map(([v, t]) => {
+      const b = tag("button", { textContent: t, className: item.kind === v ? "on" : "" });
+      b.addEventListener("click", () => { if (item.kind !== v) edit({ kind: v }); });
+      return b;
+    }));
+    const files = (item.files || []).map((f) => chipWithRemove(fileChip(f), () => edit({ files: item.files.filter((x) => x !== f) })));
+    const filesAdd = picker("＋ 成果物を紐づける", list.filter((f) => !(item.files || []).includes(f.name)).map((f) => [f.name, f.title && f.title !== f.name ? `${f.title}　${f.name}` : f.name]), (name) => edit({ files: [...(item.files || []), name] }));
+    return tag("div", { className: "detail" }, [
+      row("種類", [kinds]),
+      row("担当", [tag("div", { className: "k-seg" }, [["ai", "AI"], ["human", "人"]].map(([v, t]) => {
+        const b = tag("button", { textContent: t, className: (item.owner || (item.kind === "gate" ? "human" : "ai")) === v ? "on" : "" });
+        b.addEventListener("click", () => { if ((item.owner || (item.kind === "gate" ? "human" : "ai")) !== v) edit({ owner: v }); });
+        return b;
+      }))]),
+      text("group", "グループ", "＋ グループ名を書く", false),
+      text("instruction", "人の指示", "＋ AI への指示を書く", true),
+      text("body", "本文", "＋ 本文を書く", true),
+      text("result", "結果", "＋ 結果を書く", false),
+      row("成果物", [...files, ...(filesAdd ? [filesAdd] : [])]),
+      text("pr", "PR", "＋ PR の URL を書く", false),
+    ]);
+  }
+
+  function attachDrag(handle, box, item) {
+    handle.addEventListener("dragstart", (e) => {
+      dragging = item.id;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", item.id);
+      e.dataTransfer.setDragImage(box, 12, 12);
+      setTimeout(() => { box.classList.add("ghosted"); document.body.classList.add("dragging"); }, 0);
+    });
+    handle.addEventListener("dragend", () => { box.classList.remove("ghosted"); endDrag(); });
+  }
+
+  function renderItem(item) {
+    if (item.kind === "pr") return renderPrItem(item);
+    const edit = (fields) => send([{ op: "set", id: item.id, item_rev: item.rev, fields }]);
+    const status = tag("select", { className: "stat", title: "状態" }, STATUS.map(([v, t]) => tag("option", { value: v, textContent: t })));
+    status.value = item.status;
+    status.addEventListener("change", () => edit({ status: status.value }));
+    const handle = tag("span", { className: "grip", textContent: "⠿", title: "ドラッグで並べ替え", draggable: true });
+    const title = tag("span", { className: "tt", textContent: item.title, title: open.has(item.id) ? "クリックで直す" : "" });
+    title.addEventListener("click", (e) => { if (open.has(item.id)) { e.stopPropagation(); inline(title, item.title, (v) => edit({ title: v })); } });
+    const ownerOf = (i) => i.owner || (i.kind === "gate" ? "human" : "ai");
+    const owner = tag("button", { className: `k-chip ${ownerOf(item)}`, textContent: ownerOf(item) === "human" ? "人" : "AI", title: ownerOf(item) === "human" ? "人が行う。クリックで AI に切り替え" : "AI が行う。クリックで人に切り替え" });
+    owner.addEventListener("click", () => edit({ owner: ownerOf(item) === "human" ? "ai" : "human" }));
+    const trow = tag("div", { className: "trow" }, [owner, ...(item.kind !== "step" ? [tag("span", { className: `k-chip ${item.kind === "gate" ? "gate" : ""}`, textContent: item.kind === "gate" ? "関門" : "メモ" })] : []), title]);
+    const del = tag("button", { className: "k-btn ghost icon sm", title: "消す" });
+    del.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/></svg>';
+    del.addEventListener("click", async () => { if (await ask("消しますか", `「${item.title}」を消します。`, "消す")) send([{ op: "remove", id: item.id }]); });
+    const main = tag("div", { className: "main" }, [trow]);
+    const isOpen = open.has(item.id);
+    if (!isOpen) {
+      const meta = [item.instruction ? `指示: ${item.instruction}` : "", item.result ? `結果: ${item.result}` : "", item.pr].filter(Boolean);
+      if (meta.length) main.append(tag("div", { className: "tmeta", textContent: meta.join(" ・ ") }));
+      if ((item.files || []).length) main.append(tag("div", { className: "chips" }, item.files.map(fileChip)));
+    } else {
+      main.append(renderDetail(item, edit));
+    }
+    const side = tag("div", { className: "side" });
+    if (item.kind === "gate" && item.status !== "done") {
+      const ok = tag("button", { className: "k-btn sm primary", textContent: "承認して進める" });
+      ok.addEventListener("click", () => edit({ status: "done" }));
+      side.append(ok);
+    }
+    side.append(tag("span", { className: "acts" }, [del]));
+    const box = tag("div", { className: `it s-${item.status} k-${item.kind}` }, [handle, status, main, side]);
+    box.addEventListener("click", (e) => {
+      if (e.target.closest("button, a, input, textarea, select, .grip, .detail, .dbody, .inl")) return;
+      open.has(item.id) ? open.delete(item.id) : open.add(item.id);
+      draw();
+    });
+    attachDrag(handle, box, item);
+    return box;
+  }
+
+  function ask(title, text, okLabel) {
+    return new Promise((resolve) => {
+      const cancel = tag("button", { className: "k-btn", textContent: "やめる" });
+      const ok = tag("button", { className: "k-btn danger", textContent: okLabel });
+      const back = tag("div", { className: "k-modal-back" }, [tag("div", { className: "k-modal", role: "dialog" }, [tag("h3", { textContent: title }), tag("p", { textContent: text }), tag("div", { className: "k-modal-acts" }, [cancel, ok])])]);
+      const close = (v) => { document.removeEventListener("keydown", onKey, true); back.remove(); resolve(v); };
+      const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(false); } };
+      document.addEventListener("keydown", onKey, true);
+      back.addEventListener("click", (e) => { if (e.target === back) close(false); });
+      cancel.addEventListener("click", () => close(false));
+      ok.addEventListener("click", () => close(true));
+      document.body.append(back);
+      cancel.focus();
+    });
+  }
+
+  function gap(before) {
+    const plus = tag("button", { className: "plus", textContent: "＋", title: "ここに足す" });
+    const node = tag("div", { className: "gap" }, [plus]);
+    plus.addEventListener("click", () => {
+      let owner = "ai";
+      let kind = "step";
+      const input = tag("input", { className: "newitem", placeholder: "やることを書いて Enter。Esc でやめる" });
+      const seg = (items, get, set) => {
+        const box = tag("span", { className: "k-seg sm" });
+        const paint = () => [...box.children].forEach((b, i) => b.classList.toggle("on", items[i][0] === get()));
+        items.forEach(([v, t]) => {
+          const b = tag("button", { type: "button", textContent: t });
+          b.addEventListener("mousedown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { set(v); paint(); input.focus(); });
+          box.append(b);
+        });
+        paint();
+        return box;
+      };
+      const cands = tag("div", { className: "k-menu-list" });
+      const candBox = tag("div", { className: "pop k-menu", hidden: true, style: "width:460px; top:100%; left:0" }, [cands]);
+      let candidates = null;
+      const fillCands = () => {
+        const q = input.value.trim().toLowerCase();
+        const hits = (candidates || []).filter((c) => `${c.title} ${c.repo} ${c.number}`.toLowerCase().includes(q));
+        candBox.hidden = kind !== "pr" || !hits.length || /^https?:/.test(q);
+        cands.replaceChildren(...hits.map((c) => {
+          const row = tag("button", { type: "button", className: "k-menu-item", textContent: `${c.title}　${c.repo.split("/").pop()} #${c.number}` });
+          row.addEventListener("mousedown", (e) => e.preventDefault());
+          row.addEventListener("click", () => { input.value = c.url; finish(true); });
+          return row;
+        }));
+      };
+      const onKind = async (v) => {
+        kind = v;
+        if (kind === "gate" && owner === "ai") owner = "human";
+        input.placeholder = kind === "pr" ? "PR の URL を貼る。まだ無ければ、PR の名前を書いて Enter。下から選んでもよい" : "やることを書いて Enter。Esc でやめる";
+        if (kind === "pr" && candidates === null) {
+          candidates = [];
+          try { candidates = (await (await fetch(`/api/works/${enc(name)}/prs/candidates`)).json()).prs || []; } catch {}
+        }
+        fillCands();
+      };
+      input.addEventListener("input", fillCands);
+      const form = tag("div", { className: "addform" }, [seg([["ai", "AI"], ["human", "人"]], () => owner, (v) => { owner = v; }), seg(KIND_ADD, () => kind, onKind), input]);
+      form.querySelectorAll(".k-seg")[1].addEventListener("click", () => { form.querySelectorAll(".k-seg")[0].querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", ["ai", "human"][i] === owner)); });
+      form.append(candBox);
+      node.classList.add("editing");
+      node.replaceChildren(form);
+      input.focus();
+      let done = false;
+      const finish = (commit) => {
+        if (done) return;
+        done = true;
+        const text = input.value.trim();
+        if (!commit || !text) { draw(); return; }
+        if (kind === "pr") {
+          const m = PR_RE.exec(text);
+          if (!m) { send([{ op: "add", title: text, pr: "", kind: "pr", owner: "ai", before: before || null }]); return; }
+          const prUrl = `https://${m[0]}`;
+          prPost("add", { url: prUrl }).then((ok) => { if (ok) send([{ op: "add", title: `${m[1].split("/").pop()} #${m[2]}`, pr: prUrl, kind: "pr", owner: "ai", before: before || null }]).then(loadPrs); });
+          return;
+        }
+        send([{ op: "add", title: text, before: before || null, kind, owner }]);
+      };
+      form.addEventListener("focusout", (e) => { if (!form.contains(e.relatedTarget)) finish(Boolean(input.value.trim())); });
+      input.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter") { e.preventDefault(); finish(true); }
+        if (e.key === "Escape") finish(false);
+      });
+    });
+    node.addEventListener("dragover", (e) => { if (dragging) { e.preventDefault(); node.classList.add("over"); } });
+    node.addEventListener("dragleave", () => node.classList.remove("over"));
+    node.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const id = dragging;
+      endDrag();
+      if (id) send([{ op: "place", id, before: before || null }]);
+    });
+    return node;
+  }
+
+  function renderLine() {
+    const line = tag("div", { className: "line" });
+    if (prOnly) {
+      line.classList.add("flat");
+      for (const item of doc.items.filter((x) => x.kind === "pr")) line.append(renderItem(item));
+      return line;
+    }
+    const items = doc.items;
+    for (let i = 0; i < items.length;) {
+      const group = items[i].group || "";
+      let j = i + 1;
+      while (group && j < items.length && items[j].group === group) j++;
+      if (!group || j - i < 2) {
+        line.append(gap(items[i].id), renderItem(items[i]));
+        i++;
+        continue;
+      }
+      const run = items.slice(i, j);
+      const status = run.some((x) => x.status === "blocked") ? "blocked" : run.some((x) => x.status === "doing") ? "doing" : run.every((x) => x.status === "done") ? "done" : "todo";
+      const isOpen = groupOpen.has(group) ? groupOpen.get(group) : status === "doing" || status === "blocked";
+      line.append(gap(run[0].id), renderGroup(group, run, status, isOpen));
+      if (isOpen) for (const item of run) line.append(...(item === run[0] ? [] : [gap(item.id)]), renderItem(item));
+      i = j;
+    }
+    line.append(gap(null));
+    return line;
+  }
+
+  function renderGroup(group, run, status, isOpen) {
+    const done = run.filter((x) => x.status === "done").length;
+    const now = run.find((x) => x.status === "doing") || run.find((x) => x.status === "blocked") || run.find((x) => x.status !== "done");
+    const chev = tag("span", { className: "gchev", textContent: isOpen ? "▾" : "▸" });
+    const count = tag("span", { className: `k-chip ${status === "done" ? "ok" : status === "doing" ? "accent" : status === "blocked" ? "danger" : ""}`, textContent: `${done} / ${run.length}` });
+    const main = tag("div", { className: "main" }, [tag("div", { className: "trow" }, [tag("span", { className: "tt gname", textContent: group })])]);
+    if (!isOpen && now) main.append(tag("div", { className: "tmeta", textContent: `${now.status === "blocked" ? "止まり" : "いま"}: ${now.title}` }));
+    const box = tag("div", { className: `it grp s-${status}${isOpen ? " open" : ""}` }, [chev, count, main, tag("span", { className: "side" })]);
+    box.addEventListener("click", () => { groupOpen.set(group, !isOpen); draw(); });
+    return box;
+  }
+
+  function renderFiles() {
+    const linked = new Set(doc.items.flatMap((i) => i.files || []));
+    const rest = list.filter((f) => !linked.has(f.name)).sort((a, b) => kindOf(a.name)[2] - kindOf(b.name)[2] || b.mtime - a.mtime);
+    files.replaceChildren(...(rest.length ? [tag("h2", { className: "fhead", textContent: "手順に紐づいていない成果物" })] : []), ...rest.map((f) => {
+      const meta = tag("div", { className: "meta" }, [tag("span", { textContent: when(f.mtime) })]);
+      if (f.open) meta.append(tag("span", { className: "badge", textContent: `未返信 ${f.open}` }));
+      else if (f.comments) meta.append(tag("span", { textContent: `コメント ${f.comments}` }));
+      return tag("a", { className: "card", href: `./${enc(f.name)}` }, [tag("span", { className: "kind", textContent: kindOf(f.name)[1] }), tag("span", { className: "name", textContent: f.title || f.name }), tag("span", { className: "file", textContent: f.name }), meta]);
+    }));
+  }
+
+  const prAgo = (iso) => {
+    const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (sec < 90) return "たった今";
+    if (sec < 5400) return `${Math.round(sec / 60)} 分前`;
+    if (sec < 129600) return `${Math.round(sec / 3600)} 時間前`;
+    return `${Math.round(sec / 86400)} 日前`;
+  };
+  const prState = (p) => {
+    if (p.ci.pending > 0 || p.ci.state === "PENDING") return ["CI 実行中", "accent"];
+    if (p.ci.failed.length || p.ci.state === "FAILURE" || p.ci.state === "ERROR" || p.mergeable === "CONFLICTING") return ["要修正", "danger"];
+    if (p.unresolved > 0 || p.decision === "CHANGES_REQUESTED") return ["指摘対応", "danger"];
+    if (p.draft) return ["draft", ""];
+    if (p.decision === "APPROVED") return ["approve 済み", "ok"];
+    return ["レビュー待ち", ""];
+  };
+  const PR_RE = /github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/;
+  const prKey = (repo, number) => `${repo.toLowerCase()}#${number}`;
+  const prKeyOf = (urlText) => { const m = PR_RE.exec(urlText || ""); return m ? prKey(m[1], m[2]) : ""; };
+  const TRASH = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/></svg>';
+  const prNote = (text) => { notice = text || ""; draw(); };
+  const prPost = async (op, body) => {
+    try {
+      const res = await fetch(`/api/works/${enc(name)}/prs/${op}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) { prNote(res.status === 404 && out.error === "not found" ? "橋が古いようです。再起動すると使えます" : out.error || `失敗しました ${res.status}`); return false; }
+      try { parent.postMessage({ type: "bdev-prs-changed" }, "*"); } catch {}
+      return true;
+    } catch { prNote("橋につながりません"); return false; }
+  };
+  const STAGES = ["実装", "ローカル AI レビュー", "ローカル QA", "自分のレビュー", "PR 作成", "CI", "AI レビュー", "Ready", "承認", "マージ済み"];
+  const LOCAL = ["impl", "rabbit", "qa", "self"];
+  const NEXT = { todo: "doing", doing: "done", done: "skip", skip: "todo" };
+  function prStages(p, local = {}) {
+    const mark = (key, auto) => {
+      const v = local[key] || "todo";
+      if (v === "skip") return "skip";
+      if (v === "done" || auto) return "done";
+      return v === "doing" ? "run" : "todo";
+    };
+    const ci = p ? p.ci || {} : {};
+    const ciFail = ci.failed?.length || ci.state === "FAILURE" || ci.state === "ERROR" || Boolean(p && p.mergeable === "CONFLICTING");
+    const ciRun = ci.pending > 0 || ci.state === "PENDING";
+    let ai = "todo";
+    if (p) ai = p.ai?.reviewed ? (p.draft && p.unresolved > 0 ? "fail" : "done") : p.ai?.sent ? "run" : "todo";
+    let approval = "todo";
+    if (p && p.merged) approval = "done";
+    else if (p && !p.draft) approval = p.decision === "APPROVED" ? "done" : p.decision === "CHANGES_REQUESTED" || p.unresolved > 0 ? "fail" : "wait";
+    const states = [
+      mark("impl", Boolean(p)),
+      mark("rabbit", Boolean(p && p.merged)),
+      mark("qa", Boolean(p && p.merged)),
+      mark("self", Boolean(p && p.self_reviewed)),
+      p ? "done" : "todo",
+      !p ? "todo" : ciFail ? "fail" : ciRun ? "run" : ci.state === "SUCCESS" ? "done" : "todo",
+      ai,
+      !p ? "todo" : p.draft ? "todo" : "done",
+      approval,
+      p && p.merged ? "done" : "todo",
+    ];
+    const from = p ? 4 : 0;
+    const first = states.findIndex((x, i) => i >= from && (x === "todo" || x === "run"));
+    return STAGES.map((name, i) => ({ name, key: LOCAL[i] || "", state: states[i] === "todo" && i === first ? "now" : states[i] }));
+  }
+
+  async function sayToChat(text) {
+    try {
+      const res = await fetch(`/api/works/${enc(name)}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      return res.ok;
+    } catch { return false; }
+  }
+
+  function prAction(item, live, planned, stages) {
+    const t = `手順書の PR の項目「${item.title}」(${item.id})`;
+    const st = (k) => stages.find((x) => x.key === k)?.state;
+    const fin = (v) => v === "done" || v === "skip";
+    const chat = (label, text) => ({ label, chat: text });
+    if (planned) {
+      if (!fin(st("impl"))) return null;
+      if (!fin(st("rabbit"))) return chat("ローカル AI レビューを頼む", `${t} の、ローカルでの AI レビューをしてください。CodeRabbit CLI があれば使い、指摘に対応してください。終わったら bdev-timeline stage ${item.id} rabbit done で印を付けてください。`);
+      if (!fin(st("qa"))) return chat("ローカル QA を頼む", `${t} の、ローカル QA をしてください。計画のシナリオに沿って動作を確かめ、結果を会話に書いてください。終わったら bdev-timeline stage ${item.id} qa done で印を付けてください。`);
+      if (!fin(st("self"))) return chat("diff HTML を頼む", `${t} の差分を、私がレビューするための diff HTML にしてください。`);
+      return chat("PR 作成を頼む", `${t} の PR を作ってください。draft で作り、作ったら URL を手順書に紐づけてください。`);
+    }
+    if (!live) return null;
+    const url = item.pr;
+    if (stages[5].state === "fail") return chat("CI の修正を頼む", `PR ${url} の CI が失敗しているか、競合しています。原因を調べて直してください。`);
+    if (!fin(st("self"))) return chat("diff HTML を頼む", `${t} の差分を、私がレビューするための diff HTML にしてください。`);
+    const ai = stages[6].state;
+    if (ai === "todo") return { label: "@coderabbitai review を投稿", act: "ai_review", confirm: ["コメントを投稿しますか", "PR に「@coderabbitai review」を投稿します。", "投稿する"] };
+    if (ai === "fail") return chat("指摘対応を頼む", `PR ${url} の未解決の指摘に、対応してください。`);
+    if (ai === "run") return null;
+    if (live.draft) return { label: "Ready にする", act: "ready", confirm: ["Ready にしますか", "draft を外して、Ready for review にします。", "Ready にする"] };
+    if (stages[8].state === "fail") return chat("指摘対応を頼む", `PR ${url} の未解決の指摘に、対応してください。`);
+    if (stages[8].state === "done" && live.ci.state === "SUCCESS" && live.mergeable === "MERGEABLE") return { label: "マージ", act: "merge", confirm: ["マージしますか", `「${item.title}」の PR をマージします。`, "マージする"] };
+    return null;
+  }
+  function mockPrs() {
+    const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
+    const base = { repo: "lrm-corp/Seculio", unresolved: 0, mergeable: "MERGEABLE", draft: false, decision: null, comments: 0, changes: [], watching: false, self_reviewed: true, ai: { reviewed: true, sent: true }, ci: { pending: 0, state: "SUCCESS", failed: [] }, updated: ago(30), url: "https://github.com" };
+    return {
+      fetched: ago(2),
+      error: null,
+      prs: [
+        { ...base, number: 10328, title: "認証の入口を 1 か所にまとめる", watching: true, ci: { pending: 0, state: "FAILURE", failed: [{ name: "rspec" }] }, unresolved: 2, ai: { reviewed: true, sent: true } },
+        { ...base, number: 10331, title: "ログイン画面の文言を直す", draft: true, self_reviewed: false, ai: { reviewed: false, sent: true }, ci: { pending: 2, state: "PENDING", failed: [] }, watching: true },
+        { ...base, number: 10335, title: "SCIM の属性対応を足す", decision: null, watching: false },
+        { ...base, number: 10340, title: "招待メールの送信元を揃える", draft: true, decision: "APPROVED", watching: true },
+      ],
+    };
+  }
+  let prMap = new Map();
+  let prMeta = { stale: true, checked: "", error: null };
+  let prSig = "";
+  const migrated = new Set();
+  let docReady = false;
+
+  function migratePrs() {
+    if (!docReady || new URLSearchParams(location.search).has("mock")) return;
+    const have = new Set(doc.items.filter((i) => i.kind === "pr").map((i) => prKeyOf(i.pr)));
+    const ops = [];
+    for (const [key, p] of prMap) {
+      if (have.has(key) || migrated.has(key)) continue;
+      migrated.add(key);
+      ops.push({ op: "add", kind: "pr", owner: "ai", title: p.stub ? `${p.repo.split("/").pop()} #${p.number}` : p.title, pr: p.url });
+    }
+    if (ops.length) send(ops);
+  }
+
+  async function loadPrs() {
+    try {
+      const mock = new URLSearchParams(location.search).has("mock");
+      const res = mock ? { ok: true, json: async () => mockPrs() } : await fetch(`/api/works/${enc(name)}/prs`);
+      if (!res.ok) return;
+      const { prs, fetched, error } = await res.json();
+      const fetchedAt = fetched ? new Date(fetched.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")).getTime() : 0;
+      prMeta = {
+        stale: !fetchedAt || Date.now() - fetchedAt > 5 * 60 * 1000 || Boolean(error),
+        checked: fetchedAt ? `確認 ${prAgo(new Date(fetchedAt).toISOString())}` : "まだ確認できていません",
+        error,
+      };
+      prMap = new Map(prs.map((p) => [prKey(p.repo, p.number), p]));
+      const sig = JSON.stringify([prs, prMeta.stale, prMeta.checked]);
+      migratePrs();
+      if (sig !== prSig) { prSig = sig; draw(); }
+    } catch {}
+  }
+
+  function renderPrItem(item) {
+    const edit = (fields) => send([{ op: "set", id: item.id, item_rev: item.rev, fields }]);
+    const key = prKeyOf(item.pr);
+    const planned = !item.pr;
+    const p = prMap.get(key);
+    const live = p && !p.stub ? p : null;
+    const merged = Boolean(p && p.stub && p.merged);
+    const shut = Boolean(p && p.stub && p.closed);
+    const MERGED_PR = { ci: { state: "SUCCESS", pending: 0, failed: [] }, unresolved: 0, decision: "APPROVED", draft: false, merged: true, self_reviewed: true, ai: { reviewed: true } };
+    const [label, tone] = planned ? ["未作成", ""] : merged ? ["マージ済み", "ok"] : shut ? ["閉じた", ""] : live ? prState(live) : ["未取得", ""];
+    const stages = live ? prStages(live, item.stages) : merged ? prStages(MERGED_PR, item.stages) : planned ? prStages(null, item.stages) : [];
+    const tone2 = merged ? "done" : !live ? "todo" : stages.some((s) => s.state === "fail") ? "blocked" : stages.every((s) => s.state === "done") ? "done" : "doing";
+    const handle = tag("span", { className: "grip", textContent: "⠿", title: "ドラッグで並べ替え", draggable: true });
+    const found = PR_RE.exec(item.pr || "");
+    const title = planned ? tag("span", { className: "tt", textContent: item.title }) : tag("a", { className: "tt pt", href: found ? `https://github.com/${found[1]}/pull/${found[2]}` : "#", target: "_blank", rel: "noopener", textContent: ((merged || shut) && p.title) || (live && live.title) || item.title }, [tag("small", { textContent: found ? `${found[1].split("/").pop()} #${found[2]}` : "" })]);
+    const bits = [];
+    if (live) {
+      if (live.ci.failed.length) bits.push(`CI 失敗: ${live.ci.failed.map((f) => f.name).join("、")}`);
+      if (live.unresolved > 0) bits.push(`未解決 ${live.unresolved}`);
+      bits.push(`更新 ${prAgo(live.updated)}`);
+    } else if (!planned && !merged && !shut) bits.push("橋がまだ取得できていません。自分が author の open な PR だけ取得できます");
+    const main = tag("div", { className: "main" }, [tag("div", { className: "trow" }, [title]), ...(bits.length ? [tag("div", { className: "tmeta", textContent: bits.join(" ・ ") })] : [])]);
+    const steps = stages.length ? tag("div", { className: "steps" }, stages.map((st) => {
+      const node = tag("div", { className: `st ${st.state}${st.key ? " local" : ""}` }, [tag("i"), tag("span", { textContent: st.name })]);
+      if (st.key) {
+        node.title = "押すと、未着手、作業中、完了、不要の順に変わります。Shift を押しながらで、不要にします";
+        node.addEventListener("click", (e) => {
+          const now = (item.stages || {})[st.key] || "todo";
+          const next = e.shiftKey ? (now === "skip" ? "todo" : "skip") : NEXT[now];
+          edit({ stages: { ...(item.stages || {}), [st.key]: next } });
+        });
+      }
+      return node;
+    })) : null;
+    const side = tag("div", { className: "side" });
+    const action = prAction(item, live, planned, stages);
+    if (action) {
+      const go = tag("button", { className: `k-btn sm primary`, textContent: action.label, title: action.chat ? "この作業の会話に、依頼を送ります" : "GitHub に反映します" });
+      go.addEventListener("click", async () => {
+        if (action.act && !(await ask(...action.confirm))) return;
+        go.disabled = true;
+        if (action.chat) {
+          const ok = await sayToChat(action.chat);
+          go.textContent = ok ? "会話に送りました" : "送れませんでした";
+          return;
+        }
+        if (await prPost("act", { repo: live.repo, number: live.number, action: action.act })) loadPrs();
+        else go.disabled = false;
+      });
+      side.append(go);
+    }
+    if (planned) {
+      const link = tag("button", { className: "k-btn sm", textContent: "URL を紐づける" });
+      link.addEventListener("click", () => {
+        const input = tag("input", { className: "k-input", placeholder: "PR の URL を貼って Enter", style: "width:320px" });
+        link.replaceWith(input);
+        input.focus();
+        let done = false;
+        const finish = async (commit) => {
+          if (done) return;
+          done = true;
+          const m = PR_RE.exec(input.value);
+          if (!commit || !m) { if (commit && input.value.trim()) prNote("GitHub の PR の URL を貼ってください"); else draw(); return; }
+          const prUrl = `https://${m[0]}`;
+          if (await prPost("add", { url: prUrl })) { await edit({ pr: prUrl }); loadPrs(); }
+        };
+        input.addEventListener("blur", () => finish(true));
+        input.addEventListener("keydown", (e) => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === "Enter") { e.preventDefault(); finish(true); }
+          if (e.key === "Escape") finish(false);
+        });
+      });
+      side.append(link);
+    }
+    const watching = Boolean(live && live.watching);
+    if (watching) side.append(prMeta.stale ? tag("span", { className: "k-chip danger", textContent: `監視が止まっています ・ ${prMeta.checked}`, title: prMeta.error || "橋が GitHub を取りに行けていません" }) : tag("span", { className: "k-chip ok", textContent: `監視中 ・ ${prMeta.checked}`, title: "橋が取りに行った最後の時刻です。数字が進んでいれば見張りは生きています" }));
+    if (live) {
+      const btn = tag("button", { className: "k-btn sm", textContent: watching ? "監視をやめる" : "監視を開始", title: watching ? "変化があったとき、この作業の会話へ伝えるのをやめる" : "CI、コメント、判定、マージの変化を、この作業の会話へ伝える" });
+      btn.addEventListener("click", async () => { btn.disabled = true; await prPost("watch", { repo: live.repo, number: live.number, on: !watching }); loadPrs(); });
+      side.append(btn);
+    }
+    const del = tag("button", { className: "k-btn ghost icon sm", title: "手順書から外す" });
+    del.innerHTML = TRASH;
+    del.addEventListener("click", async () => {
+      if (!(await ask("外しますか", `「${item.title}」を、この作業の PR から外します。`, "外す"))) return;
+      if (found) await prPost("remove", { repo: found[1], number: Number(found[2]) });
+      send([{ op: "remove", id: item.id }]);
+    });
+    side.append(tag("span", { className: "acts" }, [del]));
+    const box = tag("div", { className: `it prit s-${tone2}` }, [handle, tag("span", { className: `k-chip ${tone}`, textContent: label }), main, side, ...(steps ? [steps] : [])]);
+    attachDrag(handle, box, item);
+    return box;
+  }
+
+  loadPrs();
+  setInterval(() => { if (document.visibilityState === "visible") loadPrs(); }, 15000);
+
+  function draw() {
+    const counted = doc.items.filter((i) => i.kind !== "pr");
+    const done = counted.filter((i) => i.status === "done").length;
+    const view = tag("span", { className: "k-seg sm" }, [["all", "すべて"], ["pr", "PR だけ"]].map(([v, t]) => {
+      const b = tag("button", { type: "button", textContent: t, className: (v === "pr") === prOnly ? "on" : "" });
+      b.addEventListener("click", () => { prOnly = v === "pr"; try { localStorage.setItem("bdev-tl-pronly", prOnly ? "1" : ""); } catch {} draw(); });
+      return b;
+    }));
+    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" })])];
+    if (notice) nodes.push(tag("div", { className: "warn", textContent: notice }));
+    if (!doc.items.length) nodes.push(tag("div", { className: "empty", textContent: "手順書はまだありません。claude に頼むか、下の ＋ から足してください" }));
+    tl.replaceChildren(...nodes, renderLine());
+    renderFiles();
+  }
+
+  refresh(true);
+  setInterval(() => { if (document.visibilityState === "visible") refresh(false); }, 4000);
+
+  try {
+    const res = await fetch(`/api/works/${enc(name)}`);
+    if (res.ok) {
+      const work = await res.json();
+      title.textContent = work.title;
+      document.title = work.title;
+      summary.textContent = work.summary;
+      list = work.html;
+      draw();
+    }
+  } catch {}
+})();
+</script>
+<script src="../comments.js"></script>
+</body>
+</html>

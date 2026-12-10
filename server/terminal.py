@@ -10,7 +10,7 @@ import threading
 import time
 import pty
 
-MAX_SESSIONS = 4
+MAX_SESSIONS = 8
 MAX_BUFFER = 512 * 1024
 MAX_LIFETIME = 3600
 KEEP_EXITED = 600
@@ -40,7 +40,8 @@ def set_winsize(fd, cols, rows):
 
 
 class Session:
-    def __init__(self, argv, cols, rows, cwd):
+    def __init__(self, argv, cols, rows, cwd, persistent=False):
+        self.persistent = persistent
         self.id = secrets.token_urlsafe(16)
         self.created = time.time()
         self.cond = threading.Condition()
@@ -153,19 +154,19 @@ class Manager:
     def _sweep(self):
         now = time.time()
         for sid, s in list(self.sessions.items()):
-            if not s.exited and now - s.created > MAX_LIFETIME:
+            if not s.exited and not s.persistent and now - s.created > MAX_LIFETIME:
                 s.kill()
             if s.exited and s.exited_at and now - s.exited_at > KEEP_EXITED:
                 del self.sessions[sid]
 
-    def create(self, argv, cols, rows, cwd):
+    def create(self, argv, cols, rows, cwd, persistent=False):
         cols, rows = clamp_size(cols, rows)
         with self.lock:
             self._sweep()
             if sum(1 for s in self.sessions.values() if not s.exited) >= MAX_SESSIONS:
                 raise PtyError(429, "too many sessions")
             try:
-                session = Session(argv, cols, rows, cwd)
+                session = Session(argv, cols, rows, cwd, persistent)
             except OSError as e:
                 raise PtyError(500, f"spawn failed: {e}")
             self.sessions[session.id] = session

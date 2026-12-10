@@ -28,6 +28,7 @@ export const api = {
   work: (name) => call("GET", work(name)),
   comments: async (name) => (await call("GET", `${work(name)}/comments`)).comments,
   addComment: (name, entry) => call("POST", `${work(name)}/comments`, entry),
+  permission: (name, id, allow) => call("POST", `${work(name)}/permission`, { id, allow }),
   cancel: (name, created) => call("POST", `${work(name)}/cancel`, { created }),
   model: (name) => call("GET", `${work(name)}/model`),
   setModel: (name, value) => call("POST", `${work(name)}/model`, value),
@@ -55,6 +56,7 @@ export function onEvent(fn) {
 }
 
 export const artifactUrl = (name) => `${artifactBase}/${enc(name)}/index.html`;
+export const timelineUrl = (name) => `${artifactBase}/${enc(name)}/work-index-timeline.html`;
 export function urlOfPath(abs) {
   if (typeof abs !== "string" || !abs.startsWith("/")) return abs;
   if (abs !== config.workRoot && !abs.startsWith(config.workRoot + "/")) return abs;

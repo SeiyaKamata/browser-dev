@@ -1,4 +1,4 @@
-import { ROOT, api, nameOfEvent, onEvent } from "../api.js";
+import { ROOT, api, config, nameOfEvent, onEvent } from "../api.js";
 import { toggleTerminal } from "../shell.js";
 import { el } from "../dom.js";
 import { loadAll, loadStatus, state } from "./model.js";
@@ -13,6 +13,10 @@ const main = document.getElementById("main");
 const SIDE_KEY = "bdev-side-hidden";
 const NAV_KEY = "bdev-nav";
 const selectedName = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+const currentTask = () => {
+  const name = selectedName();
+  return name && name !== ROOT ? name : "";
+};
 const go = (name) => { location.hash = `#/${encodeURIComponent(name)}`; };
 
 function setSideHidden(hidden) {
@@ -41,7 +45,7 @@ const sidebar = createSidebar(side, rail, {
   open: (name) => { focusInputNext = true; go(name); },
   reload: reloadAll,
   setSideHidden,
-  openPrs,
+  openPrs: (newTab) => openPrs(newTab, currentTask()),
 });
 
 async function reloadAll() {
@@ -56,6 +60,7 @@ async function renderMain() {
   noteSelection(name);
   sidebar.markSelected();
   await view.render(name, wantFocus);
+  sidebar.drawQueueBadge();
 }
 
 window.addEventListener("hashchange", renderMain);
@@ -68,8 +73,9 @@ function goNumber(key) {
 const LEADER_ACTIONS = {
   s: () => setSideHidden(!document.body.classList.contains("side-hidden")),
   f: () => view.actions()?.toggleSplit?.(),
-  c: () => toggleTerminal(),
-  p: () => togglePrs(),
+  c: () => view.actions()?.toggleDock?.(),
+  t: () => toggleTerminal(),
+  p: () => togglePrs(currentTask()),
   a: () => go(ROOT),
   " ": jumpBack,
   i: () => view.actions()?.focus(),
@@ -106,22 +112,22 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") reloadAll();
 });
 
-function setQueueCount(n) {
-  if (n === state.queueCount) return;
-  state.queueCount = n;
+function setQueueCounts(counts) {
+  if (JSON.stringify(counts) === JSON.stringify(state.queueCounts)) return;
+  state.queueCounts = counts;
   sidebar.drawQueueBadge();
 }
-window.addEventListener("message", (e) => {
-  if (e.origin === location.origin && e.data && e.data.type === "queue-count") setQueueCount(Number(e.data.count) || 0);
-});
 
 let reloadTimer = 0;
 const reloadSoon = () => {
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(reloadAll, 1000);
 };
+window.addEventListener("message", (e) => {
+  if (e.origin === `http://127.0.0.1:${config.artifactPort}` && e.data && e.data.type === "bdev-prs-changed") reloadSoon();
+});
 onEvent((event) => {
-  if (event.kind === "queue") setQueueCount(Number(event.pending) || 0);
+  if (event.kind === "queue") setQueueCounts(event.counts || {});
   else if (event.kind === "meta" || event.kind === "board") reloadSoon();
   else if (event.kind === "state" && event.name) {
     const name = nameOfEvent(event);
@@ -129,6 +135,9 @@ onEvent((event) => {
       if (on) set.add(name); else set.delete(name);
     }
     sidebar.markWorking();
+    if (event.state.permissions && event.state.permissions.length) state.permissions.set(name, event.state.permissions);
+    else state.permissions.delete(name);
+    view.permissionsChanged(name);
   }
 });
 

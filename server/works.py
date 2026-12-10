@@ -224,6 +224,7 @@ class Work:
         self.bg_kinds = {}
         self.last_notified = None
         self.applied_model = None
+        self.permissions = {}
 
     def settings(self):
         try:
@@ -271,7 +272,62 @@ class Work:
             "ctx": self.ctx,
             "processing": list(self.processing),
             "queued": self.queued(),
+            "permissions": self.permission_list(),
         }
+
+    def permission_list(self):
+        return [{"id": rid, **{k: v for k, v in item.items() if k != "input"}} for rid, item in sorted(self.permissions.items(), key=lambda kv: kv[1]["at"])]
+
+    def add_permission(self, event):
+        request = event.get("request") or {}
+        tool_input = request.get("input") or {}
+        rid = event.get("request_id")
+        if not rid:
+            return
+        shown = {"file_path", "old_string", "new_string", "content", "command"}
+        cut = False
+
+        def clip(value, limit):
+            nonlocal cut
+            text = str(value or "")
+            if len(text) > limit:
+                cut = True
+            return text[:limit]
+
+        item = {
+            "tool": request.get("tool_name") or request.get("display_name") or "",
+            "path": clip(tool_input.get("file_path"), 1000),
+            "old": clip(tool_input.get("old_string"), 4000),
+            "new": clip(tool_input.get("new_string"), 4000),
+            "content": clip(tool_input.get("content"), 4000),
+            "command": clip(tool_input.get("command"), 4000),
+            "other": [[str(k), clip(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False), 500)] for k, v in tool_input.items() if k not in shown],
+        }
+        item["truncated"] = cut
+        item["at"] = time.time()
+        item["input"] = tool_input
+        self.permissions[rid] = item
+        self.publish_state()
+
+    def send_permission_response(self, rid, response):
+        message = {"type": "control_response", "response": {"subtype": "success", "request_id": rid, "response": response}}
+        with self.stdin_lock:
+            self.proc.stdin.write(json.dumps(message, ensure_ascii=False) + "\n")
+            self.proc.stdin.flush()
+
+    def answer_permission(self, rid, allow):
+        item = self.permissions.get(rid)
+        if item is None or not self.alive():
+            return False
+        if allow and item["truncated"]:
+            return False
+        response = {"behavior": "allow", "updatedInput": item["input"]} if allow else {"behavior": "deny", "message": "画面で拒否されました"}
+        self.send_permission_response(rid, response)
+        self.permissions.pop(rid, None)
+        verb = "許可しました" if allow else "拒否しました"
+        reply(self.folder, f"{verb}　{item['tool']}　{item['path'] or item['command'][:100]}", CHAT_THREAD)
+        self.publish_state()
+        return True
 
     def queued(self):
         sig = []
@@ -301,6 +357,7 @@ class Work:
             "--resume" if transcript_exists(sid) else "--session-id", sid,
             "--append-system-prompt", SYSTEM_NOTE + (INTAKE_NOTE if self.folder == CFG.work_root else ""),
             "--plugin-dir", str(PLUGIN_DIR),
+            "--permission-prompt-tool", "stdio",
             "--allowedTools", " ".join(filter(None, [cfg.get("allowed_tools", ""), "Bash(bdev-request *)"])),
         ] + list(cfg.get("args", []))
         self.applied_model = read_model(self.folder)
@@ -331,6 +388,17 @@ class Work:
             except ValueError:
                 continue
             self.last_active = time.time()
+            if event.get("type") == "control_request" and (event.get("request") or {}).get("subtype") == "can_use_tool":
+                try:
+                    self.add_permission(event)
+                except Exception as e:
+                    log(self.name, "許可の確認の記録に失敗", e)
+                    self.send_permission_response(event.get("request_id"), {"behavior": "deny", "message": "確認を画面に出せませんでした"})
+                events.put({"type": "permission_wait"})
+                continue
+            if event.get("type") == "control_cancel_request" and self.permissions.pop(event.get("request_id"), None) is not None:
+                self.publish_state()
+                continue
             try:
                 self.track_usage(event)
             except Exception as e:
@@ -341,6 +409,9 @@ class Work:
             except Exception as e:
                 log(self.name, "イベント処理の失敗", e)
             events.put(event)
+        if self.permissions:
+            self.permissions.clear()
+            self.publish_state()
         events.put(None)
 
     def track_usage(self, event):

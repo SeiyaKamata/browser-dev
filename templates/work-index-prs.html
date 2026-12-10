@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作業</title>
+<style>
+:root { --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --bg: #ffffff; --card: #f6f8fa; --accent: #0969da; --chip: #eaeef2; }
+@media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --muted: #8d96a0; --line: #30363d; --bg: #0d1117; --card: #161b22; --accent: #58a6ff; --chip: #21262d; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 40px 24px 64px; font: 15px/1.7 system-ui, -apple-system, "Hiragino Sans", sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 760px; margin: 0 auto; }
+h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
+.summary { margin: 0 0 28px; color: var(--muted); }
+.grid { display: grid; gap: 12px; }
+.card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; text-decoration: none; }
+.card:hover { border-color: var(--accent); }
+.kind { grid-row: span 2; min-width: 84px; padding: 4px 10px; border-radius: 999px; background: var(--chip); color: var(--accent); font-size: 12px; font-weight: 700; text-align: center; }
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.file { grid-column: 2; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.meta { grid-column: 3; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.badge { padding: 0 8px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; line-height: 18px; }
+h2 { margin: 28px 0 10px; font-size: 14px; color: var(--muted); }
+.prs { display: grid; gap: 6px; }
+.pr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; text-decoration: none; }
+.pr:hover { border-color: var(--accent); }
+.pr .state { grid-row: span 2; min-width: 92px; padding: 3px 10px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 700; text-align: center; }
+.pr .state.fix { background: rgba(207, 34, 46, .14); color: #cf222e; }
+.pr .state.run { background: rgba(9, 105, 218, .14); color: var(--accent); }
+.pr .state.ok { background: rgba(26, 127, 55, .14); color: #1a7f37; }
+.pr .ptitle { font-weight: 600; overflow-wrap: anywhere; }
+.pr .psub { grid-column: 2; color: var(--muted); font-size: 12px; }
+.pr .pmeta { grid-column: 3; grid-row: 1 / span 2; color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
+.pr .pmeta b { color: #cf222e; }
+.empty { padding: 24px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p class="summary" id="summary"></p>
+<h2>PR</h2>
+<div class="prs" id="prs"></div>
+<h2>成果物</h2>
+<div class="grid" id="files"></div>
+</main>
+<script>
+(async () => {
+  const parts = decodeURIComponent(location.pathname).split("/").filter(Boolean);
+  const at = parts.indexOf("_work");
+  const name = at >= 0 ? parts[at + 1] : parts[parts.length - 2];
+  const enc = encodeURIComponent;
+  const title = document.getElementById("title");
+  const summary = document.getElementById("summary");
+  const files = document.getElementById("files");
+  title.textContent = name;
+  document.title = name;
+
+  const KINDS = [
+    [/^plan/, "計画", 0],
+    [/review|差分/, "レビュー", 1],
+    [/^qa/, "QA", 2],
+  ];
+  const kindOf = (file) => KINDS.find(([re]) => re.test(file)) || [null, "ドキュメント", 9];
+  const when = (ms) => {
+    const d = new Date(ms);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+  const prsBox = document.getElementById("prs");
+  const ago = (iso) => {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 90) return "たった今";
+    if (s < 5400) return `${Math.round(s / 60)} 分前`;
+    if (s < 129600) return `${Math.round(s / 3600)} 時間前`;
+    return `${Math.round(s / 86400)} 日前`;
+  };
+  const stateOf = (p) => {
+    if (p.ci.pending > 0 || p.ci.state === "PENDING") return ["CI 実行中", "run"];
+    if (p.ci.failed.length || p.ci.state === "FAILURE" || p.ci.state === "ERROR" || p.mergeable === "CONFLICTING") return ["要修正", "fix"];
+    if (p.unresolved > 0 || p.decision === "CHANGES_REQUESTED") return ["指摘対応", "fix"];
+    if (p.draft) return ["draft", ""];
+    if (p.decision === "APPROVED") return ["approve 済み", "ok"];
+    return ["レビュー待ち", ""];
+  };
+  const drawPrs = (prs) => {
+    prsBox.replaceChildren();
+    if (!prs.length) {
+      prsBox.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "この作業の PR はまだありません。PR を作ると、ここに並びます" }));
+      return;
+    }
+    for (const p of prs) {
+      const [label, tone] = stateOf(p);
+      const row = Object.assign(document.createElement("a"), { className: "pr", href: p.url, target: "_blank", rel: "noopener" });
+      const meta = document.createElement("div");
+      meta.className = "pmeta";
+      const bits = [];
+      if (p.ci.failed.length) bits.push(`CI 失敗: ${p.ci.failed.map((f) => f.name).join("、")}`);
+      if (p.unresolved > 0) bits.push(`未解決 ${p.unresolved}`);
+      meta.append(...(bits.length ? [Object.assign(document.createElement("b"), { textContent: bits.join(" ・ ") }), document.createElement("br")] : []), `更新 ${ago(p.updated)}`);
+      row.append(
+        Object.assign(document.createElement("span"), { className: `state ${tone}`, textContent: label }),
+        Object.assign(document.createElement("span"), { className: "ptitle", textContent: p.title }),
+        Object.assign(document.createElement("span"), { className: "psub", textContent: `${p.repo.split("/").pop()} #${p.number}${p.branch ? ` ・ ${p.branch}` : ""}` }),
+        meta,
+      );
+      prsBox.append(row);
+    }
+  };
+  const loadPrs = async () => {
+    try {
+      const res = await fetch(`/api/works/${enc(name)}/prs`);
+      if (res.ok) drawPrs((await res.json()).prs);
+    } catch {}
+  };
+  loadPrs();
+  setInterval(loadPrs, 15000);
+
+  let list = [];
+  try {
+    const res = await fetch(`/api/works/${enc(name)}`);
+    if (res.ok) {
+      const work = await res.json();
+      title.textContent = work.title;
+      document.title = work.title;
+      summary.textContent = work.summary;
+      list = work.html;
+    }
+  } catch {}
+
+  if (!list.length) {
+    files.previousElementSibling.hidden = true;
+    files.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "html の成果物はまだありません" }));
+    return;
+  }
+  list.sort((a, b) => kindOf(a.name)[2] - kindOf(b.name)[2] || b.mtime - a.mtime);
+  for (const f of list) {
+    const card = Object.assign(document.createElement("a"), { className: "card", href: `./${enc(f.name)}` });
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.append(Object.assign(document.createElement("span"), { textContent: when(f.mtime) }));
+    if (f.open) meta.append(Object.assign(document.createElement("span"), { className: "badge", textContent: `未返信 ${f.open}` }));
+    else if (f.comments) meta.append(Object.assign(document.createElement("span"), { textContent: `コメント ${f.comments}` }));
+    card.append(
+      Object.assign(document.createElement("span"), { className: "kind", textContent: kindOf(f.name)[1] }),
+      Object.assign(document.createElement("span"), { className: "name", textContent: f.title || f.name }),
+      Object.assign(document.createElement("span"), { className: "file", textContent: f.name }),
+      meta,
+    );
+    files.append(card);
+  }
+})();
+</script>
+<script src="../comments.js"></script>
+</body>
+</html>

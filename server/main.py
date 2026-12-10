@@ -5,6 +5,7 @@ import os
 import secrets
 import signal
 import sys
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -61,7 +62,7 @@ def queue_watch(app):
         except OSError:
             names = last
         if last is not None and names != last:
-            works.HUB.publish(kind="queue", pending=len(names))
+            works.HUB.publish(kind="queue", pending=len(names), counts=command_queue.counts_of(names))
         last = names
         manager.stopping.wait(1.0)
 
@@ -108,7 +109,14 @@ def main():
         "queue": command_queue.Queue(args.queue_root, args.notify), "sessions": terminal.Manager(), "presets": load_presets(args.presets),
         "prs": prs.Watcher(Path(args.state_dir) / "prs.json", manager.stopping, args.prs_interval, args.prs_query),
     }
-    app["queue"].on_change = lambda: works.HUB.publish(kind="queue", pending=len(app["queue"].list()))
+    def notify_work(task, text):
+        folder = Path(work_root) / task
+        if folder.is_dir():
+            subprocess.run([sys.executable, "-I", str(BASE / "comments_cli.py"), "notice", str(folder), text], timeout=20, check=False)
+
+    app["prs"].notify = notify_work
+    app["prs"].work_root = work_root
+    app["queue"].on_change = lambda: works.HUB.publish(kind="queue", pending=len(app["queue"].list()), counts=app["queue"].counts())
     threading.Thread(target=queue_watch, args=(app,), daemon=True).start()
     if args.prs_interval > 0:
         threading.Thread(target=app["prs"].run, daemon=True).start()

@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""作業の手順書 timeline.jsonc を、競合しない形で読み書きする。
+
+  bdev-timeline show
+  bdev-timeline add <題> [--kind step|gate|note] [--status 状態] [--body 本文] [--owner ai|human] [--files a.html,b.html] [--pr URL] [--before iN]
+  bdev-timeline set <id> <項目>=<値> ...      項目は title body kind status owner pr result files
+  bdev-timeline doing|done|blocked|todo <id> [結果]
+  bdev-timeline stage <id> <impl|self|rabbit|qa> <todo|doing|done|skip>
+  bdev-timeline remove <id>
+
+--group <名前> を付けると、同じ名前で続く項目を、画面が 1 つの群にまとめる。
+
+作業ディレクトリは環境変数 CLAUDE_WORK_DIR。--before を省くと、末尾に足す。
+書き込みは、サーバーと同じロックと版番号を通る。人が画面で直した項目は、そのまま残る。
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
+import timeline  # noqa: E402
+
+FLAGS = {"--kind": "kind", "--status": "status", "--body": "body", "--pr": "pr", "--result": "result", "--instruction": "instruction", "--group": "group", "--files": "files", "--before": "before", "--owner": "owner"}
+
+
+def fail(message):
+    sys.exit(f"bdev-timeline: {message}")
+
+
+def folder():
+    path = os.environ.get("CLAUDE_WORK_DIR", "")
+    if not path or not os.path.isdir(path):
+        fail("環境変数 CLAUDE_WORK_DIR が作業ディレクトリを指していません")
+    return path
+
+
+def convert(key, value):
+    return [v for v in value.split(",") if v] if key == "files" else value
+
+
+def parse_flags(args):
+    fields, rest = {}, []
+    it = iter(args)
+    for arg in it:
+        if arg in FLAGS:
+            fields[FLAGS[arg]] = convert(FLAGS[arg], next(it, ""))
+        else:
+            rest.append(arg)
+    return fields, rest
+
+
+def show(data):
+    print(f"rev {data['rev']}")
+    for item in data["items"]:
+        extra = " ".join(filter(None, [f"files={','.join(item['files'])}" if item.get("files") else "", item.get("pr", "")]))
+        group = f"[{item['group']}] " if item.get("group") else ""
+        print(f"- {item['id']} {item['status']:7} {item['kind']:4} {item.get('owner', 'ai'):5} {group}{item['title']} {extra}".rstrip())
+        if item.get("result"):
+            print(f"    結果: {item['result']}")
+        if item.get("stages"):
+            print("    段階: " + " ".join(f"{k}={v}" for k, v in item["stages"].items()))
+        if item.get("instruction"):
+            print(f"    人の指示: {item['instruction']}")
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv or argv[0] in ("-h", "--help"):
+        sys.exit(__doc__)
+    cmd, args = argv[0], argv[1:]
+    try:
+        if cmd == "show":
+            return show(timeline.load(folder()))
+        if cmd == "add":
+            fields, rest = parse_flags(args)
+            if len(rest) != 1:
+                fail("add は <題> を 1 つ取ります")
+            ops = [{"op": "add", "title": rest[0], **fields}]
+        elif cmd == "set":
+            if len(args) < 2:
+                fail("set は <id> <項目>=<値> を取ります")
+            fields = {}
+            for pair in args[1:]:
+                key, _, value = pair.partition("=")
+                fields[key] = convert(key, value)
+            ops = [{"op": "set", "id": args[0], "fields": fields}]
+        elif cmd in timeline.STATUSES:
+            if not args:
+                fail(f"{cmd} は <id> を取ります")
+            fields = {"status": cmd}
+            if len(args) > 1:
+                fields["result"] = " ".join(args[1:])
+            ops = [{"op": "set", "id": args[0], "fields": fields}]
+        elif cmd == "stage":
+            if len(args) != 3 or args[1] not in timeline.STAGE_KEYS or args[2] not in timeline.STAGE_VALUES:
+                fail("stage は <id> <impl|self|rabbit|qa> <todo|doing|done|skip> を取ります")
+            item = next((i for i in timeline.load(folder())["items"] if i["id"] == args[0]), None)
+            if item is None or item.get("kind") != "pr":
+                fail(f"{args[0]} は PR の項目ではありません")
+            ops = [{"op": "set", "id": args[0], "fields": {"stages": {**item.get("stages", {}), args[1]: args[2]}}}]
+        elif cmd == "remove":
+            if not args:
+                fail("remove は <id> を取ります")
+            ops = [{"op": "remove", "id": args[0]}]
+        else:
+            sys.exit(__doc__)
+        result = timeline.apply(folder(), ops, "ai")
+    except timeline.TimelineError as e:
+        fail(e.message)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+main()
