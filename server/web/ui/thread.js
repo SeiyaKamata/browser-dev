@@ -3,15 +3,55 @@ import { linkify, renderMarkdown } from "./markdown.js";
 
 const USER_STATUSES = new Set(["open", "answered", "cancelled"]);
 
-export function messageNode(m, store) {
-  if (!USER_STATUSES.has(m.status)) return el("div", { className: "msg claude md" }, renderMarkdown(m.text));
+const pad = (n) => String(n).padStart(2, "0");
+
+export function formatTime(iso, now = new Date()) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (d.toDateString() === now.toDateString()) return hm;
+  if (d.getFullYear() === now.getFullYear()) return `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function copyButton(text) {
+  const button = el("button", { className: "msgcopy", type: "button", title: "コピーする", ariaLabel: "コピーする" });
+  button.innerHTML = COPY_ICON;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      alert(`コピーできませんでした: ${e.message}`);
+      return;
+    }
+    button.innerHTML = CHECK_ICON;
+    setTimeout(() => { button.innerHTML = COPY_ICON; }, 1500);
+  });
+  return button;
+}
+
+function actRow(m, latest, claude, button) {
+  const text = formatTime(m.created);
+  const children = [copyButton(m.text), text && el("time", { className: "mtime", dateTime: m.created, textContent: text }), button].filter(Boolean);
+  return el("div", { className: ["msgact", claude && "claude", latest && "latest"].filter(Boolean).join(" ") }, children);
+}
+
+export function messageNode(m, store, latest = false) {
+  if (!USER_STATUSES.has(m.status)) {
+    const node = el("div", { className: "msg claude md hasact", tabIndex: 0 }, renderMarkdown(m.text));
+    return el("div", { className: "mrow" }, [node, actRow(m, latest, true)]);
+  }
   const cancelled = m.status === "cancelled";
   const processing = !cancelled && store.processing.has(m.created);
   const queued = !cancelled && !processing && store.queued.has(m.created);
-  const classes = ["msg", cancelled && "cancelled", processing && "processing", queued && "queued"];
-  const node = el("div", { className: classes.filter(Boolean).join(" ") }, [el("div", { className: "mtext" }, linkify(m.text))]);
+  const classes = ["msg", "hasact", cancelled && "cancelled", processing && "processing", queued && "queued"];
+  const node = el("div", { className: classes.filter(Boolean).join(" "), tabIndex: 0 }, [el("div", { className: "mtext" }, linkify(m.text))]);
+  let button = null;
   if (queued) {
-    const button = el("button", { className: "msgcancel", type: "button", title: "このコメントだけを取り消す", ariaLabel: "取り消す" });
+    button = el("button", { className: "msgcancel", type: "button", title: "このコメントだけを取り消す", ariaLabel: "取り消す" });
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     button.addEventListener("click", async () => {
       button.disabled = true;
@@ -22,13 +62,14 @@ export function messageNode(m, store) {
         button.disabled = false;
       }
     });
-    node.classList.add("hasact");
-    return [node, el("div", { className: "msgact" }, [button])];
   }
-  return node;
+  return el("div", { className: "mrow" }, [node, actRow(m, false, false, button)]);
 }
 
-export const renderThread = (list, store) => list.flatMap((m) => messageNode(m, store));
+export const renderThread = (list, store) => {
+  const lastClaude = list.findLastIndex((m) => !USER_STATUSES.has(m.status));
+  return list.map((m, i) => messageNode(m, store, i === lastClaude));
+};
 
 export const hasActive = (list, store) => list.some((m) => m.status === "open" && (store.processing.has(m.created) || store.queued.has(m.created)));
 

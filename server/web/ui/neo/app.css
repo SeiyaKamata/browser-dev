@@ -90,7 +90,7 @@
 
 /* ── 会話: 本文の幅を絞り、Claude は地のまま、自分の発言だけ吹き出しにする ── */
 :root:root .log { padding: 28px 24px 12px; }
-:root:root .thread > .msg { max-width: 760px; margin-left: auto; margin-right: auto; }
+:root:root .thread > .mrow, :root:root .thread > .msg { max-width: 760px; margin-left: auto; margin-right: auto; }
 :root:root .thread .msg {
   margin-top: 0; margin-bottom: 22px; padding: 10px 14px; border: 0; border-radius: 14px;
   background: var(--n-surface); color: var(--n-fg); font-size: 14px; line-height: 1.7;
@@ -114,8 +114,10 @@
 :root:root .composer .composer-body textarea:focus { box-shadow: none; }
 :root:root .composer .composer-body button.send { height: 30px; width: 30px; padding: 0; border-radius: 50%; background: var(--n-fg); color: var(--n-bg); }
 :root:root .composer .composer-body .attach { height: 30px; width: 30px; border-radius: 50%; }
-:root:root .thread .msgact { margin: 4px max(calc((100% - 760px) / 2), 0px) 22px auto; }
+:root:root .thread .mrow .msg:not(.claude) { margin-right: 0; }
+:root:root .thread .msgact { margin: 4px 0 22px auto; }
 :root:root .thread .msg.hasact { margin-bottom: 0; }
+:root:root .thread .msgact.claude { margin-left: 0; }
 :root:root .composer .opts { padding: 0 6px; gap: 8px; font-size: 11.5px; }
 :root:root .composer .opts select { height: 22px; background-color: transparent; color: var(--n-muted); }
 :root:root .composer .opts select:hover { background-color: var(--n-hover); color: var(--n-fg); }

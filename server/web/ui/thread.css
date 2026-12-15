@@ -16,6 +16,7 @@
 .thread .msg.processing { border-left-color: var(--t-working); animation: msg-pulse 1.4s ease-in-out infinite; }
 .thread .msg.queued { border-left-style: dashed; opacity: .8; }
 .thread .msg.cancelled { opacity: .45; text-decoration: line-through; border-left-color: var(--t-muted); background: var(--t-chip); }
+.thread .msg:focus-visible { outline: none; }
 .thread .msg .mtext { flex: 1; min-width: 0; }
 @keyframes msg-pulse { 50% { opacity: .45; } }
 .thread .msg.md { white-space: normal; }
@@ -64,7 +65,14 @@
 
 .composer-body button svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .composer-body .send, .composer-body .attach { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; }
-.thread .msgact { display: flex; justify-content: flex-end; margin: 2px 0 8px; }
+.thread .msgact { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 24px; margin: 2px 0 8px; }
+.thread .msgact.claude { justify-content: flex-start; }
+.thread .msgact .mtime { font-size: 11px; line-height: 16px; color: var(--t-muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .12s; }
+.thread .msgact .msgcopy { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--t-muted); cursor: pointer; opacity: 0; transition: opacity .12s; }
+.thread .msgact .msgcopy svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.thread .msgact .msgcopy:hover { background: var(--t-chip); color: var(--t-fg); }
+.thread .mrow:hover .mtime, .thread .mrow:focus-within .mtime, .thread .msgact.latest .mtime,
+.thread .mrow:hover .msgcopy, .thread .mrow:focus-within .msgcopy, .thread .msgact.latest .msgcopy { opacity: 1; }
 .thread .msgcancel { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--t-muted); cursor: pointer; }
 .thread .msgcancel svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .thread .msgcancel:hover { background: var(--t-chip); color: var(--t-fg); }
