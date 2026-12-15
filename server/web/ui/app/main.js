@@ -20,6 +20,50 @@ function setSideHidden(hidden) {
 }
 try { setSideHidden(localStorage.getItem(SIDE_KEY) === "1"); } catch {}
 
+const WIDTH_KEY = "bdev-side-width";
+const MIN_SIDE = 200;
+const MAX_SIDE = 480;
+const clampSide = (px) => Math.min(MAX_SIDE, Math.max(MIN_SIDE, Math.round(px)));
+
+function setSideWidth(px) {
+  if (px == null) {
+    document.documentElement.style.removeProperty("--side-w");
+    try { localStorage.removeItem(WIDTH_KEY); } catch {}
+    return;
+  }
+  document.documentElement.style.setProperty("--side-w", `${clampSide(px)}px`);
+}
+try {
+  const saved = Number(localStorage.getItem(WIDTH_KEY));
+  if (saved) setSideWidth(saved);
+} catch {}
+
+function createSideGrip() {
+  const grip = el("div", { id: "side-grip", role: "separator", ariaOrientation: "vertical", title: "ドラッグで幅を変える。ダブルクリックで元に戻す" });
+  grip.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add("dragging");
+    document.body.classList.add("side-resizing");
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (!grip.hasPointerCapture(e.pointerId)) return;
+    setSideWidth(e.clientX - side.getBoundingClientRect().left);
+  });
+  const finish = (e) => {
+    if (!grip.hasPointerCapture(e.pointerId)) return;
+    grip.releasePointerCapture(e.pointerId);
+    grip.classList.remove("dragging");
+    document.body.classList.remove("side-resizing");
+    try { localStorage.setItem(WIDTH_KEY, String(Math.round(side.getBoundingClientRect().width))); } catch {}
+  };
+  grip.addEventListener("pointerup", finish);
+  grip.addEventListener("pointercancel", finish);
+  grip.addEventListener("dblclick", () => setSideWidth(null));
+  return grip;
+}
+side.after(createSideGrip());
+
 let nav = { current: "", previous: "" };
 try { nav = { ...nav, ...JSON.parse(localStorage.getItem(NAV_KEY) || "{}") }; } catch {}
 function noteSelection(name) {

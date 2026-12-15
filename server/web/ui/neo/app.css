@@ -15,7 +15,7 @@
 :root:root body { font-size: 13px; line-height: 1.55; letter-spacing: .01em; }
 
 /* ── サイドバー: 箱をやめて、背の低い行で並べる ── */
-:root:root #side { width: 264px; background: var(--n-side); border-right: 1px solid var(--n-line); }
+:root:root #side { width: var(--side-w, 264px); background: var(--n-side); border-right: 1px solid var(--n-line); }
 :root:root #side .top { gap: 1px; padding: 10px 8px 6px; }
 :root:root #side .top .row { gap: 2px; margin-bottom: 6px; }
 :root:root #side .top .row button {
@@ -67,17 +67,17 @@
   border: 0; border-radius: 6px; background: transparent; font-size: 13px;
 }
 :root:root .card:hover { background: var(--n-hover); }
-:root:root .card.sel { background: var(--n-active); box-shadow: none; }
+:root:root { --n-selected: color-mix(in srgb, var(--n-accent) 34%, transparent); }
+:root:root .card.sel { background: var(--n-selected); box-shadow: none; }
 :root:root .card .title { font-weight: 500; color: var(--n-fg2); -webkit-line-clamp: 1; }
 :root:root .card.sel .title { color: var(--n-fg); }
+:root:root #rail .rbtn { border-color: var(--n-line); background: transparent; }
+:root:root #rail .rbtn:hover { border-color: var(--n-line); background: var(--n-hover); }
+:root:root #rail .rbtn.sel { border-color: var(--n-line); background: var(--n-selected); box-shadow: none; }
+:root:root #rail .rusage:hover { background: transparent; }
 :root:root .ticon { width: 22px; height: 22px; border-radius: 6px; font-size: 13px; background: var(--n-surface) !important; }
 :root:root .card .num { top: 50%; transform: translateY(-50%); right: 8px; padding: 0; border: 0; background: transparent; color: var(--n-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-/* 動いている作業は、アイコンの右下の小さな点で示す */
-:root:root .card.working .ticon::after {
-  inset: auto -3px -3px auto; width: 8px; height: 8px; padding: 0; border-radius: 50%;
-  background: var(--n-ok); box-shadow: 0 0 0 2px var(--n-side); -webkit-mask: none; mask: none;
-  animation: neo-breathe 1.8s ease-in-out infinite;
-}
+:root:root .card.working .ticon::after { inset: -3px; padding: 2px; border-radius: 9px; }
 
 /* ── 見出しの帯 ── */
 :root:root .mhead { height: 46px; padding: 0 20px; gap: 6px; border-bottom: 1px solid var(--n-line); }
