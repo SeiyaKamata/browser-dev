@@ -28,33 +28,6 @@
   --k-ring: 0 0 0 2px var(--k-bg), 0 0 0 4px var(--k-accent);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --k-bg: #0e1116;
-    --k-surface: #171b22;
-    --k-surface-hover: #1d222b;
-    --k-raised: #363d4a;
-    --k-fg: #e6e9ee;
-    --k-muted: #8d96a3;
-    --k-line: rgba(255, 255, 255, .09);
-    --k-soft: rgba(255, 255, 255, .07);
-    --k-soft-hover: rgba(255, 255, 255, .12);
-    --k-accent: #6ea0ff;
-    --k-accent-soft: rgba(110, 160, 255, .16);
-    --k-accent-fg: #0b1220;
-    --k-danger: #ff7b72;
-    --k-danger-soft: rgba(255, 123, 114, .14);
-    --k-ok: #56d364;
-    --k-ok-soft: rgba(86, 211, 100, .16);
-    --k-ai: #c4a3ff;
-    --k-ai-soft: rgba(196, 163, 255, .16);
-    --k-human: #e3b341;
-    --k-human-soft: rgba(227, 179, 65, .18);
-    --k-shadow-raise: 0 1px 2px rgba(0, 0, 0, .5), 0 0 0 .5px rgba(255, 255, 255, .06);
-    --k-shadow-pop: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);
-  }
-}
-
 .k-btn {
   display: inline-flex;
   align-items: center;
