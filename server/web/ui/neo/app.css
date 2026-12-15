@@ -15,6 +15,7 @@
 :root:root body { font-size: 13px; line-height: 1.55; letter-spacing: .01em; }
 
 /* ── サイドバー: 箱をやめて、背の低い行で並べる ── */
+:root:root .dock { border-top: 1px solid var(--n-line-strong); background: var(--n-term); }
 :root:root #side { width: var(--side-w, 264px); background: var(--n-side); border-right: 1px solid var(--n-line); }
 :root:root #side .top { gap: 1px; padding: 10px 8px 6px; }
 :root:root #side .top .row { gap: 2px; margin-bottom: 6px; }
