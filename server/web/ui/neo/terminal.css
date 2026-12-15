@@ -1,0 +1,39 @@
+/* Neo のターミナル (terminal.html)。共通の色は neo.css にある */
+:root:root {
+  --bg: var(--n-bg); --fg: var(--n-fg); --mute: var(--n-muted); --line: var(--n-line);
+  --accent: var(--n-accent); --pre: var(--n-surface); --danger: var(--n-danger); --ok: var(--n-ok); --card: var(--n-card);
+}
+
+:root:root body { font-size: 13px; padding: 14px 20px 20px; }
+:root:root header h1 { font-size: 14px; font-weight: 600; }
+:root:root h2 { font-size: 11px; font-weight: 600; letter-spacing: .06em; margin: 18px 0 8px; }
+:root:root .count { padding: 0 6px; border-radius: 5px; background: var(--n-active); color: var(--n-fg2); font-weight: 600; }
+:root:root .count.zero { background: transparent; color: var(--n-muted); }
+:root:root button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--n-fg); color: var(--n-bg); font-size: 12px; font-weight: 500; }
+:root:root button.ghost { background: var(--n-hover); color: var(--n-fg2); }
+:root:root button.ghost:hover { background: var(--n-active); color: var(--n-fg); }
+:root:root button.danger { background: transparent; color: var(--n-danger); }
+:root:root button.danger:hover { background: color-mix(in srgb, var(--n-danger) 12%, transparent); }
+:root:root button.small { height: 24px; padding: 0 9px; }
+:root:root .compose { padding: 6px 6px 6px 12px; border: 1px solid var(--n-line); border-radius: 12px; background: var(--n-surface); }
+:root:root .compose:focus-within { border-color: color-mix(in srgb, var(--n-accent) 55%, transparent); box-shadow: 0 0 0 3px var(--n-accent-soft); }
+:root:root .compose textarea { border: 0; background: transparent; padding: 4px 0; outline: none; }
+:root:root .compose button { align-self: flex-end; }
+:root:root .q { padding: 12px 14px; border-color: var(--n-line); border-radius: 12px; }
+:root:root .q .meta b { font-weight: 600; }
+:root:root pre { border-radius: 8px; font: 12px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; }
+:root:root .h { border: 0; border-radius: 8px; background: transparent; margin: 1px 0; }
+:root:root .h:hover { background: var(--n-hover); }
+:root:root .h .hb { padding: 0 7px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+:root:root .h .hb.ok { background: transparent; color: var(--n-ok); }
+:root:root .h .hb.failed { background: transparent; color: var(--n-danger); }
+:root:root .h .hb.running { background: transparent; color: var(--n-accent); }
+/* 端末: タブを黒い面に溶け込ませ、1 枚の窓に見せる */
+:root:root .tabs { gap: 0; padding: 6px 6px 0; border: 1px solid var(--n-line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--n-term); }
+:root:root .tab { height: 30px; padding: 0 12px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: #8a8f99; }
+:root:root .tab.on { background: #17181c; color: #e8e9ed; border: 0; }
+:root:root .tab .dot { width: 6px; height: 6px; }
+:root:root .panes { padding: 10px 12px; border: 1px solid var(--n-line); border-top: 0; border-radius: 0 0 12px 12px; background: #17181c; }
+:root:root #newshell { height: 24px; margin: 0 0 3px 6px; background: transparent; color: #8a8f99; }
+:root:root .tstate { font-size: 11.5px; }
+

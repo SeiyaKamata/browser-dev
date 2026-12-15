@@ -1,0 +1,68 @@
+/* Neo の手順書 (work-index-timeline.html)。共通の色は neo.css にある */
+:root:root { --n-done: var(--n-fg2); --k-ok: var(--n-done); --k-surface-hover: var(--n-card); }
+
+:root:root body { font-size: 13.5px; line-height: 1.6; padding-top: 32px; }
+:root:root main { max-width: 960px; }
+:root:root h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+:root:root .summary { font-size: 13px; margin-bottom: 32px; }
+:root:root .tl .tlhead h2, :root:root .fhead { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--n-muted); }
+
+/* 縦の線と、各行の印 */
+:root:root .line { border-left: 1px solid var(--n-line); }
+:root:root .it::before { width: 9px; height: 9px; left: -24px; top: 14px; border-width: 1.5px; border-color: var(--n-muted); background: var(--n-bg); }
+:root:root .it.s-done::before { border-color: var(--n-done); background: var(--n-done); }
+:root:root .it.s-doing::before { border-color: var(--n-accent); background: var(--n-accent); box-shadow: 0 0 0 3px var(--n-accent-soft); }
+:root:root .it.s-blocked::before { border-color: var(--n-danger); background: var(--n-danger); }
+
+/* 行: 普通の手順は地のまま、PR だけカードにする */
+:root:root .it { padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; }
+:root:root .it:hover { background: var(--n-hover); }
+:root:root .it.t-attn, :root:root .it.t-human, :root:root .it.t-run, :root:root .it.t-done { background: transparent; box-shadow: none; }
+:root:root .it.prit.t-attn, :root:root .it.prit.t-human, :root:root .it.prit.t-run, :root:root .it.prit.t-done { background: var(--n-card); box-shadow: var(--n-shadow); }
+:root:root .it.prit { padding: 14px 16px 12px; border: 1px solid var(--n-line); border-radius: 12px; background: var(--n-card); box-shadow: var(--n-shadow); }
+:root:root .it.prit:hover { background: var(--n-card); border-color: color-mix(in srgb, var(--n-fg) 18%, transparent); }
+:root:root .line.flat .it + .it { margin-top: 4px; }
+:root:root .line.flat .it.prit + .it, :root:root .line.flat .it + .it.prit { margin-top: 10px; }
+:root:root .it .grip { opacity: 0; transition: opacity .15s; }
+:root:root .it:hover .grip { opacity: .6; }
+:root:root .it .tt { font-weight: 500; }
+:root:root .it.prit .tt { font-size: 14px; font-weight: 600; }
+:root:root .it.prit .tt small { font-variant-numeric: tabular-nums; }
+:root:root .it .tmeta { font-size: 12px; }
+
+/* 状態の札: 地の塗りをやめ、細い枠と点と文字だけにする */
+:root:root .it .stat { height: 20px; padding: 0 8px 0 18px; border-radius: 6px; background: transparent radial-gradient(circle at 9px 50%, currentColor 3px, transparent 3.5px); box-shadow: inset 0 0 0 1px var(--n-line); color: var(--n-muted); font-size: 11px; font-weight: 600; }
+:root:root .it.s-doing .stat { color: var(--n-accent); }
+:root:root .it.s-blocked .stat { color: var(--n-danger); }
+:root:root .it .k-chip { height: 20px; padding: 0 7px; border-radius: 6px; font-size: 10.5px; }
+:root:root .it .k-chip.ai, :root:root .it .k-chip.human, :root:root .it .k-chip.gate { background: var(--n-hover); color: var(--n-muted); }
+
+/* PR の段: 状態は点の色で示し、つなぐ線は状態によらず灰色 */
+:root:root .prit .steps { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--n-line); }
+:root:root .prit .st { font-size: 10.5px; gap: 6px; }
+:root:root .prit .st::before { top: 4px; height: 1.5px; background: var(--n-line); }
+:root:root .prit .st.done::before, :root:root .prit .st.fail::before, :root:root .prit .st.wait::before,
+:root:root .prit .st.now::before, :root:root .prit .st.run::before, :root:root .prit .st.skip::before { background: var(--n-done); }
+:root:root .prit .st i { width: 10px; height: 10px; border-width: 1.5px; border-color: var(--n-line); background: var(--n-card); }
+:root:root .prit .st.done i { border-color: var(--n-done); background: var(--n-done); }
+:root:root .prit .st.now i { border-color: var(--n-accent); background: var(--n-card); box-shadow: 0 0 0 3px var(--n-accent-soft); }
+:root:root .prit .st.run i { border-color: var(--n-accent); background: var(--n-accent); box-shadow: 0 0 0 3px var(--n-accent-soft); animation: neo-breathe 1.8s ease-in-out infinite; }
+:root:root .prit .st.fail i { border-color: var(--n-danger); background: var(--n-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-danger) 20%, transparent); }
+:root:root .prit .st.wait i { border-color: var(--n-warn); background: var(--n-warn); }
+:root:root .prit .st.now, :root:root .prit .st.run { color: var(--n-accent); }
+
+/* ボタン: 主役の 1 つだけ塗り、残りは控えめに */
+:root:root .it .side { gap: 4px; }
+:root:root .it .side .k-btn { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 12px; }
+:root:root .it .side .k-btn:not(.primary) { background: transparent; color: var(--n-muted); }
+:root:root .it .side .k-btn:not(.primary):hover { background: var(--n-hover); color: var(--n-fg); }
+:root:root .it .side .k-btn.primary, :root:root .it .approve { background: var(--n-fg); color: var(--n-bg); }
+:root:root .it .side .k-chip.ok { background: transparent; color: var(--n-ok); padding-left: 0; }
+
+/* 成果物の一覧 (作業の一覧の画面と同じ部品) */
+:root:root .grid { gap: 6px; }
+:root:root .card { padding: 12px 16px; border-radius: 10px; }
+:root:root .card:hover { border-color: color-mix(in srgb, var(--n-fg) 18%, transparent); }
+:root:root .kind { min-width: 0; padding: 2px 8px; border-radius: 6px; background: var(--n-hover); color: var(--n-muted); font-size: 11px; font-weight: 600; }
+:root:root .name { font-weight: 600; font-size: 13.5px; }
+:root:root .file, :root:root .meta { font-size: 11.5px; font-variant-numeric: tabular-nums; }

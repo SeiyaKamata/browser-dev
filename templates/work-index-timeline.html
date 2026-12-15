@@ -6,7 +6,7 @@
 <title>作業</title>
 <link rel="stylesheet" href="../ui/kit.css">
 <style>
-:root { --fg: var(--k-fg); --muted: var(--k-muted); --line: var(--k-line); --bg: var(--k-bg); --card: var(--k-surface); --accent: var(--k-accent); --chip: var(--k-soft); }
+:root { --fg: var(--k-fg); --muted: var(--k-muted); --line: var(--k-line); --bg: var(--k-bg); --card: var(--k-surface); --accent: var(--k-accent); --chip: var(--k-soft); --done: #1a7f37; --blocked: #cf222e; --warn: #d29922; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 40px 24px 64px; font: 15px/1.7 system-ui, -apple-system, "Hiragino Sans", sans-serif; color: var(--fg); background: var(--bg); }
 main { max-width: 1000px; margin: 0 auto; }
@@ -84,7 +84,7 @@ h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
 .arow .af { color: var(--muted); font-size: 12px; }
 .it .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .tl .note { color: var(--muted); font-size: 12px; }
-.tl .warn { padding: 6px 10px; margin: 0 0 8px; border: 1px solid #d29922; border-radius: 6px; font-size: 12px; }
+.tl .warn { padding: 6px 10px; margin: 0 0 8px; border: 1px solid var(--warn); border-radius: 6px; font-size: 12px; }
 .line { position: relative; margin: 6px 0 0 8px; padding-left: 18px; border-left: 2px solid var(--line); }
 .it.ghosted { opacity: .35; }
 .it.t-attn { background: color-mix(in srgb, var(--k-danger) 10%, var(--card)); box-shadow: inset 3px 0 0 var(--k-danger); }
@@ -103,8 +103,8 @@ h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
 .it .grip { cursor: grab; color: var(--muted); user-select: none; line-height: 24px; }
 .it .stat { appearance: none; -webkit-appearance: none; height: 22px; margin-top: 1px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; cursor: pointer; }
 .it.s-doing .stat { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
-.it.s-done .stat { background: color-mix(in srgb, #1a7f37 18%, transparent); color: #1a7f37; }
-.it.s-blocked .stat { background: color-mix(in srgb, #cf222e 18%, transparent); color: #cf222e; }
+.it.s-done .stat { background: color-mix(in srgb, var(--done) 18%, transparent); color: var(--done); }
+.it.s-blocked .stat { background: color-mix(in srgb, var(--blocked) 18%, transparent); color: var(--blocked); }
 .it .main { min-width: 0; }
 .it .trow { display: flex; align-items: center; gap: 6px; min-height: 24px; }
 .it .tt { min-width: 0; overflow-wrap: anywhere; cursor: text; line-height: 1.5; }
@@ -118,14 +118,14 @@ h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
 .it .dtext.multi { white-space: pre-wrap; }
 .it .dtext:hover { background: var(--chip); }
 .it .chipx { border: 0; background: transparent; color: var(--muted); padding: 0 6px; cursor: pointer; font-size: 12px; }
-.it .chipx:hover { color: #cf222e; }
+.it .chipx:hover { color: var(--blocked); }
 .it .side { display: flex; align-items: center; gap: 6px; min-height: 24px; }
 .it .approve { white-space: nowrap; }
 .it .acts { display: inline-flex; opacity: 0; }
 .it:hover .acts, .it:focus-within .acts { opacity: 1; }
 .it.s-doing::before { border-color: var(--accent); background: var(--accent); }
-.it.s-done::before { border-color: #1a7f37; background: #1a7f37; }
-.it.s-blocked::before { border-color: #cf222e; background: #cf222e; }
+.it.s-done::before { border-color: var(--done); background: var(--done); }
+.it.s-blocked::before { border-color: var(--blocked); background: var(--blocked); }
 .inl { box-sizing: border-box; width: 100%; font: inherit; color: inherit; line-height: inherit; padding: 0 0 1px; margin: 0; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; outline: none; resize: none; overflow: hidden; display: block; }
 .it .trow .inl { flex: 1; min-width: 0; }
 .it .dtext + .inl, .it .dbody .inl { padding: 2px 6px 1px; }
@@ -148,6 +148,8 @@ body.dragging .gap .plus { display: none; }
 .gap.over::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 2px; background: var(--accent); z-index: 3; }
 .gap.editing { height: auto; margin: 2px 0; }
 </style>
+<link rel="stylesheet" href="../ui/neo/neo.css">
+<link rel="stylesheet" href="../ui/neo/timeline.css">
 </head>
 <body>
 <main>
