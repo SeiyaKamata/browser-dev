@@ -32,4 +32,28 @@ export const renderThread = (list, store) => list.flatMap((m) => messageNode(m, 
 
 export const hasActive = (list, store) => list.some((m) => m.status === "open" && (store.processing.has(m.created) || store.queued.has(m.created)));
 
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+export function workingNode(store) {
+  if (!store.working) return null;
+  const { agents, commands, since } = store.activity;
+  const waiting = since > 0;
+  const background = [agents && `エージェント ${agents}`, commands && `コマンド ${commands}`].filter(Boolean).join("、");
+  const label = waiting ? "考えています" : `裏で作業しています${background ? ` (${background})` : ""}`;
+  const node = el("div", { className: "working", role: "status" }, [
+    el("span", { className: "dots" }, [el("i"), el("i"), el("i")]),
+    el("span", { className: "wlabel", textContent: label }),
+  ]);
+  if (waiting) {
+    const time = el("span", { className: "wtime", textContent: clock(Date.now() / 1000 - since) });
+    time.dataset.since = String(since);
+    node.append(time);
+  }
+  return node;
+}
+
+export function tickWorking(root) {
+  root.querySelectorAll(".wtime").forEach((n) => { n.textContent = clock(Math.max(0, Date.now() / 1000 - Number(n.dataset.since))); });
+}
+
 export const pendingNodes = (texts) => texts.map((t) => el("div", { className: "msg pending" }, linkify(t)));

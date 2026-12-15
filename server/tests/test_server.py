@@ -195,6 +195,7 @@ class IdeTest(unittest.TestCase):
         post = lambda text: self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": text})[1]["created"]
         slow = post("SLEEP")
         self.assertTrue(wait(lambda: slow in self.srv.req("GET", f"/api/works/{self.work}")[1]["state"]["processing"]))
+        self.assertGreater(self.srv.req("GET", f"/api/works/{self.work}")[1]["state"]["since"], 0)
         skipped = post("skipped")
         kept = post("kept")
         state = self.srv.req("GET", f"/api/works/{self.work}")[1]["state"]

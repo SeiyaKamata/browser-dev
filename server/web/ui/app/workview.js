@@ -2,7 +2,7 @@ import { CHAT, api, timelineUrl } from "../api.js";
 import { el } from "../dom.js";
 import { createComposer } from "../composer.js";
 import { createStore } from "../store.js";
-import { pendingNodes, renderThread } from "../thread.js";
+import { pendingNodes, renderThread, tickWorking, workingNode } from "../thread.js";
 import { state } from "./model.js";
 
 const SPLIT_KEY = "bdev-split-open";
@@ -18,7 +18,10 @@ export function createWorkView(main) {
   let skillNames = [];
 
   function stop() {
-    if (current) current.store.stop();
+    if (current) {
+      current.store.stop();
+      clearInterval(current.ticker);
+    }
     current = null;
     actions = null;
   }
@@ -196,12 +199,14 @@ export function createWorkView(main) {
       log.replaceChildren(
         ...renderThread(mine, store),
         ...pendingNodes(composer.pending),
+        ...[workingNode(store)].filter(Boolean),
       );
       if (stick) log.scrollTop = log.scrollHeight;
       composer.setBusy(store.processing.size > 0);
       drawCtx();
     };
     store.subscribe(draw);
+    c.ticker = setInterval(() => tickWorking(log), 1000);
     await store.start();
     draw();
     log.scrollTop = log.scrollHeight;

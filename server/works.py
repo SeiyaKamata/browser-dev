@@ -213,6 +213,7 @@ class Work:
         self.queue_cache = []
         self.running_thread = None
         self.processing = []
+        self.working_since = 0
         self.stdin_lock = threading.Lock()
         self.sent = {}
         self.bg_count = 0
@@ -264,6 +265,7 @@ class Work:
             "working": self.busy or bg,
             "agents": self.bg_agents if bg else 0,
             "commands": self.bg_commands if bg else 0,
+            "since": self.working_since if self.busy else 0,
             "ctx": self.ctx,
             "processing": list(self.processing),
             "queued": self.queued(),
@@ -568,6 +570,7 @@ class Work:
                     self.current_thread = thread
                     self.running_thread = thread
                     self.processing = [c.get("created") for c in group]
+                    self.working_since = time.time()
                     self.publish_state()
                     answer, threads = self.turn(turn_text(thread, [c["text"] for c in group]), thread)
                     set_status(self.folder, sent, "answered")
