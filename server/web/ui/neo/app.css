@@ -72,9 +72,6 @@
 :root:root .card.sel .title { color: var(--n-fg); }
 :root:root .ticon { width: 22px; height: 22px; border-radius: 6px; font-size: 13px; background: var(--n-surface) !important; }
 :root:root .card .num { top: 50%; transform: translateY(-50%); right: 8px; padding: 0; border: 0; background: transparent; color: var(--n-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-:root:root .card .ctxbar { left: 42px; right: 10px; bottom: 2px; height: 2px; border-radius: 2px; opacity: 0; transition: opacity .15s; }
-:root:root .card:hover .ctxbar, :root:root .card.sel .ctxbar { opacity: 1; }
-:root:root .card .ctxbar .fill { background: var(--n-muted); }
 /* 動いている作業は、アイコンの右下の小さな点で示す */
 :root:root .card.working .ticon::after {
   inset: auto -3px -3px auto; width: 8px; height: 8px; padding: 0; border-radius: 50%;

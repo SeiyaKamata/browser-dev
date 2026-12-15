@@ -141,14 +141,6 @@ export function createSidebar(host, rail, actions) {
       const name = card.dataset.name;
       card.classList.toggle("working", state.working.has(name));
       card.classList.toggle("alive", state.alive.has(name));
-      const bar = card.querySelector(".ctxbar");
-      const icon = card.querySelector(".ticon");
-      const info = state.ctx.get(name);
-      if (bar) {
-        bar.className = `ctxbar ${info ? level(info.ratio) : ""}`;
-        bar.firstChild.style.width = info ? `${Math.max(2, Math.min(100, percent(info.ratio)))}%` : "0";
-      }
-      if (icon) icon.title = info ? `文脈 ${percent(info.ratio)}%　${Math.round(info.tokens / 1000).toLocaleString()}k / ${Math.round(info.window / 1000).toLocaleString()}k トークン` : "";
     });
     drawUsage();
   }
@@ -175,7 +167,6 @@ export function createSidebar(host, rail, actions) {
       icon,
       ...(num ? [el("span", { className: "num", textContent: num })] : []),
       el("div", { className: "title", textContent: f.title || f.name, title: f.title || f.name }),
-      el("div", { className: "ctxbar" }, [el("div", { className: "fill" })]),
     ]);
     card.dataset.name = f.name;
     icon.querySelector(".cardq").dataset.qtask = f.name;

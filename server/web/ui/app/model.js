@@ -14,7 +14,6 @@ export const state = {
   working: new Set(),
   alive: new Set(),
   bg: new Map(),
-  ctx: new Map(),
   query: "",
   shown: { 待ち: false, 完了: false },
   queueCounts: {},
@@ -65,16 +64,14 @@ function applyStatus(rows) {
   const working = new Set();
   const alive = new Set();
   const bg = new Map();
-  const ctx = new Map();
   const permissions = new Map();
   for (const row of rows) {
     if (row.permissions && row.permissions.length) permissions.set(row.name, row.permissions);
     if (row.working) working.add(row.name);
     if (row.alive) alive.add(row.name);
     if (row.bg) bg.set(row.name, row.bg);
-    if (row.ctx && row.ctx.window) ctx.set(row.name, { ratio: row.ctx.tokens / row.ctx.window, tokens: row.ctx.tokens, window: row.ctx.window });
   }
-  Object.assign(state, { working, alive, bg, ctx, permissions });
+  Object.assign(state, { working, alive, bg, permissions });
 }
 
 export async function loadAll() {

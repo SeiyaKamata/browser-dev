@@ -96,10 +96,6 @@ input[type=search] {
 .meter.warn .mpct { color: var(--warn); }
 .meter.danger .fill { background: var(--danger); }
 .meter.danger .mpct { color: var(--danger); }
-.card .ctxbar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; overflow: hidden; border-radius: 0 0 5px 5px; }
-.card .ctxbar .fill { height: 100%; width: 0; background: color-mix(in srgb, var(--muted) 45%, transparent); }
-.card .ctxbar.warn .fill { background: var(--warn); }
-.card .ctxbar.danger .fill { background: var(--danger); }
 .card .sub { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 12px; }
 .ticon { position: relative; grid-column: 1; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; font-size: 21px; line-height: 1; }
 .card.working .ticon::after, #rail .rbtn.working .ticon::after { content: ""; position: absolute; inset: -5px; padding: 4px; border-radius: 14px; background: conic-gradient(from var(--spin), transparent 0 55%, var(--working)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: work-spin 2.4s linear infinite; pointer-events: none; }
@@ -201,3 +197,10 @@ dialog.newwork .dlgerr { color: #e5484d; font-size: 12px; margin: 0 0 8px; min-h
 dialog.newwork .dlgbtns { display: flex; justify-content: flex-end; gap: 8px; }
 dialog.newwork button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 dialog.newwork button.primary { border-color: var(--accent); }
+.composer .opts .ctxinfo { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.composer .opts .ctxbar { width: 72px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--line); }
+.composer .opts .ctxbar i { display: block; height: 100%; background: var(--muted); }
+.composer .opts .ctxinfo.warn .ctxbar i { background: var(--warn); }
+.composer .opts .ctxinfo.danger .ctxbar i { background: var(--danger); }
+.composer .opts .ctxicon svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.composer .opts .ctxinfo[hidden] { display: none; }

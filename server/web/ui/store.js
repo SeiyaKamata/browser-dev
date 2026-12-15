@@ -8,6 +8,7 @@ export function createStore(ctx) {
   let working = false;
   let processing = new Set();
   let queued = new Set();
+  let activity = { agents: 0, commands: 0, since: 0, tokens: 0, window: 0 };
   let timer = 0;
   let unsubscribe = () => {};
   const subscribers = new Set();
@@ -17,7 +18,10 @@ export function createStore(ctx) {
     const nextWorking = Boolean(state && state.working);
     const nextProcessing = new Set((state && state.processing) || []);
     const nextQueued = new Set((state && state.queued) || []);
-    if (nextWorking === working && sameSet(nextProcessing, processing) && sameSet(nextQueued, queued)) return;
+    const nextActivity = { agents: (state && state.agents) || 0, commands: (state && state.commands) || 0, since: (state && state.since) || 0, tokens: (state && state.ctx && state.ctx.tokens) || activity.tokens, window: (state && state.ctx && state.ctx.window) || activity.window };
+    const sameActivity = Object.keys(nextActivity).every((k) => nextActivity[k] === activity[k]);
+    if (nextWorking === working && sameSet(nextProcessing, processing) && sameSet(nextQueued, queued) && sameActivity) return;
+    activity = nextActivity;
     working = nextWorking;
     processing = nextProcessing;
     queued = nextQueued;
@@ -27,7 +31,7 @@ export function createStore(ctx) {
   async function refresh() {
     try {
       const [next, detail] = await Promise.all([api.comments(ctx.work), api.work(ctx.work)]);
-      applyState(detail.state);
+      applyState({ ...detail.state, ctx: detail.ctx });
       const json = JSON.stringify(next);
       if (json === snapshot) return;
       snapshot = json;
@@ -41,6 +45,7 @@ export function createStore(ctx) {
     get working() { return working; },
     get processing() { return processing; },
     get queued() { return queued; },
+    get activity() { return activity; },
     subscribe(fn) { subscribers.add(fn); return () => subscribers.delete(fn); },
     refresh,
     async add(entry) {

@@ -85,7 +85,9 @@ def work_detail(manager, folder):
     title = meta.get("title") if isinstance(meta.get("title"), str) and meta.get("title") else name
     summary = meta.get("summary") if isinstance(meta.get("summary"), str) else ""
     archived = [{**a, "title": html_title(os.path.join(folder, archive.DIR, a["name"]))} for a in archive.listing(folder)]
-    return {"name": name, "title": title, "summary": summary, "html": html, "archived": archived, "state": work.state() if work else None}
+    state = work.state() if work else None
+    ctx = state["ctx"] if state and state["ctx"] else read_small(os.path.join(folder, ".ctx.json"))
+    return {"name": name, "title": title, "summary": summary, "html": html, "archived": archived, "state": state, "ctx": ctx if ctx.get("window") else None}
 
 
 def read_small(path):

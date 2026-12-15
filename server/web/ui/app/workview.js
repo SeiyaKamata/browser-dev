@@ -97,7 +97,22 @@ export function createWorkView(main) {
     };
     modelSel.addEventListener("change", saveModel);
     effortSel.addEventListener("change", saveModel);
-    const opts = el("div", { className: "opts" }, [el("span", { textContent: "model" }), modelSel, el("span", { textContent: "effort" }), effortSel, optNote]);
+    const ctxFill = el("i");
+    const ctxText = el("span");
+    const ctxIcon = el("span", { className: "ctxicon" });
+    ctxIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>';
+    const ctxNode = el("span", { className: "ctxinfo", hidden: true }, [ctxIcon, ctxText, el("span", { className: "ctxbar" }, [ctxFill])]);
+    const drawCtx = () => {
+      const { tokens, window } = store.activity;
+      ctxNode.hidden = !window;
+      if (!window) return;
+      const ratio = Math.min(1, tokens / window);
+      ctxNode.className = `ctxinfo${ratio >= 0.9 ? " danger" : ratio >= 0.7 ? " warn" : ""}`;
+      ctxFill.style.width = `${Math.max(2, Math.round(ratio * 100))}%`;
+      ctxText.textContent = `${Math.round(ratio * 100)}%`;
+      ctxNode.title = `会話の記憶の使用量 ${Math.round(tokens / 1000).toLocaleString()}k / ${Math.round(window / 1000).toLocaleString()}k トークン`;
+    };
+    const opts = el("div", { className: "opts" }, [el("span", { textContent: "model" }), modelSel, el("span", { textContent: "effort" }), effortSel, optNote, ctxNode]);
     const permBox = el("div", { className: "permbox" });
     const composerBox = el("div", { className: "composer" }, [permBox, composer.node, opts]);
     const cols = el("div", { className: "cols" }, [el("div", { className: "chatcol" }, [log, composerBox])]);
@@ -179,6 +194,7 @@ export function createWorkView(main) {
         ...pendingNodes(composer.pending),
       );
       if (stick) log.scrollTop = log.scrollHeight;
+      drawCtx();
     };
     store.subscribe(draw);
     await store.start();
