@@ -1,0 +1,55 @@
+/* 画面の見た目「Neo」の共通部分。色の値と、kit.css の部品の上書きを置く。
+   画面ごとの上書きは neo-<画面>.css にあり、各画面は自分のものだけを読み込む。 */
+/* :root:root と重ねて書くのは、各画面の本体の css より強くし、後から読むこちらを必ず勝たせるため */
+:root:root {
+  color-scheme: dark;
+  --n-bg: #111214;
+  --n-side: #0c0d0f;
+  --n-surface: #1a1b1f;
+  --n-card: #17181c;
+  --n-page: #111214;
+  --n-term: #0a0b0c;
+  --n-hover: rgba(255, 255, 255, .045);
+  --n-active: rgba(255, 255, 255, .08);
+  --n-line: rgba(255, 255, 255, .07);
+  --n-fg: #e8e9ed;
+  --n-fg2: #c5c7ce;
+  --n-muted: #81858f;
+  --n-accent: #8b8cf8;
+  --n-accent-soft: rgba(139, 140, 248, .18);
+  --n-ok: #4cc38a;
+  --n-warn: #e0a84a;
+  --n-danger: #f0716b;
+  --n-info: #6aa8e0;
+  --n-code: #1c1d22;
+  --n-shadow: none;
+  --k-raised: #1d1e23;
+  --k-accent-fg: #111214;
+  --k-bg: var(--n-bg);
+  --k-surface: var(--n-card);
+  --k-surface-hover: var(--n-hover);
+  --k-fg: var(--n-fg);
+  --k-muted: var(--n-muted);
+  --k-line: var(--n-line);
+  --k-soft: var(--n-hover);
+  --k-soft-hover: var(--n-active);
+  --k-accent: var(--n-accent);
+  --k-accent-soft: var(--n-accent-soft);
+  --k-ok: var(--n-ok);
+  --k-ok-soft: color-mix(in srgb, var(--n-ok) 14%, transparent);
+  --k-danger: var(--n-danger);
+  --k-danger-soft: color-mix(in srgb, var(--n-danger) 12%, transparent);
+  --k-human: var(--n-warn);
+  --k-human-soft: color-mix(in srgb, var(--n-warn) 14%, transparent);
+  --k-ai: var(--n-accent);
+  --k-ai-soft: var(--n-accent-soft);
+}
+:root:root body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+
+:root:root .k-btn.primary { background: var(--n-fg); color: var(--n-bg); }
+:root:root .k-input { border: 1px solid var(--n-line); background: var(--n-surface); }
+:root:root .k-input:focus { border-color: color-mix(in srgb, var(--n-accent) 55%, transparent); box-shadow: 0 0 0 3px var(--n-accent-soft); }
+:root:root .k-chip { border-radius: 6px; }
+:root:root .k-menu { border: 1px solid var(--n-line); }
+:root:root .k-modal { border: 1px solid var(--n-line); }
+@keyframes neo-breathe { 50% { opacity: .35; } }
