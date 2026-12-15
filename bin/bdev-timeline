@@ -2,10 +2,11 @@
 """作業の手順書 timeline.jsonc を、競合しない形で読み書きする。
 
   bdev-timeline show
-  bdev-timeline add <題> [--kind step|gate|note] [--status 状態] [--body 本文] [--owner ai|human] [--files a.html,b.html] [--pr URL] [--before iN]
+  bdev-timeline add <題> [--kind step|note] [--status 状態] [--body 本文] [--owner ai|human] [--files a.html,b.html] [--pr URL] [--before iN]
   bdev-timeline set <id> <項目>=<値> ...      項目は title body kind status owner pr result files
   bdev-timeline doing|done|blocked|todo <id> [結果]
-  bdev-timeline stage <id> <impl|self|rabbit|qa> <todo|doing|done|skip>
+  bdev-timeline stage <id> <impl|self|rabbit> <todo|doing|done|skip>
+  bdev-timeline evidence <id> <impl|rabbit|self|create|ci|ai|fix|ready|approval|merged> <ファイル名.html> [--remove]
   bdev-timeline remove <id>
 
 --group <名前> を付けると、同じ名前で続く項目を、画面が 1 つの群にまとめる。
@@ -19,6 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
+import prstages  # noqa: E402
 import timeline  # noqa: E402
 
 FLAGS = {"--kind": "kind", "--status": "status", "--body": "body", "--pr": "pr", "--result": "result", "--instruction": "instruction", "--group": "group", "--files": "files", "--before": "before", "--owner": "owner"}
@@ -50,10 +52,18 @@ def parse_flags(args):
     return fields, rest
 
 
+def state_dir():
+    return os.environ.get("BDEV_STATE_DIR") or str(Path.home() / ".local" / "state" / "browser-dev")
+
+
 def show(data):
     print(f"rev {data['rev']}")
+    state = prstages.load_state(state_dir())
+    live = {f"{p['repo'].lower()}#{p['number']}": p for p in (state or {}).get("prs", [])}
+    closed = (state or {}).get("closed") or {}
+    printed_age = False
     for item in data["items"]:
-        extra = " ".join(filter(None, [f"files={','.join(item['files'])}" if item.get("files") else "", item.get("pr", "")]))
+        extra = " ".join(filter(None, [f"files={','.join(item['files'])}" if item.get("files") else "", item.get("pr", ""), "監視中" if item.get("watch") else ""]))
         group = f"[{item['group']}] " if item.get("group") else ""
         print(f"- {item['id']} {item['status']:7} {item['kind']:4} {item.get('owner', 'ai'):5} {group}{item['title']} {extra}".rstrip())
         if item.get("result"):
@@ -62,6 +72,16 @@ def show(data):
             print("    段階: " + " ".join(f"{k}={v}" for k, v in item["stages"].items()))
         if item.get("instruction"):
             print(f"    人の指示: {item['instruction']}")
+        if item.get("evidence"):
+            print("    証跡: " + " ".join(f"{k}={','.join(v)}" for k, v in item["evidence"].items()))
+        found = prstages.PR_URL.search(item.get("pr") or "") if item.get("kind") == "pr" else None
+        if found:
+            key = f"{found.group(1).lower()}#{found.group(2)}"
+            for line in prstages.describe(live.get(key), closed.get(key), item.get("stages") or {}):
+                print(f"    {line}")
+            printed_age = True
+    if printed_age:
+        print("PR の状態: " + (prstages.age_text(state.get("fetched")) if state else "橋の PR 一覧が読めません"))
 
 
 def main():
@@ -93,12 +113,23 @@ def main():
                 fields["result"] = " ".join(args[1:])
             ops = [{"op": "set", "id": args[0], "fields": fields}]
         elif cmd == "stage":
-            if len(args) != 3 or args[1] not in timeline.STAGE_KEYS or args[2] not in timeline.STAGE_VALUES:
-                fail("stage は <id> <impl|self|rabbit|qa> <todo|doing|done|skip> を取ります")
+            if len(args) != 3 or args[1] not in ("impl", "self", "rabbit") or args[2] not in timeline.STAGE_VALUES:
+                fail("stage は <id> <impl|self|rabbit> <todo|doing|done|skip> を取ります")
             item = next((i for i in timeline.load(folder())["items"] if i["id"] == args[0]), None)
             if item is None or item.get("kind") != "pr":
                 fail(f"{args[0]} は PR の項目ではありません")
             ops = [{"op": "set", "id": args[0], "fields": {"stages": {**item.get("stages", {}), args[1]: args[2]}}}]
+        elif cmd == "evidence":
+            remove = "--remove" in args
+            args = [a for a in args if a != "--remove"]
+            if len(args) != 3 or args[1] not in timeline.EVIDENCE_KEYS:
+                fail("evidence は <id> <段階> <ファイル名.html> [--remove] を取ります")
+            item = next((i for i in timeline.load(folder())["items"] if i["id"] == args[0]), None)
+            if item is None or item.get("kind") != "pr":
+                fail(f"{args[0]} は PR の項目ではありません")
+            current = (item.get("evidence") or {}).get(args[1], [])
+            names = [n for n in current if n != args[2]] if remove else [args[2], *[n for n in current if n != args[2]]]
+            ops = [{"op": "set", "id": args[0], "fields": {"evidence": {**(item.get("evidence") or {}), args[1]: names}}}]
         elif cmd == "remove":
             if not args:
                 fail("remove は <id> を取ります")

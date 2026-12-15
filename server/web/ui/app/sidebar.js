@@ -1,13 +1,12 @@
-import { ROOT } from "../api.js";
+import { api } from "../api.js";
 import { toggleTerminal } from "../shell.js";
 import { el } from "../dom.js";
-import { CLOSED_STAGES, GROUPS, HIDDEN_STAGES, effectiveColumn, moveCard, state } from "./model.js";
+import { GROUPS, effectiveColumn, moveCard, state } from "./model.js";
 
 const ICON_EMOJIS = ["🦊", "🐼", "🐸", "🐧", "🦉", "🐙", "🐢", "🦄", "🐝", "🦋", "🍎", "🍋", "🍇", "🍑", "🥝", "🍒", "🌵", "🍄", "🌻", "⭐", "🔥", "🌈", "🚀", "🎲", "🐶", "🐱", "🐭", "🐹", "🐰", "🐻", "🐨", "🐯", "🦁", "🐮", "🐷", "🐵", "🐔", "🐤", "🦆", "🦅", "🦇", "🐺", "🐗", "🐴", "🐛", "🐌", "🐞", "🐜", "🦂", "🦀", "🦑", "🐠", "🐟", "🐬", "🐳", "🦈", "🐊", "🐅", "🐆", "🦓", "🦍", "🐘", "🦏", "🐪", "🐫", "🦒", "🐃", "🐄", "🐎", "🐖", "🐏", "🐑", "🐐", "🦌", "🐕", "🐩", "🐈", "🐓", "🦃", "🦚", "🦜", "🦢", "🐇", "🦔", "🌲", "🌳", "🌴", "🌸", "🌺", "🌼", "🍀", "🍁", "🍉", "🍊", "🍌", "🍍", "🍓", "🍅", "🥑", "🥕", "🌽", "🍞", "🧀", "🍩", "🍪", "🎂", "🍫", "🍿", "☕", "🍵", "⚽", "🏀", "🎾", "🎸", "🎹", "🎨", "🎯", "🎮", "🧩", "🔑", "💎", "🔔", "📌", "🔭", "🔬", "💡", "🧲", "🪁", "🎈", "🎁", "🛸", "⛵", "🚲", "🚂", "✈", "🚁", "🌙", "☀", "☁", "⚡", "❄", "🌊"];
 const iconHash = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
-function workIcon(name) {
-  const repo = (name.match(/^\d{8}_\d{4}_([^_]+)_/) || [])[1] || "";
+function workIcon(name, repo) {
   const color = repo ? `hsl(${iconHash(repo) % 360} 60% 45%)` : "#94a3b8";
   const icon = el("span", { className: "ticon", textContent: ICON_EMOJIS[iconHash(name) % ICON_EMOJIS.length] });
   icon.style.background = color;
@@ -52,9 +51,7 @@ function svgIcon(...paths) {
   return svg;
 }
 const EYE_ICON = ["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"];
-const PR_ICON = ["M6 3v12", "M18 9v6", "M15 6h-3a3 3 0 0 0-3 3", "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"];
 const TERM_ICON = ["M4 17l6-6-6-6", "M12 19h8"];
-const INBOX_ICON = ["M22 12h-6l-2 3h-4l-2-3H2", "M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"];
 
 const RINGS = [["five_hour", "5時間", 17]];
 
@@ -75,6 +72,36 @@ function ringsNode() {
     }
   }
   return svg;
+}
+
+const PLUS_ICON = ["M12 5v14", "M5 12h14"];
+
+function askNewWork(onCreated) {
+  const title = el("input", { type: "text", placeholder: "題名。例: PR1180のレビュー", maxLength: 35 });
+  const error = el("p", { className: "dlgerr" });
+  const cancel = el("button", { type: "button", textContent: "やめる" });
+  const make = el("button", { type: "submit", className: "primary", textContent: "作る" });
+  const form = el("form", { method: "dialog" }, [el("h3", { textContent: "新しい作業" }), title, error, el("div", { className: "dlgbtns" }, [cancel, make])]);
+  const dlg = el("dialog", { className: "newwork" }, [form]);
+  const close = () => { dlg.close(); dlg.remove(); };
+  cancel.addEventListener("click", close);
+  dlg.addEventListener("cancel", () => dlg.remove());
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (e.submitter !== make || !title.value.trim()) return;
+    make.disabled = true;
+    try {
+      const res = await api.newWork(title.value);
+      close();
+      onCreated(res.name);
+    } catch (err) {
+      error.textContent = err.message;
+      make.disabled = false;
+    }
+  });
+  document.body.append(dlg);
+  dlg.showModal();
+  title.focus();
 }
 
 export function createSidebar(host, rail, actions) {
@@ -129,7 +156,6 @@ export function createSidebar(host, rail, actions) {
   function markSelected() {
     const name = actions.selected();
     document.querySelectorAll(".card[data-name], .rbtn[data-name]").forEach((n) => n.classList.toggle("sel", n.dataset.name === name));
-    document.querySelectorAll(".newreq, .rbtn.inbox").forEach((n) => n.classList.toggle("sel", name === ROOT));
   }
 
   function drawQueueBadge() {
@@ -142,7 +168,7 @@ export function createSidebar(host, rail, actions) {
 
   function renderCard(f, num = "") {
     const selected = actions.selected() === f.name;
-    const icon = workIcon(f.name);
+    const icon = workIcon(f.name, f.repo);
     icon.append(Object.assign(el("span", { className: "badge cardq", title: "待ちの依頼" }), { hidden: true }));
     if (state.watching[f.name]) icon.append(el("span", { className: "watchmark", title: `PR を ${state.watching[f.name]} 件監視中。動いてはいないが、変化を待っている` }, [svgIcon(...EYE_ICON)]));
     const card = el("div", { className: `card${num ? " numbered" : ""}${state.working.has(f.name) ? " working" : ""}${state.alive.has(f.name) ? " alive" : ""}${selected ? " sel" : ""}` }, [
@@ -171,11 +197,8 @@ export function createSidebar(host, rail, actions) {
   function drawRail(items) {
     const open = railButton("サイドバーを開く", [el("span", { textContent: "☰" })], () => actions.setSideHidden(false));
     const term = railButton("ターミナルの開閉。space と t", [svgIcon(...TERM_ICON)], () => toggleTerminal());
-    const prs = railButton("PR 一覧", [svgIcon(...PR_ICON)], (e) => actions.openPrs(e.metaKey || e.ctrlKey));
-    const inbox = railButton("受付", [svgIcon(...INBOX_ICON)], () => actions.open(ROOT));
-    inbox.classList.add("inbox");
     const works = items.filter((f) => f.column === "進行中").map((f) => {
-      const btn = railButton(f.title || f.name, [workIcon(f.name)], () => actions.open(f.name), actions.selected() === f.name);
+      const btn = railButton(f.title || f.name, [workIcon(f.name, f.repo)], () => actions.open(f.name), actions.selected() === f.name);
       btn.dataset.name = f.name;
       btn.append(Object.assign(el("span", { className: "badge" }), { hidden: true }));
       btn.lastChild.dataset.qtask = f.name;
@@ -183,7 +206,7 @@ export function createSidebar(host, rail, actions) {
       return btn;
     });
     const usage = el("div", { className: "rbtn rusage" }, [ringsNode(), el("span", { className: "rnum" })]);
-    rail.replaceChildren(open, usage, term, prs, inbox, el("div", { className: "rsep" }), ...works);
+    rail.replaceChildren(open, usage, term, el("div", { className: "rsep" }), ...works);
   }
 
   function dropTarget(node, group) {
@@ -210,7 +233,7 @@ export function createSidebar(host, rail, actions) {
     if (list) sideScroll = list.scrollTop;
     const q = state.query.trim().toLowerCase();
     state.features.forEach((f) => { f.column = effectiveColumn(f); });
-    const items = state.features.filter((f) => f.files.length && !HIDDEN_STAGES.includes(f.stage) && `${f.repo} ${f.title} ${f.name}`.toLowerCase().includes(q));
+    const items = state.features.filter((f) => f.files.length && `${f.repo} ${f.title} ${f.name}`.toLowerCase().includes(q));
     const groups = GROUPS.map((group) => {
       const [label, stages] = group;
       const folding = label in state.shown;
@@ -246,15 +269,10 @@ export function createSidebar(host, rail, actions) {
     fold.addEventListener("click", () => actions.setSideHidden(true));
     const term = el("button", { className: "navbtn", title: "ターミナルの開閉。space と t" }, [svgIcon(...TERM_ICON), el("span", { textContent: "ターミナル" })]);
     term.addEventListener("click", () => toggleTerminal());
-    const newreq = el("div", { className: `newreq navbtn${actions.selected() === ROOT ? " sel" : ""}` }, [svgIcon(...INBOX_ICON), el("span", { textContent: "受付" })]);
-    newreq.addEventListener("click", () => actions.open(ROOT));
-    const prs = el("a", { className: "prlink navbtn", href: "prs.html", title: "自分の PR の CI、レビュー、コメントを見る。Ctrl か ⌘ を押しながらで別タブ" }, [svgIcon(...PR_ICON), el("span", { textContent: "PR 一覧" })]);
-    prs.addEventListener("click", (e) => {
-      e.preventDefault();
-      actions.openPrs(e.metaKey || e.ctrlKey);
-    });
+    const addWork = el("button", { className: "navbtn", title: "作業のフォルダを作る" }, [svgIcon(...PLUS_ICON), el("span", { textContent: "新しい作業" })]);
+    addWork.addEventListener("click", () => askNewWork(async (name) => { await actions.reload(); actions.open(name); }));
     host.replaceChildren(
-      el("div", { className: "top" }, [el("div", { className: "row" }, [reload, fold]), el("div", { id: "usage", className: "usage" }, [meter("5時間", state.usage && state.usage.five_hour), meter("7日", state.usage && state.usage.seven_day)]), term, prs, newreq, search]),
+      el("div", { className: "top" }, [el("div", { className: "row" }, [reload, fold]), el("div", { id: "usage", className: "usage" }, [meter("5時間", state.usage && state.usage.five_hour), meter("7日", state.usage && state.usage.seven_day)]), term, addWork, search]),
       el("div", { id: "list" }, groups),
     );
     drawRail(items);

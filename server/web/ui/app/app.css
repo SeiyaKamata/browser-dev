@@ -104,18 +104,13 @@ input[type=search] {
 .card.working .ticon::after, #rail .rbtn.working .ticon::after { content: ""; position: absolute; inset: -5px; padding: 4px; border-radius: 14px; background: conic-gradient(from var(--spin), transparent 0 55%, #22c55e); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: work-spin 2.4s linear infinite; pointer-events: none; }
 @property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes work-spin { to { --spin: 360deg; } }
-.newreq { text-align: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); font-weight: 600; font-size: 13px; cursor: pointer; }
-.newreq:hover, .newreq.sel { border-color: var(--accent); }
-.prlink { display: block; text-align: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); font-weight: 600; font-size: 13px; color: inherit; text-decoration: none; }
-.prlink:hover { border-color: var(--accent); }
-.prsmodal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); }
-.prsbox { width: 96vw; height: 92vh; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: 0 8px 40px rgba(0, 0, 0, .5); }
-.prsbox iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg); }
 
 #main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .badge { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .badge[hidden] { display: none; }
 .mhead { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+.mhead .mtitle { cursor: text; }
+.mhead .mtitle-edit { flex: 1; min-width: 0; font: inherit; font-size: 16px; font-weight: 700; padding: 2px 6px; }
 .mhead .mtitle { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
 .mhead .badge { padding: 1px 10px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .mhead .open { white-space: nowrap; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
@@ -196,3 +191,12 @@ body.side-hidden #rail { display: flex; }
 .perm .pallow { background: #2f6fed; border-color: #2f6fed; color: #fff; font-weight: 600; }
 .perm .ptrunc { color: #8a1f1f; font-size: 12px; margin-bottom: 4px; }
 .perm button:disabled { opacity: .4; cursor: not-allowed; }
+
+dialog.newwork { border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; padding: 18px 20px; width: min(420px, 90vw); }
+dialog.newwork::backdrop { background: rgba(0, 0, 0, .5); }
+dialog.newwork h3 { margin: 0 0 12px; font-size: 15px; }
+dialog.newwork input { display: block; width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+dialog.newwork .dlgerr { color: #e5484d; font-size: 12px; margin: 0 0 8px; min-height: 0; }
+dialog.newwork .dlgbtns { display: flex; justify-content: flex-end; gap: 8px; }
+dialog.newwork button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+dialog.newwork button.primary { border-color: var(--accent); }

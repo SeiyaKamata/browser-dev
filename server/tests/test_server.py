@@ -1,4 +1,4 @@
-import http.client, json, os, shutil, subprocess, sys, tempfile, time, unittest
+import http.client, urllib.parse, json, os, shutil, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.dirname(HERE)
@@ -67,7 +67,6 @@ def make_root(tmp, name="sandbox"):
     os.makedirs(os.path.join(shared, "bridge"), exist_ok=True)
     open(os.path.join(shared, "bridge", "bridge.py"), "w").write("secret")
     open(os.path.join(shared, "index.html"), "w").write("<!doctype html><html><head><title>w</title></head><body>real-workspace</body></html>")
-    open(os.path.join(shared, "prs.html"), "w").write("<!doctype html><html><head><title>p</title></head><body>real-prs</body></html>")
     open(os.path.join(root, ".prs.json"), "w").write('{"prs": [], "login": "me"}')
     os.symlink(os.path.join(shared, "bridge"), os.path.join(root, "bridge"))
     return root, "20260101_0000_x_task"
@@ -136,6 +135,16 @@ class IdeTest(unittest.TestCase):
         self.assertEqual(self.srv.req("GET", "/_work/comments.js", host="artifacts")[0], 200)
         self.assertEqual(self.srv.req("GET", "/_work/bridge/bridge.py", host="artifacts")[0], 403)
         self.assertEqual(self.srv.req("GET", "/_work/%2e%2e/%2e%2e/etc/passwd", host="artifacts")[0], 403)
+
+    def test_04b_loader_injected(self):
+        d = os.path.join(self.root, self.work, "hand")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "a.html"), "w") as f:
+            f.write("<html><body><p>x</p></body></html>")
+        s, body = self.srv.req("GET", f"/_work/{self.work}/hand/a.html", host="artifacts")
+        self.assertEqual(s, 200)
+        self.assertEqual(body.count(b"/_work/comments.js"), 1)
+        self.assertLess(body.index(b"comments.js"), body.index(b"</body>"))
 
     def test_05_comment_gets_reply(self):
         s, r = self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": "hello"}, host="artifacts")
@@ -268,25 +277,12 @@ class Stage2Test(unittest.TestCase):
         cfg = self.srv.req("GET", "/api/config", host="artifacts")[1]
         self.assertEqual((cfg["appPort"], cfg["artifactPort"], cfg["scope"]), (18773, 18774, "artifacts"))
 
-    def test_work_without_index_gets_template(self):
-        empty = os.path.join(self.root, "空の作業")
-        os.makedirs(empty, exist_ok=True)
+    def test_pr_api_per_work(self):
+        task = "20260101_0002_x_prlist"
+        os.makedirs(os.path.join(self.root, task), exist_ok=True)
+        open(os.path.join(self.root, task, "work.jsonc"), "w").write('{"title": "a", "repo": "x", "summary": "s"}')
+        self.srv.req("POST", f"/api/works/{task}/timeline", {"ops": [{"op": "add", "kind": "pr", "title": "r #1", "pr": "https://github.com/o/r/pull/1"}]}, host="artifacts")
         c = http.client.HTTPConnection("127.0.0.1", 18774)
-        for path in ("/_work/%E7%A9%BA%E3%81%AE%E4%BD%9C%E6%A5%AD/", "/_work/%E7%A9%BA%E3%81%AE%E4%BD%9C%E6%A5%AD/index.html"):
-            c.request("GET", path, headers={"Host": "127.0.0.1:18774", "Cookie": f"bdev_token={TOKEN}"})
-            r = c.getresponse(); body = r.read()
-            self.assertEqual(r.status, 200, path)
-            self.assertIn(b"comments.js", body)
-
-    def test_pr_list_page_and_api_per_work(self):
-        task = "20260101_0000_x_task"
-        with open(os.path.join(self.root, task, ".prs.jsonc"), "w") as f:
-            f.write('{"prs": [{"url": "https://github.com/o/r/pull/1"}]}')
-        c = http.client.HTTPConnection("127.0.0.1", 18774)
-        c.request("GET", f"/_work/{task}/index-prs.html", headers={"Host": "127.0.0.1:18774", "Cookie": f"bdev_token={TOKEN}"})
-        r = c.getresponse(); body = r.read()
-        self.assertEqual(r.status, 200)
-        self.assertIn("/prs".encode(), body)
         c.request("GET", f"/api/works/{task}/prs", headers={"Host": "127.0.0.1:18774", "Cookie": f"bdev_token={TOKEN}"})
         r = c.getresponse(); data = json.loads(r.read())
         self.assertEqual(r.status, 200)
@@ -296,23 +292,47 @@ class Stage2Test(unittest.TestCase):
         r = c.getresponse(); r.read()
         self.assertEqual(r.status, 404)
 
-    def test_pr_add_remove_watch(self):
-        task = "20260101_0000_x_task"
+    def test_pr_add_watch_act(self):
+        task = "20260101_0003_x_pract"
+        os.makedirs(os.path.join(self.root, task), exist_ok=True)
+        open(os.path.join(self.root, task, "work.jsonc"), "w").write('{"title": "a", "repo": "x", "summary": "s"}')
         base = f"/api/works/{task}/prs"
         self.assertEqual(self.srv.req("POST", base + "/add", {"url": "https://example.com/x"}, host="artifacts")[0], 400)
         self.assertEqual(self.srv.req("POST", base + "/add", {"url": "https://github.com/o/r/pull/7"}, host="artifacts")[0], 200)
         self.assertEqual(self.srv.req("POST", base + "/add", {"url": "https://github.com/o/r/pull/7"}, host="artifacts")[0], 200)
+        self.assertEqual(self.srv.req("POST", f"/api/works/{task}/timeline", {"ops": [{"op": "add", "kind": "pr", "title": "r #7", "pr": "https://github.com/o/r/pull/7"}]}, host="artifacts")[0], 200)
         s, data = self.srv.req("GET", base, host="artifacts")
         self.assertEqual([p["number"] for p in data["prs"] if p["number"] == 7], [7])
         self.assertEqual(self.srv.req("POST", base + "/watch", {"repo": "o/r", "number": 7, "on": True}, host="artifacts")[0], 400)
         self.assertEqual(self.srv.req("POST", base + "/watch", {"repo": "o/r", "number": "7", "on": True}, host="artifacts")[0], 400)
         self.assertEqual(self.srv.req("POST", base + "/act", {"repo": "o/r", "number": 7, "action": "nuke"}, host="artifacts")[0], 400)
         self.assertEqual(self.srv.req("POST", base + "/act", {"repo": "o/r", "number": 7, "action": "merge"}, host="artifacts")[0], 404)
-        self.assertEqual(self.srv.req("POST", base + "/remove", {"repo": "o/r", "number": 7}, host="artifacts")[0], 200)
-        s, data = self.srv.req("GET", base, host="artifacts")
-        self.assertEqual([p["number"] for p in data["prs"] if p["number"] == 7], [])
         self.assertEqual(self.srv.req("GET", base + "/candidates", host="artifacts")[0], 200)
         self.assertEqual(self.srv.req("POST", "/api/works/nothing/prs/add", {"url": "https://github.com/o/r/pull/7"}, host="artifacts")[0], 404)
+
+    def test_archive_and_restore(self):
+        task = "20260101_0001_x_archive"
+        folder = os.path.join(self.root, task)
+        os.makedirs(folder, exist_ok=True)
+        open(os.path.join(folder, "work.jsonc"), "w").write('{"title": "a", "repo": "x", "summary": "s"}')
+        open(os.path.join(folder, "memo.html"), "w").write("<title>メモ</title>")
+        base = f"/api/works/{task}"
+        self.assertEqual(self.srv.req("POST", base + "/archive", {"names": ["../x.html"]}, host="artifacts")[0], 400)
+        self.assertEqual(self.srv.req("POST", base + "/archive", {"names": ["index.html"]}, host="artifacts")[0], 400)
+        self.assertEqual(self.srv.req("POST", base + "/archive", {"names": ["nothing.html"]}, host="artifacts")[0], 404)
+        self.srv.req("POST", base + "/timeline", {"ops": [{"op": "add", "title": "x", "files": ["memo.html"]}]}, host="artifacts")
+        self.assertEqual(self.srv.req("POST", base + "/archive", {"names": ["memo.html"]}, host="artifacts")[0], 409)
+        s, doc = self.srv.req("GET", base + "/timeline", host="artifacts")
+        self.srv.req("POST", base + "/timeline", {"ops": [{"op": "set", "id": doc["items"][0]["id"], "fields": {"files": [], "kind": "pr", "evidence": {"self": ["memo.html"]}}}]}, host="artifacts")
+        self.assertEqual(self.srv.req("POST", base + "/archive", {"names": ["memo.html"]}, host="artifacts")[0], 409)
+        s, doc = self.srv.req("GET", base + "/timeline", host="artifacts")
+        self.srv.req("POST", base + "/timeline", {"ops": [{"op": "set", "id": doc["items"][0]["id"], "fields": {"files": [], "evidence": {"self": []}}}]}, host="artifacts")
+        self.assertEqual(self.srv.req("POST", base + "/archive", {"names": ["memo.html"]}, host="artifacts")[0], 200)
+        self.assertTrue(os.path.exists(os.path.join(folder, ".archive", "memo.html")))
+        s, detail = self.srv.req("GET", base, host="artifacts")
+        self.assertEqual(([h["name"] for h in detail["html"]], [a["name"] for a in detail["archived"]]), ([], ["memo.html"]))
+        self.assertEqual(self.srv.req("POST", base + "/archive", {"names": ["memo.html"], "restore": True}, host="artifacts")[0], 200)
+        self.assertTrue(os.path.exists(os.path.join(folder, "memo.html")))
 
     def test_timeline_api_and_page(self):
         task = "20260101_0000_x_task"
@@ -372,6 +392,74 @@ class Stage2Test(unittest.TestCase):
         self.assertEqual(self.srv.req("GET", "/api/board")[1], {"a": "完了"})
         self.assertEqual(self.srv.req("PUT", "/api/board", {"a": "完了"}, host="artifacts")[0], 403)
         self.assertEqual(self.srv.req("GET", "/api/usage")[0], 200)
+
+    def test_new_work_creates_folder_with_work_jsonc(self):
+        s, r = self.srv.req("POST", "/api/works/new", {"title": "PR 1180 のレビュー/確認", "repo": "my_repo"})
+        self.assertEqual(s, 200)
+        self.assertRegex(r["name"], r"^\d{8}_\d{4}_myrepo_PR1180のレビュー確認$")
+        meta = open(os.path.join(self.root, r["name"], "work.jsonc"), encoding="utf-8").read()
+        self.assertIn("PR1180のレビュー確認", meta)
+        s2, r2 = self.srv.req("POST", "/api/works/new", {"title": "PR 1180 のレビュー/確認", "repo": "my_repo"})
+        self.assertEqual(s2, 200)
+        self.assertNotEqual(r["name"], r2["name"])
+        self.assertEqual(self.srv.req("POST", "/api/works/new", {"title": "  ", "repo": ""})[0], 400)
+        self.assertEqual(self.srv.req("POST", "/api/works/new", {"title": "x"}, host="artifacts")[0], 403)
+
+    def test_title_can_be_renamed_keeping_other_keys(self):
+        _, r = self.srv.req("POST", "/api/works/new", {"title": "旧題名"})
+        url = "/api/works/" + urllib.parse.quote(r["name"]) + "/title"
+        s, res = self.srv.req("POST", url, {"title": "  新しい 題名  "})
+        self.assertEqual((s, res["title"]), (200, "新しい 題名"))
+        meta = open(os.path.join(self.root, r["name"], "work.jsonc"), encoding="utf-8").read()
+        self.assertIn("新しい 題名", meta)
+        self.assertIn('"repo": "misc"', meta)
+        self.assertEqual(self.srv.req("POST", url, {"title": " "})[0], 400)
+        self.assertEqual(self.srv.req("POST", url, {"title": "x"}, host="artifacts")[0], 403)
+
+    def test_reviewers_are_saved_per_work_and_cleaned(self):
+        _, r = self.srv.req("POST", "/api/works/new", {"title": "レビュアー確認"})
+        url = "/api/works/" + urllib.parse.quote(r["name"]) + "/reviewers"
+        self.assertEqual(self.srv.req("GET", url)[1], {"reviewers": [], "candidates": []})
+        s, res = self.srv.req("POST", url, {"reviewers": ["daisuke-3", "daisuke-3", "bad name", "x;rm", "ega130"]}, host="artifacts")
+        self.assertEqual((s, res["reviewers"]), (200, ["daisuke-3", "ega130"]))
+        self.assertEqual(self.srv.req("GET", url, host="artifacts")[1]["reviewers"], ["daisuke-3", "ega130"])
+        meta = open(os.path.join(self.root, r["name"], "work.jsonc"), encoding="utf-8").read()
+        self.assertIn('"title": "レビュアー確認"', meta)
+        self.assertEqual(self.srv.req("POST", url, {"reviewers": "a"})[0], 400)
+
+    def test_reviewer_candidates_are_not_cut_to_the_saved_limit(self):
+        sys.path.insert(0, SERVER)
+        import works
+        with tempfile.TemporaryDirectory(prefix="ide-rv-") as tmp:
+            path = os.path.join(tmp, "settings.json")
+            open(path, "w").write(json.dumps({"reviewers": [f"user{i}" for i in range(38)]}))
+            self.assertEqual(len(works.candidate_reviewers(path)), 38)
+            self.assertEqual(works.candidate_reviewers(os.path.join(tmp, "none.json")), [])
+
+    def test_new_work_starts_from_the_template_in_settings(self):
+        sys.path.insert(0, SERVER)
+        import timeline
+        import works
+        with tempfile.TemporaryDirectory(prefix="ide-tpl-") as tmp:
+            path = os.path.join(tmp, "settings.json")
+            open(path, "w").write(json.dumps({"template": [
+                {"title": "計画", "owner": "ai", "evil": "x"},
+                {"title": "フェーズ 1 の実装", "kind": "pr", "group": "フェーズ 1"},
+                {"title": "フェーズ 1 の QA", "owner": "human", "group": "フェーズ 1"},
+                {"no_title": True},
+            ]}))
+            template = works.read_template(path)
+            self.assertEqual([t["title"] for t in template], ["計画", "フェーズ 1 の実装", "フェーズ 1 の QA"])
+            self.assertNotIn("evil", template[0])
+            before = works.CFG.work_root
+            works.CFG.work_root = tmp
+            try:
+                name = works.create_work("ひな形確認", "misc", template)
+            finally:
+                works.CFG.work_root = before
+            items = timeline.load(os.path.join(tmp, name))["items"]
+            self.assertEqual([(i["title"], i["kind"], i["group"], i["owner"]) for i in items], [("計画", "step", "", "ai"), ("フェーズ 1 の実装", "pr", "フェーズ 1", "ai"), ("フェーズ 1 の QA", "step", "フェーズ 1", "human")])
+            self.assertEqual(works.read_template(os.path.join(tmp, "none.json")), [])
 
     def test_queue_run_and_reject_need_ui(self):
         qdir = os.path.join(self.tmp, "queue", "pending")
@@ -514,7 +602,7 @@ class DrainTest(unittest.TestCase):
 
 
 class RootPageTest(unittest.TestCase):
-    def test_root_index_points_to_app_and_missing_work_index_gets_template(self):
+    def test_root_index_points_to_app(self):
         with tempfile.TemporaryDirectory(prefix="ide-page-") as tmp:
             root = os.path.join(tmp, "sandbox")
             os.makedirs(os.path.join(root, "20260102_0000_y_noindex"))
@@ -528,7 +616,6 @@ class RootPageTest(unittest.TestCase):
                 s, body = srv.req("GET", "/_work/index.html", host="artifacts")
                 self.assertEqual(s, 200)
                 self.assertIn(b"http://127.0.0.1:18801/", body)
-                self.assertEqual(srv.req("GET", "/_work/20260102_0000_y_noindex/index.html", host="artifacts")[0], 200)
             finally:
                 srv.stop()
 
@@ -586,13 +673,31 @@ class PrsTest(unittest.TestCase):
             if t is not threading.current_thread() and t.daemon:
                 t.join(timeout=5)
 
+    def test_refresh_does_not_hang_when_a_pr_disappears(self):
+        sys.path.insert(0, SERVER)
+        import copy
+        import threading
+        import prs
+        node = copy.deepcopy(self.NODE)
+        with tempfile.TemporaryDirectory(prefix="ide-prs-") as tmp:
+            log = os.path.join(tmp, "calls")
+            self.set_payload(tmp, node)
+            watcher = prs.Watcher(os.path.join(tmp, "prs.json"), threading.Event(), gh=self.logging_gh(tmp, log))
+            watcher.refresh()
+            open(os.path.join(tmp, "payload.json"), "w").write(json.dumps({"data": {"search": {"nodes": []}}}))
+            worker = threading.Thread(target=watcher.refresh, daemon=True)
+            worker.start()
+            worker.join(timeout=10)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(watcher.snapshot()["prs"], [])
+            self.settle()
+
     def test_ai_review_and_actions(self):
         sys.path.insert(0, SERVER)
         import copy
         import threading
         import prs
         node = copy.deepcopy(self.NODE)
-        node.update(recent={"nodes": []}, reviews={"nodes": []})
         with tempfile.TemporaryDirectory(prefix="ide-prs-") as tmp:
             log = os.path.join(tmp, "calls")
             self.set_payload(tmp, node)
@@ -600,7 +705,7 @@ class PrsTest(unittest.TestCase):
             watcher.refresh()
             pr = watcher.snapshot()["prs"][0]
             self.assertEqual((pr["sha"], pr["ai"]["reviewed"], pr["ai"]["sent"], pr["self_reviewed"]), ("sha1", False, False, False))
-            self.assertEqual(watcher.act("o/r", 7, "ready")[0], 200)
+            self.assertEqual(watcher.act("o/r", 7, "ready", ["daisuke-3", "me", "ega130"])[0], 200)
             self.assertEqual(watcher.act("o/r", 7, "merge")[0], 409)
             self.assertEqual(watcher.act("o/r", 99, "ai_review")[0], 404)
             self.assertEqual(watcher.act("o/r", 7, "ai_review")[0], 200)
@@ -609,11 +714,12 @@ class PrsTest(unittest.TestCase):
             calls = open(log).read()
             self.assertIn("pr comment 7 -R o/r -b @coderabbitai review", calls)
             self.assertIn("pr ready 7 -R o/r", calls)
+            self.assertIn("pr edit 7 -R o/r --add-reviewer daisuke-3,ega130", calls)
             pr = watcher.snapshot()["prs"][0]
             self.assertEqual((pr["ai"]["sent"], pr["ai"]["reviewed"], pr["self_reviewed"]), (True, False, True))
             self.settle()
 
-            node["recent"] = {"nodes": [{"author": {"login": "coderabbitai"}, "createdAt": "2999-01-01T00:00:00Z", "body": "Review finished."}]}
+            node["commits"] = {"nodes": [{"commit": {"statusCheckRollup": {"state": "SUCCESS", "contexts": {"nodes": [{"__typename": "CheckRun", "name": "CodeRabbit", "status": "COMPLETED", "conclusion": "SUCCESS", "detailsUrl": "", "startedAt": "2026-12-10T00:00:00Z", "completedAt": "2026-12-10T00:01:00Z"}]}}}}]}
             self.set_payload(tmp, node)
             watcher.refresh()
             self.assertTrue(watcher.snapshot()["prs"][0]["ai"]["reviewed"])
@@ -624,13 +730,31 @@ class PrsTest(unittest.TestCase):
             self.assertEqual((pr["ai"]["sent"], pr["self_reviewed"]), (False, False))
             self.settle()
 
-    def test_ai_review_by_check_or_review_on_head(self):
+    def test_ai_review_is_done_when_coderabbit_says_already_reviewed(self):
+        import prs
+        node = dict(self.NODE, headRefOid="sha1", recent={"nodes": [{"author": {"login": "coderabbitai"}, "createdAt": "2026-12-11T09:32:00Z", "body": "Already reviewed the last commit."}]}, reviews={"nodes": []})
+        sent = {"sha": "sha1", "at": "2026-12-11T09:31:39Z"}
+        p = prs.summarize(node)
+        prs.attach_actions([p], {prs.key_of(p): {"ai_review": sent}})
+        self.assertTrue(p["ai"]["reviewed"])
+        q = prs.summarize(dict(node, reviews={"nodes": [{"author": {"login": "coderabbitai"}, "commit": {"oid": "sha1"}}]}, recent={"nodes": []}))
+        prs.attach_actions([q], {})
+        self.assertTrue(q["ai"]["reviewed"])
+        n = prs.summarize(dict(node, recent={"nodes": [{"author": {"login": "coderabbitai"}, "createdAt": "2026-12-11T09:32:00Z", "body": "No files to review."}]}))
+        prs.attach_actions([n], {prs.key_of(n): {"ai_review": sent}})
+        self.assertTrue(n["ai"]["reviewed"])
+        r = prs.summarize(dict(node, recent={"nodes": []}))
+        prs.attach_actions([r], {prs.key_of(r): {"ai_review": sent}})
+        self.assertEqual((r["ai"]["reviewed"], r["ai"]["sent"]), (False, True))
+
+    def test_ai_review_is_read_from_the_check(self):
         sys.path.insert(0, SERVER)
         import prs
-        node = dict(self.NODE, recent={"nodes": []}, reviews={"nodes": [{"author": {"login": "coderabbitai"}, "commit": {"oid": "sha1"}}]})
-        self.assertTrue(prs.summarize(node)["_ai"]["on_head"])
-        node = dict(node, reviews={"nodes": [{"author": {"login": "coderabbitai"}, "commit": {"oid": "old"}}]})
-        self.assertFalse(prs.summarize(node)["_ai"]["on_head"])
+        roll = lambda status, conclusion: {"state": "SUCCESS", "contexts": {"nodes": [{"__typename": "CheckRun", "name": "CodeRabbit", "status": status, "conclusion": conclusion}]}}
+        self.assertEqual(prs.ai_check(roll("COMPLETED", "SUCCESS")), "SUCCESS")
+        self.assertEqual(prs.ai_check(roll("IN_PROGRESS", None)), "RUNNING")
+        self.assertEqual(prs.ai_check(roll("COMPLETED", "FAILURE")), "FAILED")
+        self.assertEqual(prs.ai_check(None), "")
 
     def test_missing_gh_is_reported_not_raised(self):
         sys.path.insert(0, SERVER)
@@ -731,13 +855,3 @@ class CancelTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
-
-class MigrateTest(unittest.TestCase):
-    def test_old_open_with_later_reply_becomes_answered(self):
-        sys.path.insert(0, SERVER)
-        import migrate_status
-        mk = lambda text, status, file="index.html", quote="会話", created="2026-12-01T00:00:00.000Z": {"file": file, "quote": quote, "text": text, "status": status, "created": created}
-        comments = [mk("古い質問", "open"), mk("返信", "done"), mk("未返信", "open"), mk("選択", "open", "a.html", "q", "2026-01-01T00:00:00.000Z")]
-        self.assertEqual(migrate_status.migrate(comments), 2)
-        self.assertEqual([c["status"] for c in comments], ["answered", "done", "open", "answered"])
-

@@ -1,8 +1,7 @@
-import { ROOT, api, config, nameOfEvent, onEvent } from "../api.js";
+import { api, config, nameOfEvent, onEvent } from "../api.js";
 import { toggleTerminal } from "../shell.js";
 import { el } from "../dom.js";
 import { loadAll, loadStatus, state } from "./model.js";
-import { isPrsOpen, openPrs, togglePrs } from "./prs.js";
 import { createSidebar } from "./sidebar.js";
 import { createWorkView } from "./workview.js";
 
@@ -13,10 +12,6 @@ const main = document.getElementById("main");
 const SIDE_KEY = "bdev-side-hidden";
 const NAV_KEY = "bdev-nav";
 const selectedName = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
-const currentTask = () => {
-  const name = selectedName();
-  return name && name !== ROOT ? name : "";
-};
 const go = (name) => { location.hash = `#/${encodeURIComponent(name)}`; };
 
 function setSideHidden(hidden) {
@@ -45,7 +40,6 @@ const sidebar = createSidebar(side, rail, {
   open: (name) => { focusInputNext = true; go(name); },
   reload: reloadAll,
   setSideHidden,
-  openPrs: (newTab) => openPrs(newTab, currentTask()),
 });
 
 async function reloadAll() {
@@ -75,8 +69,6 @@ const LEADER_ACTIONS = {
   f: () => view.actions()?.toggleSplit?.(),
   c: () => view.actions()?.toggleDock?.(),
   t: () => toggleTerminal(),
-  p: () => togglePrs(currentTask()),
-  a: () => go(ROOT),
   " ": jumpBack,
   i: () => view.actions()?.focus(),
   o: () => view.actions()?.openTab?.(),

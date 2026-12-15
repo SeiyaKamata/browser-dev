@@ -17,10 +17,20 @@ mimetypes.add_type("text/html; charset=utf-8", ".html")
 HOST = "127.0.0.1"
 MAX_BODY = 1024 * 1024
 COOKIE_MAX_AGE = 30 * 24 * 3600
-WEB_FILES = ("comments.js", "prs.html")
-WORK_INDEX = Path(__file__).resolve().parent.parent / "templates" / "work-index.html"
-WORK_INDEX_PRS = WORK_INDEX.with_name("work-index-prs.html")
-WORK_INDEX_TIMELINE = WORK_INDEX.with_name("work-index-timeline.html")
+WEB_FILES = ("comments.js",)
+WORK_INDEX_TIMELINE = Path(__file__).resolve().parent.parent / "templates" / "work-index-timeline.html"
+
+
+LOADER_TAG = '<script src="/_work/comments.js"></script>'
+
+
+def inject_comment_loader(data):
+    text = data.decode("utf-8", errors="replace")
+    if "comments.js" in text or "ui/main.js" in text:
+        return data
+    at = text.lower().rfind("</body>")
+    text = text + LOADER_TAG if at < 0 else text[:at] + LOADER_TAG + text[at:]
+    return text.encode("utf-8")
 
 
 def same(a, b):
@@ -112,10 +122,6 @@ class BaseHandler(BaseHTTPRequestHandler):
                 '<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>作業置き場</title>'
                 f'<meta http-equiv="refresh" content="0;url={url}"></head><body><p><a href="{url}">作業の一覧を開く</a></p></body></html>'
             ).encode("utf-8")
-        if len(parts) in (1, 2) and (len(parts) == 1 or parts[1] == "index.html") and not parts[0].startswith(".") and (self.work_root / parts[0]).is_dir():
-            return WORK_INDEX.read_bytes()
-        if len(parts) == 2 and parts[1] == "index-prs.html" and not parts[0].startswith(".") and (self.work_root / parts[0]).is_dir():
-            return WORK_INDEX_PRS.read_bytes()
         if len(parts) == 2 and parts[1] in ("index-timeline.html", "work-index-timeline.html") and not parts[0].startswith(".") and (self.work_root / parts[0]).is_dir():
             return WORK_INDEX_TIMELINE.read_bytes()
         return None
@@ -138,6 +144,8 @@ class BaseHandler(BaseHTTPRequestHandler):
         if ctype.startswith("text/") and "charset" not in ctype:
             ctype += "; charset=utf-8"
         data = target.read_bytes()
+        if base is self.work_root and ctype.startswith("text/html"):
+            data = inject_comment_loader(data)
         self.send_bytes(200, data, ctype)
 
     def stream_events(self):

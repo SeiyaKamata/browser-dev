@@ -1,4 +1,3 @@
-import fcntl
 import json
 import os
 import re
@@ -8,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+import timeline
 import works
 
 QUERY = """
@@ -20,7 +20,7 @@ query($q: String!) {
         comments { totalCount }
         recent: comments(last: 5) { nodes { author { login } createdAt body } }
         reviews(last: 30) { nodes { author { login } commit { oid } } }
-        reviewThreads(first: 100) { nodes { isResolved } }
+        reviewThreads(first: 100) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }
         latestReviews(first: 10) { nodes { state submittedAt author { login } } }
         commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
           __typename
@@ -42,9 +42,6 @@ BOT = "coderabbitai"
 AI_COMMAND = "@coderabbitai review"
 ACTIONS = ("ai_review", "self_review", "ready", "merge")
 PR_URL = re.compile(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)")
-PRS_FILE = ".prs.jsonc"
-LOCK = ".prs.lock"
-PRS_HEADER = "// この作業の PR の一覧。PR を作ると hook が足す。画面からも足せる。watch が true の PR は、橋が変化を見張る。\n"
 
 
 def summarize_checks(rollup):
@@ -75,29 +72,44 @@ def summarize_checks(rollup):
     return {"state": state, "failed": failed, "pending": pending, "total": total}
 
 
+FINISHED_MARKERS = ("Review finished", "summarize by coderabbit", "Already reviewed the last commit", "No files to review")
+
+
+def ai_check(rollup):
+    if rollup:
+        for c in rollup["contexts"]["nodes"]:
+            if c["__typename"] == "CheckRun" and c["name"].lower() == "coderabbit":
+                return "SUCCESS" if c["status"] == "COMPLETED" and c["conclusion"] == "SUCCESS" else "RUNNING" if c["status"] != "COMPLETED" else "FAILED"
+            if c["__typename"] == "StatusContext" and c["context"].lower().startswith("coderabbit"):
+                return "SUCCESS" if c["state"] == "SUCCESS" else "RUNNING" if c["state"] in ("PENDING", "EXPECTED") else "FAILED"
+    return ""
+
+
 def ai_evidence(node, rollup):
     head = node.get("headRefOid") or ""
     on_head = any(
         (r["author"] or {}).get("login", "").lower() == BOT and (r.get("commit") or {}).get("oid") == head
         for r in (node.get("reviews") or {"nodes": []})["nodes"]
     )
-    check = ""
-    if rollup:
-        for c in rollup["contexts"]["nodes"]:
-            if c["__typename"] == "CheckRun" and c["name"].lower() == "coderabbit":
-                check = c["conclusion"] or c["status"] or ""
     finished = [
         c["createdAt"]
         for c in (node.get("recent") or {"nodes": []})["nodes"]
-        if (c["author"] or {}).get("login", "").lower() == BOT and ("Review finished" in c["body"] or "summarize by coderabbit" in c["body"])
+        if (c["author"] or {}).get("login", "").lower() == BOT and any(m in c["body"] for m in FINISHED_MARKERS)
     ]
-    return {"on_head": on_head, "check": check, "finished": finished}
+    return {"on_head": on_head, "check": ai_check(rollup), "finished": finished}
 
 
-def summarize(node):
+def last_author(thread):
+    comments = (thread.get("comments") or {}).get("nodes") or []
+    author = comments[-1]["author"] if comments else None
+    return author["login"] if author else ""
+
+
+def summarize(node, login=""):
     commits = node["commits"]["nodes"]
     rollup = commits[0]["commit"]["statusCheckRollup"] if commits else None
     reviews = node["latestReviews"]["nodes"]
+    open_threads = [t for t in node["reviewThreads"]["nodes"] if not t["isResolved"]]
     return {
         "repo": node["repository"]["nameWithOwner"],
         "number": node["number"],
@@ -110,7 +122,8 @@ def summarize(node):
         "decision": node["reviewDecision"],
         "mergeable": node["mergeable"],
         "comments": node["comments"]["totalCount"],
-        "unresolved": sum(1 for t in node["reviewThreads"]["nodes"] if not t["isResolved"]),
+        "unresolved": len(open_threads),
+        "actionable": sum(1 for t in open_threads if last_author(t).lower() != login.lower()),
         "reviews": [{"by": r["author"]["login"] if r["author"] else "", "state": r["state"], "at": r["submittedAt"]} for r in reviews],
         "ci": summarize_checks(rollup),
         "_ai": ai_evidence(node, rollup),
@@ -131,7 +144,7 @@ def attach_actions(prs, actions):
         sent = mine.get("ai_review")
         sent_now = bool(sent and sent.get("sha") == p["sha"])
         done = evidence["on_head"] or evidence["check"] == "SUCCESS" or (sent_now and any(t >= sent["at"] for t in evidence["finished"]))
-        p["ai"] = {"reviewed": done, "sent": sent_now, "sent_at": sent["at"] if sent_now else None}
+        p["ai"] = {"reviewed": done, "sent": sent_now or evidence["check"] == "RUNNING", "sent_at": sent["at"] if sent_now else None}
         own = mine.get("self_review")
         p["self_reviewed"] = bool(own and own.get("sha") == p["sha"])
     for key in [k for k in actions if k not in live]:
@@ -172,26 +185,30 @@ def same(row, repo, number):
 
 
 def read_rows(folder):
-    path = Path(folder) / PRS_FILE
     try:
-        text = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return []
-    except OSError:
+        items = timeline.load(folder)["items"]
+    except (timeline.TimelineError, OSError):
         return None
-    text = re.sub(r"^\s*//.*$", "", text, flags=re.M)
+    rows = []
+    for item in items:
+        found = PR_URL.search(item.get("pr") or "") if item.get("kind") == "pr" else None
+        if found:
+            rows.append({"url": item["pr"], "repo": found.group(1), "number": int(found.group(2)), "watch": bool(item.get("watch")), "item": item["id"]})
+    return rows
+
+
+def legacy_rows(folder):
     try:
+        text = (Path(folder) / ".prs.jsonc").read_text(encoding="utf-8")
+        text = re.sub(r"^\s*//.*$", "", text, flags=re.M)
         rows = json.loads(text).get("prs") or []
-    except (ValueError, AttributeError):
-        return None
+    except (OSError, ValueError, AttributeError):
+        return []
     return [r for r in rows if isinstance(r, dict)]
 
 
-def write_rows(folder, rows):
-    path = Path(folder) / PRS_FILE
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(PRS_HEADER + json.dumps({"prs": rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+def task_folders(work_root):
+    return sorted(p.parent for p in Path(work_root).glob("*/" + timeline.FILE))
 
 
 def watch_messages(prs, watched, now, previous):
@@ -264,7 +281,7 @@ class Watcher:
         search = f"is:pr is:open archived:false author:{login} {self.extra_query}".strip()
         out = self._gh("api", "graphql", "-f", "query=" + QUERY, "-f", f"q={search}")
         nodes = [n for n in json.loads(out)["data"]["search"]["nodes"] if n]
-        prs = sorted((summarize(n) for n in nodes), key=lambda p: p["updated"], reverse=True)
+        prs = sorted((summarize(n, login) for n in nodes), key=lambda p: p["updated"], reverse=True)
         return {"login": login, "prs": prs}
 
     def refresh(self):
@@ -277,6 +294,7 @@ class Watcher:
             fetched = None
             error = str(e)
         watched = self.watched()
+        gone, vanished, messages = [], [], []
         with self.lock:
             if fetched is None:
                 self.data.update(error=error, errored=started)
@@ -293,17 +311,17 @@ class Watcher:
                 self.data = fetched
                 messages, vanished = watch_messages(fetched["prs"], watched, now, previous)
             self._save()
-            if fetched is not None:
-                for repo, number in gone:
-                    self.record_closed(repo, number)
-                for key in vanished:
-                    self.clear_watch(key)
-                for task, text in messages:
-                    try:
-                        if self.notify:
-                            self.notify(task, text)
-                    except Exception as e:
-                        works.log("PR の通知に失敗", e)
+        if fetched is not None:
+            for repo, number in gone:
+                self.record_closed(repo, number)
+            for key in vanished:
+                self.clear_watch(key)
+            for task, text in messages:
+                try:
+                    if self.notify:
+                        self.notify(task, text)
+                except Exception as e:
+                    works.log("PR の通知に失敗", e)
 
     def lookup_closed(self, repo, number):
         try:
@@ -355,64 +373,39 @@ class Watcher:
     def folder(self, task):
         return Path(self.work_root) / task
 
-    def edit_rows(self, task, change):
-        folder = self.folder(task)
-        if not folder.is_dir():
-            return 404, "作業が見つかりません"
-        with open(folder / LOCK, "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            rows = read_rows(folder)
-            if rows is None:
-                return 500, ".prs.jsonc が読めません"
-            result = change(rows)
-            if result is not None:
-                return result
-            write_rows(folder, rows)
-        return 200, None
-
     def add_pr(self, task, url):
         found = PR_URL.search(url or "")
         if not found:
             return 400, "GitHub の PR の URL ではありません"
+        if not self.folder(task).is_dir():
+            return 404, "作業が見つかりません"
         repo, number = found.group(1), int(found.group(2))
         if not self.live(repo, number):
             self.record_closed(repo, number)
-
-        def change(rows):
-            if any(same(r, repo, number) for r in rows):
-                return None
-            rows.append({"url": f"https://{found.group(0)}", "repo": repo, "number": number, "added": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
-
-        return self.edit_rows(task, change)
-
-    def remove_pr(self, task, repo, number):
-        def change(rows):
-            rows[:] = [r for r in rows if not same(r, repo, number)]
-
-        return self.edit_rows(task, change)
+        return 200, None
 
     def set_watch(self, task, repo, number, on):
         if on and not self.live(repo, number):
             return 400, "取得できていない PR は監視できません。自分が author の open な PR だけです"
-
-        def change(rows):
-            row = next((r for r in rows if same(r, repo, number)), None)
-            if row is None:
-                return 404, "この作業にその PR がありません"
-            if on:
-                row["watch"] = True
-            else:
-                row.pop("watch", None)
-
-        return self.edit_rows(task, change)
+        folder = self.folder(task)
+        if not folder.is_dir():
+            return 404, "作業が見つかりません"
+        row = next((r for r in read_rows(folder) or [] if same(r, repo, number)), None)
+        if row is None:
+            return 404, "この作業にその PR がありません"
+        try:
+            timeline.apply(str(folder), [{"op": "set", "id": row["item"], "fields": {"watch": bool(on)}}], "ai")
+        except timeline.TimelineError as e:
+            return e.status, e.message
+        return 200, None
 
     def watched(self):
         out = {}
-        for path in sorted(Path(self.work_root).glob("*/.prs.jsonc")):
-            for row in read_rows(path.parent) or []:
+        for folder in task_folders(self.work_root):
+            for row in read_rows(folder) or []:
                 key = row_key(row)
                 if key and row.get("watch"):
-                    out.setdefault(key, []).append(path.parent.name)
+                    out.setdefault(key, []).append(folder.name)
         return out
 
     def watched_counts(self):
@@ -427,6 +420,34 @@ class Watcher:
             repo, _, number = key.rpartition("#")
             self.set_watch(task, repo, int(number), False)
 
+    def migrate_legacy(self):
+        marker = self.state_file.with_name("prs-migrated")
+        if marker.exists():
+            return 0
+        added = 0
+        folders = sorted(set(task_folders(self.work_root)) | {f.parent for f in Path(self.work_root).glob('*/.prs.jsonc')})
+        for folder in folders:
+            have = {row_key(r): r for r in read_rows(folder) or []}
+            ops = []
+            for row in legacy_rows(folder):
+                key = row_key(row)
+                found = PR_URL.search(str(row.get("url") or ""))
+                if not key or not found:
+                    continue
+                if key not in have:
+                    ops.append({"op": "add", "kind": "pr", "title": f"{found.group(1).split('/')[-1]} #{found.group(2)}", "pr": f"https://github.com/{found.group(1)}/pull/{found.group(2)}", "watch": bool(row.get("watch"))})
+                elif row.get("watch") and not have[key]["watch"]:
+                    ops.append({"op": "set", "id": have[key]["item"], "fields": {"watch": True}})
+            if ops:
+                try:
+                    timeline.apply(str(folder), ops, "ai")
+                    added += len(ops)
+                except timeline.TimelineError as e:
+                    works.log("PR の一覧の移行に失敗", folder.name, e.message)
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(time.strftime("%Y-%m-%dT%H:%M:%S%z"), encoding="utf-8")
+        return added
+
     def merge_flag(self, repo):
         info = json.loads(self._gh("api", f"repos/{repo}"))
         for flag, key in (("--squash", "allow_squash_merge"), ("--merge", "allow_merge_commit"), ("--rebase", "allow_rebase_merge")):
@@ -434,7 +455,7 @@ class Watcher:
                 return flag
         raise RuntimeError("使えるマージ方法がありません")
 
-    def act(self, repo, number, action):
+    def act(self, repo, number, action, reviewers=None):
         pr = self.find(repo, number)
         if pr is None:
             return 404, "一覧にない PR です"
@@ -451,6 +472,13 @@ class Watcher:
                 if not pr["draft"]:
                     return 409, "draft ではありません"
                 self._gh("pr", "ready", str(number), *ref)
+                names = [n for n in (reviewers or []) if n.lower() != (self.data.get("login") or "").lower()]
+                if names:
+                    try:
+                        self._gh("pr", "edit", str(number), *ref, "--add-reviewer", ",".join(names))
+                    except RuntimeError as e:
+                        threading.Thread(target=self.refresh, daemon=True).start()
+                        return 502, f"Ready にしましたが、レビュアーを付けられませんでした: {e}"
             elif action == "merge":
                 if pr["draft"] or pr["decision"] != "APPROVED" or pr["ci"]["state"] != "SUCCESS" or pr["mergeable"] != "MERGEABLE":
                     return 409, "マージできる状態ではありません"
@@ -470,11 +498,11 @@ class Watcher:
 
 def task_links(work_root):
     links = {}
-    for path in sorted(Path(work_root).glob("*/.prs.jsonc")):
-        for row in read_rows(path.parent) or []:
+    for folder in task_folders(work_root):
+        for row in read_rows(folder) or []:
             key = row_key(row)
             if key:
-                links.setdefault(key, []).append(path.parent.name)
+                links.setdefault(key, []).append(folder.name)
     return links
 
 

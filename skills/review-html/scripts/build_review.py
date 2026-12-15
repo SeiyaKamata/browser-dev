@@ -399,6 +399,21 @@ def cmd_init(a):
     print(f"\n雛形を {a.out_dir} に書いた。")
 
 
+def sources_of(worktree, paths, diff):
+    deleted = set(re.findall(r"^diff --git a/(.+?) b/.+\ndeleted file mode", diff, re.M))
+    out = {}
+    for path in paths:
+        if path in deleted:
+            continue
+        try:
+            text = git(worktree, "show", "HEAD:" + path)
+        except Exception:
+            continue
+        if "\0" not in text:
+            out[path] = text
+    return out
+
+
 def cmd_build(a):
     base = resolve_base(a.worktree, a.base)
     _, whole = collect(a.worktree, base)
@@ -406,9 +421,20 @@ def cmd_build(a):
     prefix = common_prefix(paths)
     full = expander(paths, prefix)
     meta = load(a.meta) or {}
+    for path, entry in (meta.get("fgraph") or {}).items():
+        funcs = entry.get("funcs") or []
+        if len(funcs) >= 2 and not any(f.get("usedBy") or f.get("uses") for f in funcs):
+            print("警告: %s は関数が %d 個あるが usedBy と uses が空。関数の図が縦一列になる。呼び出し元を grep で確かめて埋める" % (path, len(funcs)), file=sys.stderr)
+    for key in ("summary", "focus"):
+        if isinstance(meta.get(key), str):
+            print("警告: meta.json の %s は文字列の配列で書く。文字列だったので 1 要素の配列として扱う" % key, file=sys.stderr)
+            meta[key] = [meta[key]]
     graph = load(a.graph) or {}
     expand_meta(meta, full)
     expand_graph(graph, full)
+    if meta.get("figureFile") and a.meta:
+        fpath = os.path.join(os.path.dirname(os.path.abspath(a.meta)), meta["figureFile"])
+        meta["figure"] = {"title": meta.get("figureTitle", "図解"), "html": open(fpath, encoding="utf-8").read()}
     tracked = git(a.worktree, "ls-files").split("\n")
     attach_precedents(a.worktree, meta, tracked)
     data = {
@@ -417,6 +443,7 @@ def cmd_build(a):
         "head": git(a.worktree, "rev-parse", "HEAD").strip(),
         "prefix": prefix,
         "all": whole,
+        "src": sources_of(a.worktree, paths, whole),
         "fnr": ranges_for(a.worktree, paths),
         "graph": graph,
         "meta": meta,

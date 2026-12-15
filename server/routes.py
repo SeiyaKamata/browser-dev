@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import command_queue
 import terminal
+import archive
 import timeline
 import prs
 import works
@@ -17,10 +18,10 @@ from snapshot import list_works, overview, read_small, work_detail
 
 WORK_DETAIL = re.compile(r"^/api/works/([^/]+)$")
 WORK_PRS = re.compile(r"^/api/works/([^/]+)/prs$")
-WORK_PRS_OP = re.compile(r"^/api/works/([^/]+)/prs/(watch|add|remove|act)$")
+WORK_PRS_OP = re.compile(r"^/api/works/([^/]+)/prs/(watch|add|act)$")
 WORK_PRS_CANDIDATES = re.compile(r"^/api/works/([^/]+)/prs/candidates$")
 WORK_API = re.compile(r"^/api/works/([^/]+)/(comments|interrupt|cancel|permission)$")
-WORK_EXTRA = re.compile(r"^/api/works/([^/]+)/(model|attach|timeline)(?:/([A-Za-z0-9_-]{1,64}))?$")
+WORK_EXTRA = re.compile(r"^/api/works/([^/]+)/(model|title|reviewers|attach|timeline|archive)(?:/([A-Za-z0-9_-]{1,64}))?$")
 PTY_POST = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/(input|resize|kill)$")
 PTY_STREAM = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/stream$")
 MAX_ATTACH = 15 * 1024 * 1024
@@ -76,7 +77,7 @@ class Routes:
             return self.api_get(path)
         if self.scope == "app" and path == "/index.html":
             return self.serve_file("index.html", web=True)
-        if self.scope == "app" and (path == "/prs.html" or path.startswith("/ui/")):
+        if self.scope == "app" and path.startswith("/ui/"):
             return self.serve_file(path[1:])
         self.send_json(404, {"error": "not found"})
 
@@ -124,6 +125,11 @@ class Routes:
                 detail["state"] = {**detail["state"], "permissions": []}
             return self.send_json(200, detail)
         m = WORK_EXTRA.match(path)
+        if m and m.group(2) == "reviewers" and not m.group(3):
+            folder = self.manager.resolve(m.group(1))
+            if not folder:
+                return self.send_json(404, {"error": "unknown work"})
+            return self.send_json(200, {"reviewers": works.read_reviewers(folder), "candidates": works.candidate_reviewers(self.settings_path)})
         if m and m.group(2) == "model" and not m.group(3):
             folder = self.manager.resolve(m.group(1))
             if not folder:
@@ -216,6 +222,16 @@ class Routes:
             works.write_json_atomic(str(self.work_root / "board.json"), body)
             works.HUB.publish(kind="board")
             return self.send_json(200, {"ok": True})
+        if path == "/api/works/new":
+            title, repo = body.get("title"), body.get("repo", "")
+            if not (isinstance(title, str) and isinstance(repo, str)):
+                return self.send_json(400, {"error": "bad request"})
+            name = works.create_work(title.strip(), repo.strip(), works.read_template(self.settings_path))
+            if not name:
+                return self.send_json(400, {"error": "title required"})
+            self.audit("work-new", name=name)
+            works.HUB.publish(kind="meta")
+            return self.send_json(200, {"ok": True, "name": name})
         if path == "/api/queue/preset":
             key = body.get("key")
             preset = self.presets.get(key) if isinstance(key, str) else None
@@ -299,6 +315,20 @@ class Routes:
                 return self.send_json(e.status, {"error": e.message, **e.extra})
             self.audit("timeline", work=name, ops=len(body["ops"]), rev=result["rev"])
             return self.send_json(200, result)
+        if kind == "reviewers":
+            names = body.get("reviewers")
+            if not isinstance(names, list):
+                return self.send_json(400, {"error": "reviewers required"})
+            saved = works.set_reviewers(folder, names)
+            self.audit("reviewers", work=name, count=len(saved))
+            return self.send_json(200, {"reviewers": saved})
+        if kind == "archive":
+            try:
+                count = archive.move(folder, body.get("names"), bool(body.get("restore")))
+            except archive.ArchiveError as e:
+                return self.send_json(e.status, {"error": e.message})
+            self.audit("archive", work=name, count=count, restore=bool(body.get("restore")))
+            return self.send_json(200, {"ok": True, "count": count})
         if kind == "model":
             if self.scope != "app":
                 return self.send_json(403, {"error": "ui only"})
@@ -307,6 +337,15 @@ class Routes:
             works.write_json_atomic(os.path.join(folder, works.MODEL_FILE), {"model": model, "effort": effort})
             self.audit("model", work=name, model=model, effort=effort)
             return self.send_json(200, {"model": model, "effort": effort})
+        if kind == "title":
+            if self.scope != "app":
+                return self.send_json(403, {"error": "ui only"})
+            title = body.get("title")
+            if not isinstance(title, str) or not title.strip():
+                return self.send_json(400, {"error": "title required"})
+            title = works.set_title(folder, title)
+            self.audit("title", work=name, title=title)
+            return self.send_json(200, {"title": title})
         if kind == "attach":
             ext = str(body.get("ext", "")).lower()
             try:
@@ -366,12 +405,10 @@ class Routes:
                 status, message = self.prs.add_pr(task, body["url"].strip())
             elif not (isinstance(repo, str) and isinstance(number, int)):
                 return self.send_json(400, {"error": "bad request"})
-            elif op == "remove":
-                status, message = self.prs.remove_pr(task, repo, number)
             elif op == "act":
                 if body.get("action") not in ("ai_review", "ready", "merge"):
                     return self.send_json(400, {"error": "bad request"})
-                status, message = self.prs.act(repo, number, body["action"])
+                status, message = self.prs.act(repo, number, body["action"], works.read_reviewers(folder))
                 self.audit("pr-action", repo=repo, number=number, action=body["action"], status=status)
             elif isinstance(body.get("on"), bool):
                 status, message = self.prs.set_watch(task, repo, number, body["on"])
@@ -435,6 +472,6 @@ def make_handler(app):
         hosts={f"{HOST}:{port}": "app", f"{HOST}:{artifact_port}": "artifacts"},
         ports={port: "app", artifact_port: "artifacts"},
         cookie_name="bdev_token", queue=app["queue"], sessions=app["sessions"], presets=app["presets"], prs=app["prs"],
-        audit_path=app["audit"],
+        audit_path=app["audit"], settings_path=app["settings"],
     )
     return type("Handler", (Routes, BaseHandler), attrs)

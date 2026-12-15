@@ -2,15 +2,6 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I ${CLAUDE_PLUGIN_ROOT}/render/render.py --hook"
-          }
-        ]
-      },
-      {
         "matcher": "Bash",
         "hooks": [
           {

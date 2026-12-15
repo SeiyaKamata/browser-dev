@@ -28,6 +28,9 @@ h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
 .prit .st.done::before, .prit .st.fail::before, .prit .st.wait::before, .prit .st.now::before, .prit .st.run::before { background: var(--k-ok); }
 .prit .st i { position: relative; z-index: 1; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--k-line); background: var(--card); }
 .prit .st.local { cursor: pointer; }
+.prit .st .evs { display: flex; gap: 4px; }
+.prit .st .ev { color: var(--k-accent); display: inline-flex; padding: 1px; border-radius: 4px; }
+.prit .st .ev:hover { background: var(--k-accent-soft); }
 .prit .st.local:hover span { color: var(--fg); }
 .prit .st.skip i { border-color: var(--k-muted); background: transparent; position: relative; }
 .prit .st.skip i::after { content: ""; position: absolute; left: 1px; right: 1px; top: 4px; height: 2px; background: var(--k-muted); transform: rotate(-45deg); }
@@ -53,14 +56,42 @@ h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
 .empty { padding: 24px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
 
 .tl { margin: 0 0 36px; }
-.tl .tlhead { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
-.tl .tlhead h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 700; flex: 1; }
-.fhead { margin: 28px 0 8px; font-size: 14px; color: var(--muted); font-weight: 700; }
+.tl .tlhead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 8px; }
+.tl .tlhead h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 700; flex: 1; white-space: nowrap; }
+.rv { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; width: 100%; }
+.rv .lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+.rv .rc { padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--chip); color: var(--fg); font: inherit; font-size: 12px; line-height: 22px; cursor: pointer; }
+.rv .rc.on { background: var(--k-accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.rv .rc.on::before { content: "✓ "; }
+.rv .rc.x::after { content: " ×"; color: var(--muted); }
+.rv .none { color: var(--muted); font-size: 12px; }
+.rv .add { padding: 0 8px; border: 1px dashed var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 12px; line-height: 22px; cursor: pointer; }
+.rv .menu { position: absolute; z-index: 5; left: 0; top: 100%; margin-top: 6px; width: 300px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--k-raised, var(--bg)); box-shadow: var(--k-shadow-pop); }
+.rv .menu .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv .menu input { width: 100%; margin-top: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; }
+.rv .menu input:focus { outline: none; border-color: var(--accent); }
+.rv .menu .hits { margin-top: 6px; max-height: 168px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.rv .menu .hits button { display: block; width: 100%; padding: 5px 10px; border: 0; background: none; color: var(--fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.rv .menu .hits button:hover { background: var(--chip); }
+.rv .menu .hits .nohit { padding: 6px 10px; color: var(--muted); font-size: 13px; }
+.fhead { display: flex; align-items: center; gap: 10px; margin: 28px 0 8px; font-size: 14px; color: var(--muted); font-weight: 700; }
+.card .arch { opacity: 0; }
+.card:hover .arch, .card:focus-within .arch { opacity: 1; }
+.archived { margin: 24px 0 0; color: var(--muted); font-size: 13px; }
+.archived summary { cursor: pointer; font-weight: 700; }
+.arow { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.arow .an { flex: 1; min-width: 0; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arow .af { color: var(--muted); font-size: 12px; }
 .it .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .tl .note { color: var(--muted); font-size: 12px; }
 .tl .warn { padding: 6px 10px; margin: 0 0 8px; border: 1px solid #d29922; border-radius: 6px; font-size: 12px; }
 .line { position: relative; margin: 6px 0 0 8px; padding-left: 18px; border-left: 2px solid var(--line); }
 .it.ghosted { opacity: .35; }
+.it.t-attn { background: color-mix(in srgb, var(--k-danger) 10%, var(--card)); box-shadow: inset 3px 0 0 var(--k-danger); }
+.it.t-human { background: color-mix(in srgb, var(--k-human) 12%, var(--card)); box-shadow: inset 3px 0 0 var(--k-human); }
+.it.t-run { background: color-mix(in srgb, var(--k-accent) 9%, var(--card)); box-shadow: inset 3px 0 0 var(--k-accent); }
+.it.t-done { box-shadow: inset 3px 0 0 var(--k-ok); }
+.it.t-done > :not(.side) { opacity: .62; }
 .it:hover { background: var(--k-surface-hover); }
 .it { cursor: pointer; }
 .it.grp .gchev { color: var(--muted); width: 18px; text-align: center; line-height: 24px; }
@@ -95,7 +126,6 @@ h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
 .it.s-doing::before { border-color: var(--accent); background: var(--accent); }
 .it.s-done::before { border-color: #1a7f37; background: #1a7f37; }
 .it.s-blocked::before { border-color: #cf222e; background: #cf222e; }
-.it.k-gate::before { border-radius: 2px; transform: rotate(45deg); }
 .inl { box-sizing: border-box; width: 100%; font: inherit; color: inherit; line-height: inherit; padding: 0 0 1px; margin: 0; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; outline: none; resize: none; overflow: hidden; display: block; }
 .it .trow .inl { flex: 1; min-width: 0; }
 .it .dtext + .inl, .it .dbody .inl { padding: 2px 6px 1px; }
@@ -153,8 +183,7 @@ body.dragging .gap .plus { display: none; }
 
   const tl = document.getElementById("tl");
   const STATUS = [["todo", "未着手"], ["doing", "作業中"], ["done", "完了"], ["blocked", "止まり"]];
-  const KIND = [["step", "手順"], ["gate", "関門"], ["note", "メモ"]];
-  const KIND_ADD = [...KIND, ["pr", "PR"]];
+  const KIND_ADD = [["step", "手順"], ["pr", "PR"]];
   let list = [];
   let doc = { rev: -1, items: [] };
   let notice = "";
@@ -178,7 +207,6 @@ body.dragging .gap .plus { display: none; }
       doc = next;
       docReady = true;
       draw();
-      migratePrs();
     } catch {}
   }
 
@@ -266,26 +294,18 @@ body.dragging .gap .plus { display: none; }
       view.addEventListener("click", () => inline(view, value, (v) => edit({ [key]: v }), multi));
       return row(label, [view]);
     };
-    const kinds = tag("div", { className: "k-seg" }, KIND.map(([v, t]) => {
-      const b = tag("button", { textContent: t, className: item.kind === v ? "on" : "" });
-      b.addEventListener("click", () => { if (item.kind !== v) edit({ kind: v }); });
-      return b;
-    }));
     const files = (item.files || []).map((f) => chipWithRemove(fileChip(f), () => edit({ files: item.files.filter((x) => x !== f) })));
     const filesAdd = picker("＋ 成果物を紐づける", list.filter((f) => !(item.files || []).includes(f.name)).map((f) => [f.name, f.title && f.title !== f.name ? `${f.title}　${f.name}` : f.name]), (name) => edit({ files: [...(item.files || []), name] }));
     return tag("div", { className: "detail" }, [
-      row("種類", [kinds]),
       row("担当", [tag("div", { className: "k-seg" }, [["ai", "AI"], ["human", "人"]].map(([v, t]) => {
-        const b = tag("button", { textContent: t, className: (item.owner || (item.kind === "gate" ? "human" : "ai")) === v ? "on" : "" });
-        b.addEventListener("click", () => { if ((item.owner || (item.kind === "gate" ? "human" : "ai")) !== v) edit({ owner: v }); });
+        const b = tag("button", { textContent: t, className: (item.owner || "ai") === v ? "on" : "" });
+        b.addEventListener("click", () => { if ((item.owner || "ai") !== v) edit({ owner: v }); });
         return b;
       }))]),
-      text("group", "グループ", "＋ グループ名を書く", false),
       text("instruction", "人の指示", "＋ AI への指示を書く", true),
       text("body", "本文", "＋ 本文を書く", true),
       text("result", "結果", "＋ 結果を書く", false),
       row("成果物", [...files, ...(filesAdd ? [filesAdd] : [])]),
-      text("pr", "PR", "＋ PR の URL を書く", false),
     ]);
   }
 
@@ -309,10 +329,10 @@ body.dragging .gap .plus { display: none; }
     const handle = tag("span", { className: "grip", textContent: "⠿", title: "ドラッグで並べ替え", draggable: true });
     const title = tag("span", { className: "tt", textContent: item.title, title: open.has(item.id) ? "クリックで直す" : "" });
     title.addEventListener("click", (e) => { if (open.has(item.id)) { e.stopPropagation(); inline(title, item.title, (v) => edit({ title: v })); } });
-    const ownerOf = (i) => i.owner || (i.kind === "gate" ? "human" : "ai");
+    const ownerOf = (i) => i.owner || "ai";
     const owner = tag("button", { className: `k-chip ${ownerOf(item)}`, textContent: ownerOf(item) === "human" ? "人" : "AI", title: ownerOf(item) === "human" ? "人が行う。クリックで AI に切り替え" : "AI が行う。クリックで人に切り替え" });
     owner.addEventListener("click", () => edit({ owner: ownerOf(item) === "human" ? "ai" : "human" }));
-    const trow = tag("div", { className: "trow" }, [owner, ...(item.kind !== "step" ? [tag("span", { className: `k-chip ${item.kind === "gate" ? "gate" : ""}`, textContent: item.kind === "gate" ? "関門" : "メモ" })] : []), title]);
+    const trow = tag("div", { className: "trow" }, [owner, ...(item.kind === "note" ? [tag("span", { className: "k-chip", textContent: "メモ" })] : []), title]);
     const del = tag("button", { className: "k-btn ghost icon sm", title: "消す" });
     del.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/></svg>';
     del.addEventListener("click", async () => { if (await ask("消しますか", `「${item.title}」を消します。`, "消す")) send([{ op: "remove", id: item.id }]); });
@@ -326,13 +346,19 @@ body.dragging .gap .plus { display: none; }
       main.append(renderDetail(item, edit));
     }
     const side = tag("div", { className: "side" });
-    if (item.kind === "gate" && item.status !== "done") {
-      const ok = tag("button", { className: "k-btn sm primary", textContent: "承認して進める" });
-      ok.addEventListener("click", () => edit({ status: "done" }));
-      side.append(ok);
+    if (item.kind === "step" && ownerOf(item) === "ai" && (item.status === "todo" || item.status === "blocked")) {
+      const go = tag("button", { className: "k-btn sm primary", textContent: "AI に頼む", title: "この作業の会話に、この手順の依頼を送ります" });
+      go.addEventListener("click", async () => {
+        go.disabled = true;
+        const detail = [item.instruction ? `指示: ${item.instruction}` : "", item.result ? `前回の結果: ${item.result}` : ""].filter(Boolean).join("\n");
+        const ok = await sayToChat(`手順書の手順「${item.title}」(${item.id}) を進めてください。始めたら bdev-timeline で状態を作業中にし、終わったら完了にして結果を書いてください。${detail ? "\n" + detail : ""}`);
+        go.textContent = ok ? "会話に送りました" : "送れませんでした";
+      });
+      side.append(go);
     }
     side.append(tag("span", { className: "acts" }, [del]));
-    const box = tag("div", { className: `it s-${item.status} k-${item.kind}` }, [handle, status, main, side]);
+    const tone = item.status === "blocked" ? "attn" : item.status === "done" ? "done" : ownerOf(item) === "human" ? "human" : item.status === "doing" ? "run" : "";
+    const box = tag("div", { className: `it s-${item.status} k-${item.kind} t-${tone}` }, [handle, status, main, side]);
     box.addEventListener("click", (e) => {
       if (e.target.closest("button, a, input, textarea, select, .grip, .detail, .dbody, .inl")) return;
       open.has(item.id) ? open.delete(item.id) : open.add(item.id);
@@ -393,7 +419,6 @@ body.dragging .gap .plus { display: none; }
       };
       const onKind = async (v) => {
         kind = v;
-        if (kind === "gate" && owner === "ai") owner = "human";
         input.placeholder = kind === "pr" ? "PR の URL を貼る。まだ無ければ、PR の名前を書いて Enter。下から選んでもよい" : "やることを書いて Enter。Esc でやめる";
         if (kind === "pr" && candidates === null) {
           candidates = [];
@@ -411,19 +436,21 @@ body.dragging .gap .plus { display: none; }
       let done = false;
       const finish = (commit) => {
         if (done) return;
-        done = true;
         const text = input.value.trim();
-        if (!commit || !text) { draw(); return; }
+        if (!commit || !text) { done = true; draw(); return; }
+        done = true;
         if (kind === "pr") {
           const m = PR_RE.exec(text);
           if (!m) { send([{ op: "add", title: text, pr: "", kind: "pr", owner: "ai", before: before || null }]); return; }
           const prUrl = `https://${m[0]}`;
-          prPost("add", { url: prUrl }).then((ok) => { if (ok) send([{ op: "add", title: `${m[1].split("/").pop()} #${m[2]}`, pr: prUrl, kind: "pr", owner: "ai", before: before || null }]).then(loadPrs); });
+          prPost("add", { url: prUrl }).then((ok) => { if (!ok) done = false; else send([{ op: "add", title: `${m[1].split("/").pop()} #${m[2]}`, pr: prUrl, kind: "pr", owner: "ai", before: before || null }]).then(loadPrs); });
           return;
         }
         send([{ op: "add", title: text, before: before || null, kind, owner }]);
       };
-      form.addEventListener("focusout", (e) => { if (!form.contains(e.relatedTarget)) finish(Boolean(input.value.trim())); });
+      let pressing = false;
+      form.addEventListener("mousedown", () => { pressing = true; setTimeout(() => { pressing = false; input.focus(); }, 0); });
+      form.addEventListener("focusout", (e) => { if (!pressing && !form.contains(e.relatedTarget)) finish(Boolean(input.value.trim())); });
       input.addEventListener("keydown", (e) => {
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === "Enter") { e.preventDefault(); finish(true); }
@@ -476,20 +503,56 @@ body.dragging .gap .plus { display: none; }
     const count = tag("span", { className: `k-chip ${status === "done" ? "ok" : status === "doing" ? "accent" : status === "blocked" ? "danger" : ""}`, textContent: `${done} / ${run.length}` });
     const main = tag("div", { className: "main" }, [tag("div", { className: "trow" }, [tag("span", { className: "tt gname", textContent: group })])]);
     if (!isOpen && now) main.append(tag("div", { className: "tmeta", textContent: `${now.status === "blocked" ? "止まり" : "いま"}: ${now.title}` }));
-    const box = tag("div", { className: `it grp s-${status}${isOpen ? " open" : ""}` }, [chev, count, main, tag("span", { className: "side" })]);
+    const box = tag("div", { className: `it grp s-${status} t-${status === "blocked" ? "attn" : status === "doing" ? "run" : status === "done" ? "done" : ""}${isOpen ? " open" : ""}` }, [chev, count, main, tag("span", { className: "side" })]);
     box.addEventListener("click", () => { groupOpen.set(group, !isOpen); draw(); });
     return box;
   }
 
+  const BOX = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5h12v3H2zM3 6.5V13h10V6.5M6.5 9.5h3"/></svg>';
+  let archived = [];
+  async function archivePost(names, restore) {
+    try {
+      const res = await fetch(`/api/works/${enc(name)}/archive`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ names, restore }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) { prNote(res.status === 404 && out.error === "not found" ? "橋が古いようです。再起動すると使えます" : out.error || `失敗しました ${res.status}`); return; }
+      notice = "";
+      await loadWork();
+    } catch { prNote("橋につながりません"); }
+  }
+  const WARN = "ほかの HTML から、このファイルへのリンクがあると、切れます。コメントは、戻すまで、場所が見つからない扱いになります。";
+
   function renderFiles() {
-    const linked = new Set(doc.items.flatMap((i) => i.files || []));
+    const linked = new Set(doc.items.flatMap((i) => [...(i.files || []), ...Object.values(i.evidence || {}).flat()]));
     const rest = list.filter((f) => !linked.has(f.name)).sort((a, b) => kindOf(a.name)[2] - kindOf(b.name)[2] || b.mtime - a.mtime);
-    files.replaceChildren(...(rest.length ? [tag("h2", { className: "fhead", textContent: "手順に紐づいていない成果物" })] : []), ...rest.map((f) => {
+    const nodes = [];
+    if (rest.length) {
+      const all = tag("button", { className: "k-btn ghost sm", textContent: "まとめてアーカイブ" });
+      all.addEventListener("click", async () => { if (await ask("アーカイブしますか", `${rest.length} 件の成果物を、アーカイブに移します。${WARN}`, "アーカイブする")) archivePost(rest.map((f) => f.name), false); });
+      nodes.push(tag("h2", { className: "fhead" }, [tag("span", { textContent: "手順に紐づいていない成果物" }), all]));
+    }
+    for (const f of rest) {
       const meta = tag("div", { className: "meta" }, [tag("span", { textContent: when(f.mtime) })]);
       if (f.open) meta.append(tag("span", { className: "badge", textContent: `未返信 ${f.open}` }));
       else if (f.comments) meta.append(tag("span", { textContent: `コメント ${f.comments}` }));
-      return tag("a", { className: "card", href: `./${enc(f.name)}` }, [tag("span", { className: "kind", textContent: kindOf(f.name)[1] }), tag("span", { className: "name", textContent: f.title || f.name }), tag("span", { className: "file", textContent: f.name }), meta]);
-    }));
+      const arch = tag("button", { className: "k-btn ghost icon sm arch", title: "アーカイブする" });
+      arch.innerHTML = BOX;
+      arch.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (await ask("アーカイブしますか", `「${f.title || f.name}」を、アーカイブに移します。${WARN}`, "アーカイブする")) archivePost([f.name], false);
+      });
+      meta.append(arch);
+      nodes.push(tag("a", { className: "card", href: `./${enc(f.name)}` }, [tag("span", { className: "kind", textContent: kindOf(f.name)[1] }), tag("span", { className: "name", textContent: f.title || f.name }), tag("span", { className: "file", textContent: f.name }), meta]));
+    }
+    if (archived.length) {
+      const rows = archived.map((a) => {
+        const back = tag("button", { className: "k-btn sm", textContent: "戻す" });
+        back.addEventListener("click", () => archivePost([a.name], true));
+        return tag("div", { className: "arow" }, [tag("span", { className: "an", textContent: a.title || a.name }), tag("span", { className: "af", textContent: a.name }), back]);
+      });
+      nodes.push(tag("details", { className: "archived" }, [tag("summary", { textContent: `アーカイブ (${archived.length})` }), ...rows]));
+    }
+    files.replaceChildren(...nodes);
   }
 
   const prAgo = (iso) => {
@@ -499,10 +562,12 @@ body.dragging .gap .plus { display: none; }
     if (sec < 129600) return `${Math.round(sec / 3600)} 時間前`;
     return `${Math.round(sec / 86400)} 日前`;
   };
+  const actionableOf = (p) => (p.actionable ?? p.unresolved);
   const prState = (p) => {
     if (p.ci.pending > 0 || p.ci.state === "PENDING") return ["CI 実行中", "accent"];
     if (p.ci.failed.length || p.ci.state === "FAILURE" || p.ci.state === "ERROR" || p.mergeable === "CONFLICTING") return ["要修正", "danger"];
-    if (p.unresolved > 0 || p.decision === "CHANGES_REQUESTED") return ["指摘対応", "danger"];
+    if (actionableOf(p) > 0 || p.decision === "CHANGES_REQUESTED") return ["指摘対応", "danger"];
+    if (p.unresolved > 0) return ["再レビュー待ち", ""];
     if (p.draft) return ["draft", ""];
     if (p.decision === "APPROVED") return ["approve 済み", "ok"];
     return ["レビュー待ち", ""];
@@ -511,6 +576,7 @@ body.dragging .gap .plus { display: none; }
   const prKey = (repo, number) => `${repo.toLowerCase()}#${number}`;
   const prKeyOf = (urlText) => { const m = PR_RE.exec(urlText || ""); return m ? prKey(m[1], m[2]) : ""; };
   const TRASH = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/></svg>';
+  const DOC = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8h5l3 3v9.4H4zM9 1.8v3h3M6 8h4M6 10.6h4"/></svg>';
   const prNote = (text) => { notice = text || ""; draw(); };
   const prPost = async (op, body) => {
     try {
@@ -521,8 +587,9 @@ body.dragging .gap .plus { display: none; }
       return true;
     } catch { prNote("橋につながりません"); return false; }
   };
-  const STAGES = ["実装", "ローカル AI レビュー", "ローカル QA", "自分のレビュー", "PR 作成", "CI", "AI レビュー", "Ready", "承認", "マージ済み"];
-  const LOCAL = ["impl", "rabbit", "qa", "self"];
+  const STAGES = ["実装", "ローカル AI レビュー", "PR 作成", "CI", "AI レビュー", "指摘対応", "自分のレビュー", "Ready", "承認", "マージ済み"];
+  const LOCAL = ["impl", "rabbit", "", "", "", "", "self", "", "", ""];
+  const STAGE_IDS = ["impl", "rabbit", "create", "ci", "ai", "fix", "self", "ready", "approval", "merged"];
   const NEXT = { todo: "doing", doing: "done", done: "skip", skip: "todo" };
   function prStages(p, local = {}) {
     const mark = (key, auto) => {
@@ -535,25 +602,27 @@ body.dragging .gap .plus { display: none; }
     const ciFail = ci.failed?.length || ci.state === "FAILURE" || ci.state === "ERROR" || Boolean(p && p.mergeable === "CONFLICTING");
     const ciRun = ci.pending > 0 || ci.state === "PENDING";
     let ai = "todo";
-    if (p) ai = p.ai?.reviewed ? (p.draft && p.unresolved > 0 ? "fail" : "done") : p.ai?.sent ? "run" : "todo";
+    if (p) ai = p.ai?.reviewed ? "done" : p.ai?.sent ? "run" : "todo";
+    let fix = "todo";
+    if (p) fix = p.merged ? "done" : ai === "todo" || ai === "run" ? "todo" : p.draft && actionableOf(p) > 0 ? "fail" : "done";
     let approval = "todo";
     if (p && p.merged) approval = "done";
-    else if (p && !p.draft) approval = p.decision === "APPROVED" ? "done" : p.decision === "CHANGES_REQUESTED" || p.unresolved > 0 ? "fail" : "wait";
+    else if (p && !p.draft) approval = p.decision === "APPROVED" ? "done" : p.decision === "CHANGES_REQUESTED" || actionableOf(p) > 0 ? "fail" : "wait";
     const states = [
       mark("impl", Boolean(p)),
       mark("rabbit", Boolean(p && p.merged)),
-      mark("qa", Boolean(p && p.merged)),
-      mark("self", Boolean(p && p.self_reviewed)),
       p ? "done" : "todo",
       !p ? "todo" : ciFail ? "fail" : ciRun ? "run" : ci.state === "SUCCESS" ? "done" : "todo",
       ai,
+      fix,
+      mark("self", Boolean(p && p.self_reviewed)),
       !p ? "todo" : p.draft ? "todo" : "done",
       approval,
       p && p.merged ? "done" : "todo",
     ];
-    const from = p ? 4 : 0;
+    const from = p ? 2 : 0;
     const first = states.findIndex((x, i) => i >= from && (x === "todo" || x === "run"));
-    return STAGES.map((name, i) => ({ name, key: LOCAL[i] || "", state: states[i] === "todo" && i === first ? "now" : states[i] }));
+    return STAGES.map((name, i) => ({ name, id: STAGE_IDS[i], key: LOCAL[i] || "", state: states[i] === "todo" && i === first ? "now" : states[i] }));
   }
 
   async function sayToChat(text) {
@@ -571,19 +640,19 @@ body.dragging .gap .plus { display: none; }
     if (planned) {
       if (!fin(st("impl"))) return null;
       if (!fin(st("rabbit"))) return chat("ローカル AI レビューを頼む", `${t} の、ローカルでの AI レビューをしてください。CodeRabbit CLI があれば使い、指摘に対応してください。終わったら bdev-timeline stage ${item.id} rabbit done で印を付けてください。`);
-      if (!fin(st("qa"))) return chat("ローカル QA を頼む", `${t} の、ローカル QA をしてください。計画のシナリオに沿って動作を確かめ、結果を会話に書いてください。終わったら bdev-timeline stage ${item.id} qa done で印を付けてください。`);
-      if (!fin(st("self"))) return chat("diff HTML を頼む", `${t} の差分を、私がレビューするための diff HTML にしてください。`);
       return chat("PR 作成を頼む", `${t} の PR を作ってください。draft で作り、作ったら URL を手順書に紐づけてください。`);
     }
     if (!live) return null;
     const url = item.pr;
-    if (stages[5].state === "fail") return chat("CI の修正を頼む", `PR ${url} の CI が失敗しているか、競合しています。原因を調べて直してください。`);
-    if (!fin(st("self"))) return chat("diff HTML を頼む", `${t} の差分を、私がレビューするための diff HTML にしてください。`);
-    const ai = stages[6].state;
-    if (ai === "todo") return { label: "@coderabbitai review を投稿", act: "ai_review", confirm: ["コメントを投稿しますか", "PR に「@coderabbitai review」を投稿します。", "投稿する"] };
-    if (ai === "fail") return chat("指摘対応を頼む", `PR ${url} の未解決の指摘に、対応してください。`);
+    if (stages[3].state === "fail") return chat("CI の修正を頼む", `PR ${url} の CI が失敗しているか、競合しています。原因を調べて直してください。`);
+    const ai = stages[4].state;
+    const fix = stages[5].state;
+    if (ai === "todo" || ai === "now") return { label: "@coderabbitai review を投稿", act: "ai_review", confirm: ["コメントを投稿しますか", "PR に「@coderabbitai review」を投稿します。", "投稿する"] };
     if (ai === "run") return null;
-    if (live.draft) return { label: "Ready にする", act: "ready", confirm: ["Ready にしますか", "draft を外して、Ready for review にします。", "Ready にする"] };
+    if (fix === "fail") return chat("指摘対応を頼む", `PR ${url} の未解決の指摘に、対応してください。`);
+    if (fix === "run") return null;
+    if (!fin(st("self"))) return chat("diff HTML を頼む", `${t} の差分を、私がレビューするための diff HTML にしてください。`);
+    if (live.draft) return { label: "Ready にする", act: "ready", confirm: ["Ready にしますか", `draft を外して、Ready for review にします。${reviewers.length ? `レビュアー: ${reviewers.join("、")}` : "レビュアーは未設定です。付けずに Ready にします。"}`, "Ready にする"] };
     if (stages[8].state === "fail") return chat("指摘対応を頼む", `PR ${url} の未解決の指摘に、対応してください。`);
     if (stages[8].state === "done" && live.ci.state === "SUCCESS" && live.mergeable === "MERGEABLE") return { label: "マージ", act: "merge", confirm: ["マージしますか", `「${item.title}」の PR をマージします。`, "マージする"] };
     return null;
@@ -605,20 +674,7 @@ body.dragging .gap .plus { display: none; }
   let prMap = new Map();
   let prMeta = { stale: true, checked: "", error: null };
   let prSig = "";
-  const migrated = new Set();
   let docReady = false;
-
-  function migratePrs() {
-    if (!docReady || new URLSearchParams(location.search).has("mock")) return;
-    const have = new Set(doc.items.filter((i) => i.kind === "pr").map((i) => prKeyOf(i.pr)));
-    const ops = [];
-    for (const [key, p] of prMap) {
-      if (have.has(key) || migrated.has(key)) continue;
-      migrated.add(key);
-      ops.push({ op: "add", kind: "pr", owner: "ai", title: p.stub ? `${p.repo.split("/").pop()} #${p.number}` : p.title, pr: p.url });
-    }
-    if (ops.length) send(ops);
-  }
 
   async function loadPrs() {
     try {
@@ -634,7 +690,6 @@ body.dragging .gap .plus { display: none; }
       };
       prMap = new Map(prs.map((p) => [prKey(p.repo, p.number), p]));
       const sig = JSON.stringify([prs, prMeta.stale, prMeta.checked]);
-      migratePrs();
       if (sig !== prSig) { prSig = sig; draw(); }
     } catch {}
   }
@@ -657,12 +712,22 @@ body.dragging .gap .plus { display: none; }
     const bits = [];
     if (live) {
       if (live.ci.failed.length) bits.push(`CI 失敗: ${live.ci.failed.map((f) => f.name).join("、")}`);
-      if (live.unresolved > 0) bits.push(`未解決 ${live.unresolved}`);
+      if (live.unresolved > 0) bits.push(live.actionable === 0 ? `未解決 ${live.unresolved}、相手の返信待ち` : `未解決 ${live.unresolved}`);
       bits.push(`更新 ${prAgo(live.updated)}`);
     } else if (!planned && !merged && !shut) bits.push("橋がまだ取得できていません。自分が author の open な PR だけ取得できます");
     const main = tag("div", { className: "main" }, [tag("div", { className: "trow" }, [title]), ...(bits.length ? [tag("div", { className: "tmeta", textContent: bits.join(" ・ ") })] : [])]);
     const steps = stages.length ? tag("div", { className: "steps" }, stages.map((st) => {
       const node = tag("div", { className: `st ${st.state}${st.key ? " local" : ""}` }, [tag("i"), tag("span", { textContent: st.name })]);
+      const evidence = ((item.evidence || {})[st.id] || []).slice(0, 3);
+      if (evidence.length) {
+        const links = tag("span", { className: "evs" }, evidence.map((file) => {
+          const a = tag("a", { className: "ev", href: `./${enc(file)}`, target: "_blank", title: file });
+          a.innerHTML = DOC;
+          a.addEventListener("click", (e) => e.stopPropagation());
+          return a;
+        }));
+        node.append(links);
+      }
       if (st.key) {
         node.title = "押すと、未着手、作業中、完了、不要の順に変わります。Shift を押しながらで、不要にします";
         node.addEventListener("click", (e) => {
@@ -673,6 +738,7 @@ body.dragging .gap .plus { display: none; }
       }
       return node;
     })) : null;
+    if (steps) steps.dataset.id = item.id;
     const side = tag("div", { className: "side" });
     const action = prAction(item, live, planned, stages);
     if (action) {
@@ -725,17 +791,99 @@ body.dragging .gap .plus { display: none; }
     del.innerHTML = TRASH;
     del.addEventListener("click", async () => {
       if (!(await ask("外しますか", `「${item.title}」を、この作業の PR から外します。`, "外す"))) return;
-      if (found) await prPost("remove", { repo: found[1], number: Number(found[2]) });
       send([{ op: "remove", id: item.id }]);
     });
     side.append(tag("span", { className: "acts" }, [del]));
-    const box = tag("div", { className: `it prit s-${tone2}` }, [handle, tag("span", { className: `k-chip ${tone}`, textContent: label }), main, side, ...(steps ? [steps] : [])]);
+    const cardTone = merged || shut ? "done" : stages.some((s) => s.state === "fail") ? "attn" : stages.some((s) => s.state === "wait") ? "human" : live && stages.every((s) => s.state === "done" || s.state === "skip") ? "done" : live && stages.some((s) => s.state === "run") ? "run" : "";
+    const box = tag("div", { className: `it prit s-${tone2} t-${cardTone}` }, [handle, tag("span", { className: `k-chip ${tone}`, textContent: label }), main, side, ...(steps ? [steps] : [])]);
     attachDrag(handle, box, item);
     return box;
   }
 
   loadPrs();
+  loadReviewers();
   setInterval(() => { if (document.visibilityState === "visible") loadPrs(); }, 15000);
+
+  let reviewers = [];
+  let candidates = [];
+  let rvOpen = false;
+  let rvQuery = "";
+  let rvFocus = false;
+  const FAVORITE_COUNT = 4;
+
+  async function loadReviewers() {
+    try {
+      const res = await fetch(`/api/works/${enc(name)}/reviewers`);
+      if (!res.ok) return;
+      const out = await res.json();
+      reviewers = out.reviewers || [];
+      candidates = out.candidates || [];
+      draw();
+    } catch {}
+  }
+
+  async function saveReviewers(next) {
+    try {
+      const res = await fetch(`/api/works/${enc(name)}/reviewers`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reviewers: next }) });
+      if (!res.ok) { notice = "レビュアーを保存できませんでした"; draw(); return; }
+      reviewers = (await res.json()).reviewers;
+    } catch { notice = "橋につながりません"; }
+    draw();
+  }
+
+  function renderReviewers() {
+    const box = tag("div", { className: "rv" }, [tag("span", { className: "lbl", textContent: "レビュアー" })]);
+    for (const login of reviewers) {
+      const chip = tag("button", { type: "button", className: "rc on x", textContent: login, title: "外す" });
+      chip.addEventListener("click", () => saveReviewers(reviewers.filter((x) => x !== login)));
+      box.append(chip);
+    }
+    if (!reviewers.length) box.append(tag("span", { className: "none", textContent: "未設定" }));
+    const add = tag("button", { type: "button", className: "add", textContent: "＋ 追加" });
+    add.addEventListener("click", (e) => { e.stopPropagation(); rvOpen = !rvOpen; rvQuery = ""; rvFocus = rvOpen; draw(); });
+    box.append(add);
+    if (!rvOpen) return box;
+    const menu = tag("div", { className: "menu" });
+    menu.addEventListener("click", (e) => e.stopPropagation());
+    if (!candidates.length) {
+      menu.append(tag("div", { className: "none", textContent: "候補がありません。~/.local/state/browser-dev/settings.json の reviewers に書くと出ます" }));
+    } else {
+      const chips = tag("div", { className: "chips" }, candidates.slice(0, FAVORITE_COUNT).map((login) => {
+        const on = reviewers.includes(login);
+        const b = tag("button", { type: "button", className: `rc${on ? " on" : ""}`, textContent: login });
+        b.addEventListener("click", () => saveReviewers(on ? reviewers.filter((x) => x !== login) : [...reviewers, login]));
+        return b;
+      }));
+      const input = tag("input", { type: "text", placeholder: "ほかの人を探す。名前の一部を入力", value: rvQuery });
+      const hits = tag("div", { className: "hits" });
+      const drawHits = () => {
+        const q = rvQuery.trim().toLowerCase();
+        hits.replaceChildren();
+        hits.hidden = !q;
+        if (!q) return;
+        const found = candidates.filter((x) => x.toLowerCase().includes(q) && !reviewers.includes(x));
+        if (!found.length) { hits.append(tag("div", { className: "nohit", textContent: "該当する人がいません" })); return; }
+        for (const login of found) {
+          const b = tag("button", { type: "button", textContent: login });
+          b.addEventListener("click", () => { rvQuery = ""; saveReviewers([...reviewers, login]); });
+          hits.append(b);
+        }
+      };
+      input.addEventListener("input", () => { rvQuery = input.value; drawHits(); });
+      input.addEventListener("focus", () => { rvFocus = true; });
+      input.addEventListener("blur", () => { rvFocus = false; });
+      menu.append(chips, input, hits);
+      drawHits();
+      if (rvFocus) setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 0);
+    }
+    box.append(menu);
+    return box;
+  }
+
+  document.addEventListener("click", () => { if (rvOpen) { rvOpen = false; rvQuery = ""; draw(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && rvOpen) { rvOpen = false; rvQuery = ""; draw(); } });
+
+  const stepScroll = new Map();
 
   function draw() {
     const counted = doc.items.filter((i) => i.kind !== "pr");
@@ -745,27 +893,41 @@ body.dragging .gap .plus { display: none; }
       b.addEventListener("click", () => { prOnly = v === "pr"; try { localStorage.setItem("bdev-tl-pronly", prOnly ? "1" : ""); } catch {} draw(); });
       return b;
     }));
-    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" })])];
+    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" }), renderReviewers()])];
     if (notice) nodes.push(tag("div", { className: "warn", textContent: notice }));
     if (!doc.items.length) nodes.push(tag("div", { className: "empty", textContent: "手順書はまだありません。claude に頼むか、下の ＋ から足してください" }));
+    for (const box of tl.querySelectorAll(".steps")) stepScroll.set(box.dataset.id, box.scrollLeft);
     tl.replaceChildren(...nodes, renderLine());
+    for (const box of tl.querySelectorAll(".steps")) {
+      if (stepScroll.has(box.dataset.id)) {
+        box.scrollLeft = stepScroll.get(box.dataset.id);
+        continue;
+      }
+      const current = box.querySelector(".st.now, .st.run, .st.fail");
+      if (current) box.scrollLeft = current.offsetLeft - (box.clientWidth - current.offsetWidth) / 2;
+      stepScroll.set(box.dataset.id, box.scrollLeft);
+    }
     renderFiles();
   }
 
   refresh(true);
   setInterval(() => { if (document.visibilityState === "visible") refresh(false); }, 4000);
 
-  try {
-    const res = await fetch(`/api/works/${enc(name)}`);
-    if (res.ok) {
-      const work = await res.json();
-      title.textContent = work.title;
-      document.title = work.title;
-      summary.textContent = work.summary;
-      list = work.html;
-      draw();
-    }
-  } catch {}
+  async function loadWork() {
+    try {
+      const res = await fetch(`/api/works/${enc(name)}`);
+      if (res.ok) {
+        const work = await res.json();
+        title.textContent = work.title;
+        document.title = work.title;
+        summary.textContent = work.summary;
+        list = work.html;
+        archived = work.archived || [];
+        draw();
+      }
+    } catch {}
+  }
+  loadWork();
 })();
 </script>
 <script src="../comments.js"></script>

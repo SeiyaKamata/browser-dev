@@ -42,11 +42,6 @@ SYSTEM_NOTE = (
     "最後の発言だけが、返信になります。"
     "会話の本文に [画像: 絶対パス] の行があるときは、その画像を Read ツールで読んでから答えてください。"
 )
-INTAKE_NOTE = (
-    "あなたは、_work の受付です。browser-dev:intake の skill の手順に従って、新しい依頼を、作業ごとのフォルダへ引き渡します。"
-    "作業そのものは、しません。"
-    "依頼に [画像: 絶対パス] の行があるときは、作業の Claude へ渡す指示にも、その行をそのまま書き写してください。"
-)
 SECRETS = re.compile(
     r"(sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}"
     r"|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})"
@@ -355,7 +350,7 @@ class Work:
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--replay-user-messages",
             "--resume" if transcript_exists(sid) else "--session-id", sid,
-            "--append-system-prompt", SYSTEM_NOTE + (INTAKE_NOTE if self.folder == CFG.work_root else ""),
+            "--append-system-prompt", SYSTEM_NOTE,
             "--plugin-dir", str(PLUGIN_DIR),
             "--permission-prompt-tool", "stdio",
             "--allowedTools", " ".join(filter(None, [cfg.get("allowed_tools", ""), "Bash(bdev-request *)"])),
@@ -598,6 +593,92 @@ class Work:
             self.publish_state()
 
 
+NAME_BAD = re.compile(r"[^0-9A-Za-z_\-\u3040-\u30ff\u3400-\u9fff々ー]")
+
+
+def set_title(folder, title):
+    from snapshot import read_jsonc
+    path = os.path.join(folder, "work.jsonc")
+    title = " ".join(title.split())[:80]
+    with folder_lock(folder):
+        meta = read_jsonc(path)
+        meta["title"] = title
+        write_json_atomic(path, meta)
+    HUB.publish(kind="meta")
+    return title
+
+
+LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+
+
+def clean_logins(names, limit=10):
+    out = []
+    for n in names if isinstance(names, list) else []:
+        if isinstance(n, str) and LOGIN_RE.match(n) and n not in out:
+            out.append(n)
+    return out[:limit]
+
+
+def read_reviewers(folder):
+    from snapshot import read_jsonc
+    return clean_logins(read_jsonc(os.path.join(folder, "work.jsonc")).get("reviewers"))
+
+
+def set_reviewers(folder, names):
+    from snapshot import read_jsonc
+    path = os.path.join(folder, "work.jsonc")
+    names = clean_logins(names)
+    with folder_lock(folder):
+        meta = read_jsonc(path)
+        meta["reviewers"] = names
+        write_json_atomic(path, meta)
+    HUB.publish(kind="meta")
+    return names
+
+
+def candidate_reviewers(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return clean_logins(json.load(f).get("reviewers"), 200)
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+TEMPLATE_KEYS = ("title", "kind", "owner", "group", "body")
+
+
+def read_template(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            items = json.load(f).get("template")
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [{k: v for k, v in item.items() if k in TEMPLATE_KEYS} for item in items[:50] if isinstance(item, dict) and isinstance(item.get("title"), str)] if isinstance(items, list) else []
+
+
+def create_work(title, repo, template=None):
+    title = NAME_BAD.sub("", title.replace(" ", "").replace("\u3000", ""))[:35]
+    repo = NAME_BAD.sub("", repo).replace("_", "")[:20] or "misc"
+    if not title:
+        return None
+    stamp = time.strftime("%Y%m%d_%H%M")
+    name = f"{stamp}_{repo}_{title}"
+    folder = os.path.join(CFG.work_root, name)
+    n = 1
+    while os.path.exists(folder):
+        n += 1
+        folder = os.path.join(CFG.work_root, f"{name}-{n}")
+    os.makedirs(folder)
+    write_json_atomic(os.path.join(folder, "work.jsonc"), {"title": title, "repo": repo, "summary": ""})
+    if template:
+        import timeline
+        try:
+            timeline.apply(folder, [{"op": "add", **item} for item in template], "human")
+        except timeline.TimelineError:
+            pass
+    return os.path.basename(folder)
+
+
 class Manager:
     def __init__(self):
         self.works = {}
@@ -618,8 +699,6 @@ class Manager:
             return self.works.setdefault(folder, Work(folder))
 
     def resolve(self, name):
-        if name == "__root" or name == os.path.basename(CFG.work_root):
-            return CFG.work_root
         if not name or "/" in name or name.startswith("."):
             return None
         folder = os.path.join(CFG.work_root, name)
@@ -664,6 +743,8 @@ class Manager:
     def scan_loop(self):
         while not self.stopping.is_set():
             for folder in self.folders():
+                if folder == CFG.work_root:
+                    continue
                 try:
                     self.step(folder)
                 except Exception as e:

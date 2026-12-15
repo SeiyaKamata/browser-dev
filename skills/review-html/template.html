@@ -224,6 +224,8 @@ table.diff td.ckc { width: 1%; min-width: 30px; padding: 0 4px; text-align: cent
 table.diff td.ckc button { font: inherit; font-size: 11px; width: 20px; height: 18px; line-height: 14px; padding: 0; border: 1px solid var(--line); background: var(--surface); color: var(--okrow-bar); border-radius: 3px; cursor: pointer; }
 table.diff tr.ok td.ckc button { background: var(--okrow-bar); color: #fff; border-color: var(--okrow-bar); }
 table.diff td.gap { color: var(--muted); text-align: center; background: var(--hunk-bg); white-space: normal; }
+table.diff tr.gaprow td.gap { cursor: pointer; text-align: left; padding-left: 12px; }
+table.diff tr.gaprow td.gap:hover { color: var(--accent); }
 #files.hideok tr.ok { display: none; }
 .step { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .step .sn { flex: none; font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 10px; padding: 0 9px; }
@@ -281,6 +283,11 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
 .popbox.done { border-color: var(--okrow-bar); }
 .pophd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg); border-radius: 8px 8px 0 0; }
 .pophd .fname { flex: 1; min-width: 160px; font-size: 14px; margin: 0; }
+.fncalls { padding: 6px 12px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.fncalls .lbl { color: var(--muted); margin-right: 2px; }
+.fncalls .callbtn { font-family: var(--mono); font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.fncalls .callbtn:hover { border-color: var(--accent, #2f81f7); }
+.fncalls .callbtn.ctx { cursor: default; color: var(--muted); border-style: dashed; }
 .popfile { padding: 4px 14px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
 .popbody { overflow: auto; }
 .layout { grid-template-columns: minmax(0, 1fr); }
@@ -302,8 +309,31 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
 .file .fhead .fname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
 .file .fhead .fname bdi { direction: ltr; unicode-bidi: isolate; }
 
+.fig .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .fig .cols { grid-template-columns: 1fr; } }
+.fig h3 { font-size: 14px; margin: 18px 0 6px; }
+.fig .card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--surface); }
+.fig .card.before { border-color: var(--del-fg); } .fig .card.after { border-color: var(--ok); }
+.fig .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 10px; border-radius: 10px; color: #fff; }
+.fig .before .tag { background: var(--del-fg); } .fig .after .tag { background: var(--ok); }
+.fig .flow { display: flex; flex-direction: column; margin-top: 10px; }
+.fig .st { border: 1.5px solid var(--line); border-radius: 6px; padding: 5px 10px; background: var(--bg); font-size: 13px; }
+.fig .st.ok { border-color: var(--ok); background: var(--add-bg); } .fig .st.ng { border-color: var(--del-fg); background: var(--del-bg); } .fig .st.acc { border-color: var(--accent); background: var(--hunk-bg); }
+.fig .ar { text-align: center; color: var(--muted); line-height: 1.1; font-size: 15px; }
+.fig .loop { border: 1.5px dashed var(--accent); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; }
+.fig .loop > .lt { font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+.fig table.rows { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 8px; }
+.fig table.rows th, .fig table.rows td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
+.fig table.rows td.f { color: var(--del-fg); font-weight: 700; } .fig table.rows td.s { color: var(--ok); } .fig table.rows td.x { color: var(--muted); }
+.fig pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow: auto; font: 12px/1.55 var(--mono); }
+.fig code { font-family: var(--mono); font-size: 12px; }
+.fig .why li { margin: 4px 0; }
 .nd.open, .nd.open.allok, .nd.open.changed, .nd.open.new { background: transparent !important; border-style: dashed; border-width: 1.5px; box-shadow: none; padding: 6px 14px 12px; }
 .nd.open:hover { border-color: var(--accent); }
+.nd.open.hasloc { padding-right: 30px; }
+.nd.open.cols { display: grid; grid-template-columns: repeat(var(--fc), 200px); column-gap: 40px; grid-auto-flow: row dense; align-items: start; padding-right: 14px; }
+.nd.open.cols > .nn, .nd.open.cols > .nl, .nd.open.cols > .na { grid-column: 1 / -1; }
+.mapbox svg.locedges { z-index: 1; }
 .nd.fnn { position: relative; left: auto; top: auto; width: 100%; margin-top: 8px; cursor: pointer; }
 .nd.fnn .okb { margin-top: 4px; font: inherit; font-size: 10.5px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 0 8px; cursor: pointer; }
 .nd.open.grow { animation: boxopen .35s ease-out; }
@@ -344,13 +374,18 @@ tr.flash td { animation: flashbg 1.6s ease; }
   </section>
 
 
+  <section class="panel" id="figsec" hidden aria-labelledby="figt">
+    <h2 id="figt">図解</h2>
+    <div class="fig" id="figbody"></div>
+  </section>
+
   <section class="panel" id="mapsec" hidden aria-labelledby="mapt">
-    <div class="step"><h2 id="mapt">ファイルの関係図</h2></div>
+    <div class="step"><h2 id="mapt">関係図</h2></div>
     <div id="mapview">
       <div class="legend">
         <span class="lg new">新規・変更</span><span class="lg deleted">削除</span><span class="lg context">触っていない既存</span><span class="lg done">OK 済み</span>
       </div>
-      <div class="mapbar"><button type="button" class="btn" id="expall">すべての箱を開く</button><button type="button" class="btn" id="colall">すべて閉じる</button><span class="legend" style="margin:0">箱を押すと、その場で関数が開く</span></div>
+      <div class="mapbar"><button type="button" class="btn" id="expall">すべての箱を開く</button><button type="button" class="btn" id="colall">すべて閉じる</button></div>
       <div class="mapscroll"><div class="mapbox" id="map"></div></div>
     </div>
     <div id="fnpanel" hidden></div>
@@ -404,6 +439,11 @@ tr.flash td { animation: flashbg 1.6s ease; }
     document.getElementById(k[1]).hidden = false;
     items.forEach(function (s) { var li = document.createElement("li"); rich(li, s); document.getElementById(k[2]).appendChild(li); });
   });
+  if (meta.figure && meta.figure.html) {
+    document.getElementById("figsec").hidden = false;
+    if (meta.figure.title) document.getElementById("figt").textContent = meta.figure.title;
+    document.getElementById("figbody").innerHTML = meta.figure.html;
+  }
   document.getElementById("mapsec").hidden = false;
 
   var KIND_LABEL = { impl: "実装", test: "テスト", gen: "生成物" };
@@ -437,9 +477,11 @@ tr.flash td { animation: flashbg 1.6s ease; }
         if (!cur && /^new file mode/.test(l)) f.status = "A";
         else if (!cur && /^deleted file mode/.test(l)) f.status = "D";
         else if (/^@@ /.test(l)) {
-          var mh = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(l);
-          o = mh ? +mh[1] : 0; n = mh ? +mh[2] : 0;
+          var mh = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))?/.exec(l);
+          o = mh ? +mh[1] : 0; n = mh ? +mh[3] : 0;
           cur = { head: l, rows: [] }; f.hunks.push(cur);
+          cur.os = mh && mh[2] === "0" ? o + 1 : o;
+          cur.ns = mh && mh[4] === "0" ? n + 1 : n;
         } else if (cur && l.length) {
           var t = l[0], r = null;
           if (t === "+") { f.add++; r = { t: "add", text: l.slice(1), o: 0, n: n, key: path + "|A" + n }; n++; }
@@ -609,7 +651,7 @@ tr.flash td { animation: flashbg 1.6s ease; }
     fnNodes = [];
     document.getElementById("fnpanel").hidden = true;
     document.getElementById("mapview").hidden = false;
-    document.getElementById("mapt").textContent = "ファイルの関係図";
+    document.getElementById("mapt").textContent = "関係図";
     var mv = document.getElementById("mapview");
     if (mv.offsetHeight > 0) stageH = mv.offsetHeight;
     renderMap(); refresh();
@@ -633,7 +675,7 @@ tr.flash td { animation: flashbg 1.6s ease; }
     mv.hidden = true;
     document.getElementById("mapt").textContent = "関数の関係図";
     var ph = el("div", "phead");
-    var back = el("button", "btn", "← ファイルの関係図へ戻る");
+    var back = el("button", "btn", "← 関係図へ戻る");
     back.type = "button";
     back.addEventListener("click", showFileMap);
     ph.appendChild(back);
@@ -679,9 +721,14 @@ tr.flash td { animation: flashbg 1.6s ease; }
   function fileCode(f, mode, side) {
     var code = el("div", "code");
     if (!f.hunks.length) code.appendChild(el("div", "note", "差分の行はありません。"));
-    f.hunks.forEach(function (h) {
+    var src = (data.src || {})[f.path];
+    var srcLines = null;
+    if (typeof src === "string" && f.status !== "D") {
+      srcLines = src.split("\n");
+      if (srcLines.length && srcLines[srcLines.length - 1] === "") srcLines.pop();
+    }
+    function newTable() {
       var t = el("table", "diff" + (side ? " sbs" : ""));
-      var tb = el("tbody");
       if (side) {
         var cg = el("colgroup");
         [28, 44, null, 28, 44, null].forEach(function (w) {
@@ -691,11 +738,54 @@ tr.flash td { animation: flashbg 1.6s ease; }
         });
         t.appendChild(cg);
       }
+      return t;
+    }
+    function gapTable(from, to, oFrom, onOpen) {
+      var cnt = to - from + 1;
+      if (!srcLines || cnt <= 0) return null;
+      var t = newTable();
+      var tb = el("tbody");
+      var gr = el("tr", "gaprow");
+      var gc = el("td", "gap", "▽ 変わっていない " + cnt + " 行を展開");
+      gc.colSpan = side ? 6 : 4;
+      gc.title = from + " から " + to + " 行目";
+      gc.addEventListener("click", function () {
+        for (var k = from; k <= to; k++) {
+          var r = { t: "ctx", text: srcLines[k - 1] === undefined ? "" : srcLines[k - 1], o: oFrom + (k - from), n: k, key: null, els: [], pels: [] };
+          if (side) {
+            var tr = el("tr");
+            var left = sideCells(r, f, mode);
+            var right = sideCells(r, f, mode);
+            left.concat(right).forEach(function (td, i) { if (i === left.length) td.classList.add("sep"); tr.appendChild(td); });
+            tb.insertBefore(tr, gr);
+          } else {
+            tb.insertBefore(rowTr(r, f, mode), gr);
+          }
+        }
+        tb.removeChild(gr);
+        if (onOpen) onOpen();
+        if (window.commentsRefresh) window.commentsRefresh();
+      });
+      gr.appendChild(gc);
+      tb.appendChild(gr);
+      t.appendChild(tb);
+      return t;
+    }
+    var prevN = 1, prevO = 1;
+    f.hunks.forEach(function (h, hi) {
+      var hdrRow = null;
+      var gt = gapTable(prevN, h.ns - 1, prevO, function () { if (hdrRow) hdrRow.hidden = true; });
+      if (gt) code.appendChild(gt);
+      prevN = h.ns + h.rows.filter(function (r) { return r.t !== "del"; }).length;
+      prevO = h.os + h.rows.filter(function (r) { return r.t !== "add"; }).length;
+      var t = newTable();
+      var tb = el("tbody");
       var hr = el("tr", "hunk");
       var hc = el("td", null, h.head);
       hc.colSpan = side ? 6 : 4;
       hr.dataset.quote = "全体 " + f.path + " " + h.head;
       hr.appendChild(hc);
+      hdrRow = hr;
       tb.appendChild(hr);
       if (side) {
         sideRows(h).forEach(function (pr) {
@@ -710,6 +800,10 @@ tr.flash td { animation: flashbg 1.6s ease; }
       }
       t.appendChild(tb);
       code.appendChild(t);
+      if (hi === f.hunks.length - 1 && srcLines) {
+        var tail = gapTable(prevN, srcLines.length, prevO);
+        if (tail) code.appendChild(tail);
+      }
     });
     return code;
   }
@@ -904,8 +998,18 @@ tr.flash td { animation: flashbg 1.6s ease; }
 
   function drawMap(box, g, decorate) {
     box.textContent = "";
-    var NW = 200, GAP = 70, TOP = 24; var OFF = 20;
+    var NW = 200, GAP = 70, TOP = 24; var OFF = 20, FGAP = 40;
     var nodes = {};
+    var LW = g.layers.map(function () { return NW; });
+    g.nodes.forEach(function (n) {
+      n.w = NW;
+      if (n.pad) n.w = (n.fcols > 1 ? n.fcols * NW + (n.fcols - 1) * FGAP : NW) + 2 * n.pad + 3;
+      LW[n.layer] = Math.max(LW[n.layer], n.w);
+    });
+    var LX = [OFF];
+    for (var li = 1; li < g.layers.length; li++) LX[li] = LX[li - 1] + LW[li - 1] + GAP;
+    function nodeLeft(n) { return LX[n.layer] - (n.pad && n.fcols <= 1 ? n.pad : 0); }
+    function nodeWidth(n) { return n.w; }
     g.nodes.forEach(function (n) {
       var d = el("div", "nd " + n.kind + (n.go ? " go" : "") + (n.own ? " own" : ""));
       var tag = { new: "新規", changed: "変更", deleted: "削除", context: "既存" }[n.kind];
@@ -914,18 +1018,18 @@ tr.flash td { animation: flashbg 1.6s ease; }
       nl.textContent = tag + (n.lines && n.lines.length ? " ・ " + n.lines.join(" ／ ") : "");
       d.appendChild(nl);
       if (decorate) decorate(n, d, nl);
-      d.style.left = OFF + n.layer * (NW + GAP) - (n.pad || 0) + "px";
-      if (n.pad) d.style.width = (NW + 2 * n.pad + 3) + "px";
+      d.style.left = nodeLeft(n) + "px";
+      if (n.pad) d.style.width = nodeWidth(n) + "px";
       d.style.top = "0px";
       d.style.visibility = "hidden";
       if (n.path) d.dataset.path = n.path;
       box.appendChild(d);
       nodes[n.id] = { n: n, d: d };
     });
-    box.style.minWidth = (g.layers.length * (NW + GAP) + 2 * OFF) + "px";
+    box.style.minWidth = (LX[LX.length - 1] + LW[LW.length - 1] + OFF) + "px";
     g.layers.forEach(function (l, i) {
       var c = el("div", "mapcol", l);
-      c.style.left = OFF + i * (NW + GAP) + "px";
+      c.style.left = LX[i] + "px";
       c.title = l;
       box.appendChild(c);
     });
@@ -967,8 +1071,9 @@ tr.flash td { animation: flashbg 1.6s ease; }
       var ya = anchorY(a, e[3]), yb = anchorY(b, e[4]);
       function hasRow(nd, sym) { return !!(sym && nd.d._fr && nd.d._fr[sym]); }
       var symL = back ? e[4] : e[3], symR = back ? e[3] : e[4];
-      var x1 = OFF + L.n.layer * (NW + GAP) + NW + (L.n.pad || 0) - (hasRow(L, symL) ? (L.n.pad || 0) + 2 : 0), y1 = back ? yb : ya;
-      var x2 = OFF + R.n.layer * (NW + GAP) - (R.n.pad || 0) + (hasRow(R, symR) ? (R.n.pad || 0) + 2 : 0), y2 = back ? ya : yb;
+      var rowL = hasRow(L, symL) && L.d._fr[symL], rowR = hasRow(R, symR) && R.d._fr[symR];
+      var x1 = nodeLeft(L.n) + (rowL ? rowL.offsetLeft + rowL.offsetWidth : nodeWidth(L.n)), y1 = back ? yb : ya;
+      var x2 = nodeLeft(R.n) + (rowR ? rowR.offsetLeft : 0), y2 = back ? ya : yb;
       var dx = (x2 - x1) / 2;
       var path = document.createElementNS(NS, "path");
       path.setAttribute("d", "M" + x1 + "," + y1 + " C" + (x1 + dx) + "," + y1 + " " + (x2 - dx) + "," + y2 + " " + x2 + "," + y2);
@@ -977,10 +1082,35 @@ tr.flash td { animation: flashbg 1.6s ease; }
       svg.appendChild(path);
     });
     box.insertBefore(svg, box.firstChild);
+    var lsvg = null;
+    g.nodes.forEach(function (n) {
+      var nd = nodes[n.id];
+      if (!n.localEdges || !n.localEdges.length || !nd.d._fr) return;
+      n.localEdges.forEach(function (le, k) {
+        var ra = nd.d._fr[le[0]], rb = nd.d._fr[le[1]];
+        if (!ra || !rb) return;
+        if (!lsvg) { lsvg = document.createElementNS(NS, "svg"); lsvg.setAttribute("aria-hidden", "true"); lsvg.setAttribute("class", "locedges"); }
+        var left = nodeLeft(n);
+        var xr = left + ra.offsetLeft + ra.offsetWidth;
+        var ya = nd.y + ra.offsetTop + ra.offsetHeight / 2, yb = nd.y + rb.offsetTop + rb.offsetHeight / 2;
+        var bulge = 12 + (k % 3) * 5;
+        var lp = document.createElementNS(NS, "path");
+        if (n.fcols > 1 && rb.offsetLeft > ra.offsetLeft) {
+          var xl = left + rb.offsetLeft, hd = (xl - xr) / 2;
+          lp.setAttribute("d", "M" + xr + "," + ya + " C" + (xr + hd) + "," + ya + " " + (xl - hd) + "," + yb + " " + xl + "," + yb);
+        } else {
+          lp.setAttribute("d", "M" + xr + "," + ya + " C" + (xr + bulge) + "," + ya + " " + (xr + bulge) + "," + yb + " " + xr + "," + yb);
+        }
+        lp.setAttribute("class", "mapedge");
+        lp.setAttribute("marker-end", "url(#ar)");
+        lsvg.appendChild(lp);
+      });
+    });
+    if (lsvg) box.appendChild(lsvg);
     if (g.band) {
       var band = el("div", "mapband");
-      band.style.left = OFF + g.band[0] * (NW + GAP) - 12 + "px";
-      band.style.width = (g.band[1] - g.band[0] + 1) * (NW + GAP) - GAP + 24 + "px";
+      band.style.left = LX[g.band[0]] - 12 + "px";
+      band.style.width = (LX[g.band[1]] + LW[g.band[1]] - LX[g.band[0]]) + 24 + "px";
       box.insertBefore(band, box.firstChild);
     }
   }
@@ -1023,6 +1153,19 @@ tr.flash td { animation: flashbg 1.6s ease; }
   }
 
   var expanded = {};
+  function localFnEdges(f) {
+    var out = [], seen = {};
+    function add(a, b) {
+      if (!a || !b || a === b) return;
+      var k = a.sym + ">" + b.sym;
+      if (!seen[k]) { seen[k] = 1; out.push([a.sym, b.sym]); }
+    }
+    f.fns.forEach(function (g) {
+      ((g.meta && g.meta.uses) || []).forEach(function (u) { if (u.f === f.path) add(g, matchFn(f, u)); });
+      ((g.meta && g.meta.usedBy) || []).forEach(function (u) { if (u.f === f.path) add(matchFn(f, u), g); });
+    });
+    return out;
+  }
   function fnLevelEdges(g) {
     var idOf = {}, pathOf = {};
     g.nodes.forEach(function (n) { if (n.path) { idOf[n.path] = n.id; pathOf[n.id] = n.path; } });
@@ -1086,6 +1229,19 @@ tr.flash td { animation: flashbg 1.6s ease; }
       n.go = !!n.path;
       var ff = n.path && byPath[n.path];
       n.pad = (ff && ff.fns && ff.fns.length && expanded[n.path]) ? 14 : 0;
+      n.localEdges = (ff && ff.fns && ff.fns.length && expanded[n.path]) ? localFnEdges(ff) : [];
+      n.fdepth = null; n.fcols = 1;
+      if (n.pad) {
+        var dep = {};
+        ff.fns.forEach(function (fn) { dep[fn.sym] = 0; });
+        for (var it = 0; it < ff.fns.length; it++) {
+          var ch = false;
+          n.localEdges.forEach(function (le) { if (dep[le[1]] < dep[le[0]] + 1 && dep[le[0]] + 1 < ff.fns.length) { dep[le[1]] = dep[le[0]] + 1; ch = true; } });
+          if (!ch) break;
+        }
+        n.fdepth = dep;
+        ff.fns.forEach(function (fn) { n.fcols = Math.max(n.fcols, dep[fn.sym] + 1); });
+      }
     });
     g = { layers: g.layers, nodes: g.nodes, band: g.band, edges: fnLevelEdges(g) };
     drawMap(box, g, function (n, d, nl) {
@@ -1096,9 +1252,12 @@ tr.flash td { animation: flashbg 1.6s ease; }
       if (canOpen) nl.appendChild(el("span", "tg", expanded[n.path] ? "▾ 閉じる" : "▸ 関数 " + f.fns.length));
       if (canOpen && expanded[n.path]) {
         d.classList.add("open");
+        if (n.fcols > 1) { d.classList.add("cols"); d.style.setProperty("--fc", n.fcols); }
+        else if (n.localEdges && n.localEdges.length) d.classList.add("hasloc");
         if (growPath === n.path) d.classList.add("grow");
         f.fns.forEach(function (fn) {
           var fd = el("div", "nd fnn go " + (fn.kind === "new" ? "new" : "changed"));
+          if (n.fcols > 1) fd.style.gridColumn = String(n.fdepth[fn.sym] + 1);
           fd.appendChild(el("div", "nn", fn.name));
           var fl = el("div", "nl", (fn.meta && fn.meta.isType ? "型 ・ " : "") + (fn.crows.length ? "変更 " + fn.crows.length + " 行" : "差分なし"));
           var b2 = el("span", "bd", "");
@@ -1266,8 +1425,10 @@ tr.flash td { animation: flashbg 1.6s ease; }
     }
   }
 
-  function closePopup() {
+  var popTrail = [];
+  function closePopup(keepTrail) {
     hideTip();
+    if (keepTrail !== true) popTrail = [];
     if (!pop) return;
     pop.g.rows.forEach(function (r) { r.pels = []; });
     pop.ov.remove();
@@ -1282,7 +1443,7 @@ tr.flash td { animation: flashbg 1.6s ease; }
     pop.bx.classList.toggle("done", full);
   }
   function openPopup(g) {
-    closePopup();
+    closePopup(true);
     var f = g.file;
     var ov = el("div", "pop");
     var bx = el("div", "popbox");
@@ -1297,13 +1458,42 @@ tr.flash td { animation: flashbg 1.6s ease; }
     btn.type = "button";
     btn.addEventListener("click", function () { if (g.crows.length) setRows(g.crows, !g.crows.every(isOk)); });
     if (g.crows.length) hd.appendChild(btn);
+    if (popTrail.length) {
+      var back = el("button", "btn", "← " + popTrail[popTrail.length - 1].name + " に戻る");
+      back.type = "button";
+      back.addEventListener("click", function () { openPopup(popTrail.pop()); });
+      hd.appendChild(back);
+    }
     var x = el("button", "btn", "閉じる");
     x.type = "button";
-    x.addEventListener("click", closePopup);
+    x.addEventListener("click", function () { closePopup(); });
     hd.appendChild(x);
     bx.appendChild(hd);
     bx.appendChild(el("div", "popfile", f.path));
     if (g.meta && g.meta.note) bx.appendChild(el("div", "fnnote", g.meta.note));
+    [["使っている関数", (g.meta && g.meta.uses) || []], ["使われている場所", (g.meta && g.meta.usedBy) || []]].forEach(function (grp) {
+      var seenC = {}, items = grp[1].filter(function (u) {
+        var k = u.n + "|" + (u.f || "");
+        if (seenC[k]) return false;
+        seenC[k] = 1; return true;
+      });
+      if (!items.length) return;
+      var row = el("div", "fncalls");
+      row.appendChild(el("span", "lbl", grp[0]));
+      items.forEach(function (u) {
+        var tg = u.f && byPath[u.f] ? matchFn(byPath[u.f], u) : null;
+        var b = el("button", tg ? "callbtn" : "callbtn ctx", u.n);
+        b.type = "button";
+        if (tg) {
+          b.title = u.f;
+          b.addEventListener("click", function () { popTrail.push(g); openPopup(tg); });
+        } else {
+          b.title = "この差分には、この関数の変更がありません" + (u.f ? " (" + u.f + ")" : "");
+        }
+        row.appendChild(b);
+      });
+      bx.appendChild(row);
+    });
     var body = el("div", "popbody");
     if (g.rows.length) {
       var code = el("div", "code");

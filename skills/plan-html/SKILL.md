@@ -1,6 +1,6 @@
 ---
 name: plan-html
-description: 機能要望から、要件・技術設計・実装タスク・QAシナリオを一つの plan.jsonc にまとめ、ブラウザで読める plan.html にする。plan.jsonc を書くたびにフックが plan.html を作る。作業ディレクトリに何も無い最初の一歩、下書きの feature.jsonc の詳細化、plan.jsonc の書き戻しで使う。plan.jsonc があるときは、現状の判断と要確認を提示し、会話で詰めて、ブラウザで付けたコメントとあわせて書き戻す。
+description: 機能要望から、要件・技術設計・実装タスク・QAシナリオを一つの plan.jsonc にまとめ、人がブラウザで読む plan.html も書く。作業ディレクトリに何も無い最初の一歩、下書きの feature.jsonc の詳細化、plan.jsonc の書き戻しで使う。plan.jsonc があるときは、現状の判断と要確認を提示し、会話で詰めて、ブラウザで付けたコメントとあわせて書き戻す。
 allowed-tools: Read, Write, Edit, Glob, Grep, Skill, Bash, WebSearch
 ---
 
@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Skill, Bash, WebSearch
 
 ## 役割
 要望から、何を作るかの要件、どう作るかの設計、実装するタスク列、確かめるQAシナリオを 1 つの `plan.jsonc` に作る。
-人は同じフォルダに自動で作られる `plan.html` をブラウザで読んで承認し、`implementer` は担当する `tasks` の 1 要素を読んで実装し、`/qa` は `scenarios.local` を読んで検証する。
+人は同じフォルダの `plan.html` をブラウザで読んで承認し、`implementer` は担当する `tasks` の 1 要素を読んで実装し、`/qa` は `scenarios.local` を読んで検証する。
 
 要件と設計を同じ文書で同時に動かす。
 設計の段階で要件が実コードと合わないと分かったとき、上流の文書へ戻らずその場で直すため。
@@ -22,12 +22,12 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Skill, Bash, WebSearch
 Read や Write の引数に `$CLAUDE_WORK_DIR` をそのまま渡さない。
 未設定なら、成果物を書く前に止まる。
 
-## HTML の生成と検査
-Write か Edit で `plan.jsonc` を書くたびに、プラグインのフックが検査して同じフォルダに `plan.html` を作る。
-`feature.jsonc` を書いたときも同じフックが検査する。
-形に合わなければフックが失敗を返し、`plan.html` は作られない。
-失敗の内容は直す箇所を指しているので、その通りに `plan.jsonc` を直して書き直す。
-HTML を開く操作は要らない。ブラウザの画面が自動で開く。
+## HTML の書き方
+`plan.jsonc` を書いたあと、同じ内容を人が読む `plan.html` に Claude 自身が書く。生成するフックや道具は無い。
+`plan.html` は、外部の読み込みを持たない 1 ファイルの HTML にする。
+`plan.jsonc` の見出し順どおりに、要約、要件、設計、タスク、シナリオ、要確認と判断を並べる。
+`plan.jsonc` を直したら、同じ変更を `plan.html` にも反映する。2 つがずれたままにしない。
+`plan.jsonc` の形の検査も、機械は行わない。書いたあと Step 8 の点検で自分で確かめる。
 
 ## 判断が割れる点の扱い
 会話で人が直接答えられる状況かで分ける。
@@ -161,7 +161,7 @@ UI に一切現れないものだけを次の 2 つに分ける。
   - 「本来はこうだが こうする」の文型で揃え、読点を使わない
 
 `decision` は読点を使わない 1 文で言い切る。
-`decisions` と `deviations` のどちらも、`decision` に読点があるとフックが失敗を返す。
+`decisions` と `deviations` のどちらも、`decision` に読点を入れない。
 `reasons` は 1 要素に 1 つの内容だけを書き、捨てた案があれば採らない理由も書く。
 確認方法は `confirm` に書く。
 
@@ -210,7 +210,7 @@ UI に一切現れないものだけを次の 2 つに分ける。
 ## plan.jsonc のフォーマット
 `implementer` と `/qa` と後続の skill が読む計画と、人が読む HTML の元データを兼ねる。
 `$CLAUDE_WORK_DIR/plan.jsonc` に上書きする。
-書式の誤りと、全 Requirement がいずれかのタスクの `req` に現れているかは、書いた直後にフックが指摘して返す。
+書式の誤りと、全 Requirement がいずれかのタスクの `req` に現れているかは、Step 8 の点検で自分で確かめる。
 `question` は判断で埋めたときだけ採った解釈と理由を書き、無ければ空文字にする。
 検討経緯は書かず、決まったことだけを書く。
 
@@ -402,7 +402,7 @@ in-scope は列挙しない。
 ### Step 7: 書き出し
 
 Step 2〜6 の内容を「plan.jsonc のフォーマット」で `$CLAUDE_WORK_DIR/plan.jsonc` に書く。
-フックが失敗を返したら、指摘された箇所を直して書き直し、通るまで繰り返す。
+続けて、同じ内容を `$CLAUDE_WORK_DIR/plan.html` に書く。
 
 続けて `$CLAUDE_WORK_DIR/feature.jsonc` のメタを揃える。
 `feature.jsonc` が無ければ、次の 5 キーだけで新規に作る。
@@ -421,12 +421,14 @@ Step 2〜6 の内容を「plan.jsonc のフォーマット」で `$CLAUDE_WORK_D
 - 共有する形が `appendix` に、`implementer` が推測せずに書ける具体度で書かれている
 - タスクの番号順が、内側から外側の順になっている
 - 各シナリオの期待がブラウザ画面上で観測できる形になっている
+- `decisions` と `deviations` の `decision` に読点が無く、表の各行のセル数が `columns` の数と合っている
+- 全 Requirement が、いずれかのタスクの `req` に現れている
+- `plan.html` が `plan.jsonc` と同じ内容になっている
 - 「要件の書き方」「設計の判断基準」「タスク分解の原則」「plan.jsonc の書き方」「Step 5 の固定チェックリスト」を満たしている
 
 ### Step 9: 提示
 
-`plan.html` はブラウザの画面に自動で開くので、開く操作はしない。
-`plan.html` が無いか `plan.jsonc` より古いときは、`plan.jsonc` を書き直してフックを走らせる。
+`plan.html` が無いか `plan.jsonc` より古いときは、`plan.jsonc` の内容で書き直す。
 `open_questions`、`decisions`、`deviations` の各項目を 1 行ずつ並べて出力する。
 
 ### Step 10: 要確認と判断とコメントの議論

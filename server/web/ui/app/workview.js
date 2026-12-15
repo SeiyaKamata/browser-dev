@@ -1,4 +1,4 @@
-import { CHAT, ROOT, api, config, timelineUrl } from "../api.js";
+import { CHAT, api, timelineUrl } from "../api.js";
 import { el } from "../dom.js";
 import { createComposer } from "../composer.js";
 import { createStore } from "../store.js";
@@ -29,25 +29,50 @@ export function createWorkView(main) {
       main.replaceChildren(el("p", { className: "placeholder", textContent: "左の一覧から作業を選んでください" }));
       return;
     }
-    const isRoot = name === ROOT;
-    const f = isRoot ? null : state.features.find((x) => x.name === name);
-    if (!isRoot && !f) {
+    const f = state.features.find((x) => x.name === name);
+    if (!f) {
       main.replaceChildren(el("p", { className: "placeholder", textContent: "見つかりませんでした" }));
       return;
     }
 
-    const url = isRoot ? "" : timelineUrl(f.name);
+    const url = timelineUrl(f.name);
     const splitBtn = el("button", { textContent: splitOpen ? "横を閉じる" : "横に開く", title: "成果物を会話の横に表示する" });
-    const headChildren = [el("div", { className: "mtitle", textContent: isRoot ? "受付" : f.title || f.name })];
-    if (!isRoot) {
-      headChildren.push(splitBtn);
-      headChildren.push(el("a", { className: "open", textContent: "別タブで開く", href: url, target: `work-${f.name}` }));
-    }
+    const titleBox = el("div", { className: "mtitle", textContent: f.title || f.name, title: "クリックで題名を直す" });
+    titleBox.addEventListener("click", () => {
+      const input = el("input", { type: "text", className: "mtitle-edit", value: f.title || "", maxLength: 80 });
+      let done = false;
+      const finish = async (save) => {
+        if (done) return;
+        done = true;
+        const next = input.value.trim();
+        if (save && next && next !== f.title) {
+          try {
+            await api.setTitle(name, next);
+            f.title = next;
+          } catch (e) {
+            alert(`題名を保存できませんでした: ${e.message}`);
+          }
+        }
+        input.replaceWith(titleBox);
+        titleBox.textContent = f.title || f.name;
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) finish(true);
+        else if (e.key === "Escape") finish(false);
+      });
+      input.addEventListener("blur", () => finish(true));
+      titleBox.replaceWith(input);
+      input.focus();
+      input.select();
+    });
+    const headChildren = [titleBox];
+    headChildren.push(splitBtn);
+    headChildren.push(el("a", { className: "open", textContent: "別タブで開く", href: url, target: `work-${f.name}` }));
     const log = el("div", { className: "log thread" });
     let slashKey = () => false;
     const composer = createComposer({
       work: name,
-      placeholder: isRoot ? "新しい依頼を書く。Enter で送信、Shift と Enter で改行" : "メッセージを書く。Enter で送信、Shift と Enter で改行",
+      placeholder: "メッセージを書く。Enter で送信、Shift と Enter で改行",
       submit: (text) => api.addComment(name, { ...CHAT, text }),
       onChange: () => draw(),
       beforeKey: (e) => slashKey(e),
@@ -76,7 +101,7 @@ export function createWorkView(main) {
     const permBox = el("div", { className: "permbox" });
     const composerBox = el("div", { className: "composer" }, [permBox, composer.node, opts]);
     const cols = el("div", { className: "cols" }, [el("div", { className: "chatcol" }, [log, composerBox])]);
-    const queueTask = isRoot ? config.workRoot.split("/").pop() : name;
+    const queueTask = name;
     const dock = el("div", { className: "dock", hidden: true });
     const setDock = (open) => {
       dock.hidden = !open;
@@ -89,7 +114,7 @@ export function createWorkView(main) {
     main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, dock);
     const showPane = (open) => {
       cols.querySelector(".pane")?.remove();
-      if (open && !isRoot) cols.append(el("iframe", { className: "pane", src: url, title: "成果物" }));
+      if (open) cols.append(el("iframe", { className: "pane", src: url, title: "成果物" }));
       splitBtn.textContent = open ? "横を閉じる" : "横に開く";
     };
     splitBtn.addEventListener("click", () => {
@@ -97,12 +122,12 @@ export function createWorkView(main) {
       try { localStorage.setItem(SPLIT_KEY, splitOpen ? "1" : ""); } catch {}
       showPane(splitOpen);
     });
-    if (!isRoot) showPane(splitOpen);
+    showPane(splitOpen);
     actions = {
       focus: () => area.focus(),
-      toggleSplit: isRoot ? null : () => splitBtn.click(),
+      toggleSplit: () => splitBtn.click(),
       toggleDock: () => setDock(dock.hidden),
-      openTab: isRoot ? null : () => window.open(url, `work-${f.name}`),
+      openTab: () => window.open(url, `work-${f.name}`),
     };
 
     const store = createStore({ work: name });

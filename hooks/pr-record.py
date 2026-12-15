@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""gh pr create が成功したら、作った PR の URL を作業ディレクトリの .prs.jsonc に足す PostToolUse hook。
+"""gh pr create が成功したら、作った PR の URL を作業ディレクトリの手順書 timeline.jsonc に足す PostToolUse hook。
 
 作業ディレクトリは環境変数 CLAUDE_WORK_DIR。無いときは何もしない。
 """
-import datetime
 import json
 import os
 import re
@@ -17,7 +16,6 @@ PR_URL = re.compile(r"https://github\.com/([\w.-]+)/([\w.-]+)/pull/(\d+)")
 QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.S | re.M)
 SPLIT = re.compile(r"&&|\|\||;|\||\n")
-HEADER = "// この作業で作った PR の一覧。PR を作ると hook が足す。hook を通らずに作った PR は、手で足してよい。\n"
 
 
 def is_create(command):
@@ -31,18 +29,6 @@ def output_text(response):
     if isinstance(response, dict):
         return "\n".join(str(response.get(k) or "") for k in ("stdout", "output", "content"))
     return json.dumps(response, ensure_ascii=False)
-
-
-def read_prs(path):
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        return []
-    text = re.sub(r"^\s*//.*$", "", text, flags=re.M)
-    try:
-        return list(json.loads(text).get("prs") or [])
-    except ValueError:
-        return None
 
 
 def main():
@@ -61,21 +47,8 @@ def main():
     found = PR_URL.search(output_text(event.get("tool_response")))
     if not found:
         return
-    org, repo, number = found.groups()
+    _, repo, number = found.groups()
     url = found.group(0)
-    path = Path(work_dir) / ".prs.jsonc"
-    prs = read_prs(path)
-    if prs is None or any(p.get("url") == url for p in prs):
-        return
-    prs.append({
-        "url": url,
-        "repo": f"{org}/{repo}",
-        "number": int(number),
-        "added": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-    })
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(HEADER + json.dumps({"prs": prs}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
     try:
         import timeline
         items = timeline.load(work_dir)["items"]

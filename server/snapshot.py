@@ -4,6 +4,8 @@ import re
 import time
 from pathlib import Path
 
+import archive
+
 TITLE_RE = re.compile(r'"title"\s*:\s*"((?:[^"\\]|\\.)*)"')
 STATUS_RE = re.compile(r'"status"\s*:\s*"(\w+)"')
 
@@ -82,7 +84,8 @@ def work_detail(manager, folder):
     work = manager.works.get(folder)
     title = meta.get("title") if isinstance(meta.get("title"), str) and meta.get("title") else name
     summary = meta.get("summary") if isinstance(meta.get("summary"), str) else ""
-    return {"name": name, "title": title, "summary": summary, "html": html, "state": work.state() if work else None}
+    archived = [{**a, "title": html_title(os.path.join(folder, archive.DIR, a["name"]))} for a in archive.listing(folder)]
+    return {"name": name, "title": title, "summary": summary, "html": html, "archived": archived, "state": work.state() if work else None}
 
 
 def read_small(path):

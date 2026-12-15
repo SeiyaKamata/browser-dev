@@ -1,6 +1,6 @@
 ---
 name: qa-html
-description: コードレビュー後にブラウザで動作確認し、結果を qa-report.jsonc と、人がブラウザで読む qa-report.html にする最終受け入れゲート。実装とレビューが済んだあと、plan.jsonc の scenarios.local を実環境でなぞって合否を付けたいときに使う。
+description: コードレビュー後にブラウザで動作確認し、結果を qa-report.jsonc と、人がブラウザで読む qa-report.html に書く最終受け入れゲート。実装とレビューが済んだあと、plan.jsonc の scenarios.local を実環境でなぞって合否を付けたいときに使う。
 allowed-tools: Read, Write, Edit, Bash(git *), Bash(date *), Bash(mkdir *), Bash(cp *), Bash(printenv *), Agent
 disallowed-tools: mcp__playwright__*
 ---
@@ -70,9 +70,10 @@ QA に必要なデータが足りなければ追加して完遂を目指す。QA
 - 次の形で `$CLAUDE_WORK_DIR/qa-report.jsonc` を Write で書き出す
 
 `qa-report.jsonc` は `/fix` が読む失敗の内訳と、人が読む HTML の元データを兼ねる。
-Write か Edit で書くたびに、プラグインのフックが検査し、同じフォルダに `qa-report.html` を作り直す。
-`feature` の見出しは同じフォルダの `feature.jsonc` の `title` から補われるので書かない。
-フックが失敗を返したら、メッセージに従って `qa-report.jsonc` を直して書き直す。HTML は直接書かない。
+`qa-report.jsonc` を書いたあと、同じ内容を人が読む `qa-report.html` に Claude 自身が書く。生成するフックや道具は無い。
+外部の読み込みを持たない 1 ファイルの HTML にし、見出しは同じフォルダの `feature.jsonc` の `title` を使う。
+判定、件数、失敗の内訳、スクリーンショットを、`qa-report.jsonc` と同じ内容で並べる。
+`qa-report.jsonc` を上書きするたびに、`qa-report.html` も書き直す。
 
 毎回 `qa-report.jsonc` を上書きする。
 `count` は非 PASS の連続回数で、今回も前回も非 PASS なら前回値 +1、それ以外は 1 にする。
@@ -82,7 +83,7 @@ Write か Edit で書くたびに、プラグインのフックが検査し、�
 
 `scenarios` は全シナリオを 1 件ずつ並べる。
 スクリーンショットは `$CLAUDE_WORK_DIR/img/qa-Q<n>.png` に固定名で置き、`screenshot` には `$CLAUDE_WORK_DIR/` からの相対パスで書く。
-サマリの件数は HTML 生成が `scenarios` から数えるので書かない。
+サマリの件数は `scenarios` から数えて `qa-report.html` に書き、`qa-report.jsonc` には書かない。
 
 ```jsonc
 {

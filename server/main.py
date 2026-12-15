@@ -106,7 +106,7 @@ def main():
     command_queue.CM_PY = BASE / "comments_cli.py"
     app = {
         "port": args.port, "artifact_port": args.artifact_port or args.port + 1, "token": token, "manager": manager, "work_root": work_root, "web_dir": args.web_dir, "audit": args.audit,
-        "queue": command_queue.Queue(args.queue_root, args.notify), "sessions": terminal.Manager(), "presets": load_presets(args.presets),
+        "settings": str(Path(args.state_dir) / "settings.json"), "queue": command_queue.Queue(args.queue_root, args.notify), "sessions": terminal.Manager(), "presets": load_presets(args.presets),
         "prs": prs.Watcher(Path(args.state_dir) / "prs.json", manager.stopping, args.prs_interval, args.prs_query),
     }
     def notify_work(task, text):
@@ -116,6 +116,7 @@ def main():
 
     app["prs"].notify = notify_work
     app["prs"].work_root = work_root
+    app["prs"].migrate_legacy()
     app["queue"].on_change = lambda: works.HUB.publish(kind="queue", pending=len(app["queue"].list()), counts=app["queue"].counts())
     threading.Thread(target=queue_watch, args=(app,), daemon=True).start()
     if args.prs_interval > 0:

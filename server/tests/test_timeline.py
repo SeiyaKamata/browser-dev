@@ -85,6 +85,15 @@ class Timeline(unittest.TestCase):
             with self.assertRaises(timeline.TimelineError):
                 timeline.apply(self.dir, [{"op": "set", "id": a, "fields": {"stages": bad}}])
 
+    def test_evidence_field(self):
+        ident = self.add("PR", kind="pr")
+        timeline.apply(self.dir, [{"op": "set", "id": ident, "fields": {"evidence": {"self": ["a.html", "a.html", "b.html"], "ai": []}}}])
+        item = timeline.load(self.dir)["items"][0]
+        self.assertEqual(item["evidence"], {"self": ["a.html", "b.html"]})
+        for bad in ({"qa": ["a.html"]}, {"self": ["../a.html"]}, {"self": "a.html"}, {"self": [".hidden.html"]}, ["a.html"]):
+            with self.assertRaises(timeline.TimelineError):
+                timeline.apply(self.dir, [{"op": "set", "id": ident, "fields": {"evidence": bad}}])
+
     def test_remove(self):
         a = self.add("a")
         b = self.add("b")
@@ -99,10 +108,11 @@ class Timeline(unittest.TestCase):
         self.assertEqual(self.order(), [a, b, c])
 
     def test_owner_defaults_and_validation(self):
-        a, g = self.add("a"), self.add("g", kind="gate")
-        h = self.add("h", owner="human")
+        a, h = self.add("a"), self.add("h", owner="human")
         owners = {i["id"]: i["owner"] for i in timeline.load(self.dir)["items"]}
-        self.assertEqual((owners[a], owners[g], owners[h]), ("ai", "human", "human"))
+        self.assertEqual((owners[a], owners[h]), ("ai", "human"))
+        with self.assertRaises(timeline.TimelineError):
+            self.add("g", kind="gate")
         timeline.apply(self.dir, [{"op": "set", "id": a, "fields": {"owner": "human"}}])
         self.assertEqual(timeline.load(self.dir)["items"][0]["owner"], "human")
         with self.assertRaises(timeline.TimelineError):

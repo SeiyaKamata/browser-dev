@@ -8,11 +8,12 @@ FILE = "timeline.jsonc"
 LOCK = ".timeline.lock"
 HEADER = "// この作業の手順書。画面と claude が、どちらも bdev-timeline か画面の操作で書き換える。直接は編集しない。\n"
 STATUSES = ("todo", "doing", "done", "blocked")
-KINDS = ("step", "gate", "note", "pr")
+KINDS = ("step", "note", "pr")
 OWNERS = ("ai", "human")
-EDITABLE = ("title", "body", "kind", "status", "owner", "pr", "result", "instruction", "group", "stages", "files")
-STAGE_KEYS = ("impl", "self", "rabbit", "qa")
+EDITABLE = ("title", "body", "kind", "status", "owner", "pr", "result", "instruction", "group", "stages", "files", "watch", "evidence")
+STAGE_KEYS = ("impl", "self", "rabbit", "qa", "ai", "fix")
 STAGE_VALUES = ("todo", "doing", "done", "skip")
+EVIDENCE_KEYS = ("impl", "rabbit", "self", "create", "ci", "ai", "fix", "ready", "approval", "merged")
 PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 LIMITS = {"title": 200, "body": 5000, "pr": 200, "result": 2000, "instruction": 3000, "group": 60}
 
@@ -87,6 +88,10 @@ def find(items, ident):
     raise TimelineError(404, f"{ident} がありません")
 
 
+def valid_file(name):
+    return isinstance(name, str) and bool(name) and len(name) <= 200 and "/" not in name and not name.startswith(".")
+
+
 def clean(data, fields):
     out = {}
     for key, value in fields.items():
@@ -110,10 +115,18 @@ def clean(data, fields):
             out[key] = value
         elif key == "stages":
             if not isinstance(value, dict) or not all(k in STAGE_KEYS and v in STAGE_VALUES for k, v in value.items()):
-                raise TimelineError(400, "stages は impl self rabbit qa のキーと、todo doing done skip の値です")
+                raise TimelineError(400, "stages は impl self rabbit qa ai fix のキーと、todo doing done skip の値です")
             out[key] = dict(value)
+        elif key == "evidence":
+            if not isinstance(value, dict) or not all(k in EVIDENCE_KEYS and isinstance(v, list) and len(v) <= 10 and all(valid_file(n) for n in v) for k, v in value.items()):
+                raise TimelineError(400, "evidence は、段階の名前から、作業フォルダ直下のファイル名の配列への対応です")
+            out[key] = {k: list(dict.fromkeys(v)) for k, v in value.items() if v}
+        elif key == "watch":
+            if not isinstance(value, bool):
+                raise TimelineError(400, "watch は true か false です")
+            out[key] = value
         elif key == "files":
-            if not isinstance(value, list) or len(value) > 20 or not all(isinstance(v, str) and v and len(v) <= 200 and "/" not in v and not v.startswith(".") for v in value):
+            if not isinstance(value, list) or len(value) > 20 or not all(valid_file(v) for v in value):
                 raise TimelineError(400, "files は作業フォルダ直下のファイル名の配列です")
             out[key] = value
     return out
@@ -142,7 +155,7 @@ def apply_op(data, op, by):
     items = data["items"]
     if kind == "add":
         fields = {"title": op.get("title")}
-        for key in ("body", "kind", "status", "owner", "pr", "result", "instruction", "group", "stages", "files"):
+        for key in ("body", "kind", "status", "owner", "pr", "result", "instruction", "group", "stages", "files", "watch", "evidence"):
             if key in op:
                 fields[key] = op[key]
         fields = clean(data, fields)
@@ -152,7 +165,7 @@ def apply_op(data, op, by):
                 return same["id"]
         ident = next_id(data)
         item = {"id": ident, "kind": "step", "status": "todo", "body": "", "pr": "", "result": "", "instruction": "", "group": "", "stages": {}, "files": [], **fields}
-        item.setdefault("owner", "human" if item["kind"] == "gate" else "ai")
+        item.setdefault("owner", "ai")
         touch(item, by)
         insert_at(items, item, op.get("before"))
         return ident

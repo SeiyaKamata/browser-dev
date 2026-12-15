@@ -127,7 +127,7 @@
 }
 button.k-chip { cursor: pointer; }
 .k-chip.ai { background: var(--k-ai-soft); color: var(--k-ai); }
-.k-chip.human, .k-chip.gate { background: var(--k-human-soft); color: var(--k-human); }
+.k-chip.human { background: var(--k-human-soft); color: var(--k-human); }
 .k-chip.ok { background: var(--k-ok-soft); color: var(--k-ok); }
 .k-chip.accent { background: var(--k-accent-soft); color: var(--k-accent); }
 .k-chip.danger { background: var(--k-danger-soft); color: var(--k-danger); }
