@@ -1,12 +1,16 @@
 import { CHAT, api, timelineUrl } from "../api.js";
 import { el } from "../dom.js";
 import { createComposer } from "../composer.js";
+import { createGrip } from "./grip.js";
 import { createStore } from "../store.js";
 import { pendingNodes, renderThread, tickWorking, workingNode } from "../thread.js";
 import { state } from "./model.js";
 
 const SPLIT_KEY = "bdev-split-open";
 const DOCK_KEY = "bdev-dock-open";
+const PANE_KEY = "bdev-pane-width";
+const MIN_PANE = 280;
+const MIN_CHAT = 360;
 const MODELS = [["", "既定"], ["sonnet", "sonnet"], ["opus", "opus"], ["haiku", "haiku"], ["fable", "fable"]];
 const EFFORTS = [["", "既定"], ["low", "low"], ["medium", "medium"], ["high", "high"], ["xhigh", "xhigh"], ["max", "max"]];
 
@@ -134,11 +138,30 @@ export function createWorkView(main) {
     try { dockWanted = localStorage.getItem(DOCK_KEY) === "1"; } catch {}
     setDock(dockWanted);
     main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, dock);
+    const setPaneWidth = (px) => {
+      cols.classList.toggle("sized", px != null);
+      if (px == null) return;
+      const max = Math.max(MIN_PANE, cols.getBoundingClientRect().width - MIN_CHAT);
+      cols.style.setProperty("--pane-w", `${Math.min(max, Math.max(MIN_PANE, Math.round(px)))}px`);
+    };
+    const savePaneWidth = (px) => {
+      try { localStorage.setItem(PANE_KEY, px == null ? "" : String(px)); } catch {}
+    };
+    const paneGrip = createGrip({
+      drag: (x) => setPaneWidth(cols.getBoundingClientRect().right - x),
+      done: () => savePaneWidth(Math.round(cols.querySelector(".pane").getBoundingClientRect().width)),
+      reset: () => { setPaneWidth(null); savePaneWidth(null); },
+    });
     const showPane = (open) => {
       cols.querySelector(".pane")?.remove();
-      if (open) cols.append(el("iframe", { className: "pane", src: url, title: "成果物" }));
+      paneGrip.remove();
+      if (open) cols.append(paneGrip, el("iframe", { className: "pane", src: url, title: "成果物" }));
       splitBtn.textContent = open ? "横を閉じる" : "横に開く";
     };
+    try {
+      const saved = Number(localStorage.getItem(PANE_KEY));
+      if (saved) setPaneWidth(saved);
+    } catch {}
     splitBtn.addEventListener("click", () => {
       splitOpen = !cols.querySelector(".pane");
       try { localStorage.setItem(SPLIT_KEY, splitOpen ? "1" : ""); } catch {}

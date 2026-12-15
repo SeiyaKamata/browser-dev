@@ -1,6 +1,7 @@
 import { api, config, nameOfEvent, onEvent } from "../api.js";
 import { toggleTerminal } from "../shell.js";
 import { el } from "../dom.js";
+import { createGrip } from "./grip.js";
 import { loadAll, loadStatus, state } from "./model.js";
 import { createSidebar } from "./sidebar.js";
 import { createWorkView } from "./workview.js";
@@ -38,31 +39,12 @@ try {
   if (saved) setSideWidth(saved);
 } catch {}
 
-function createSideGrip() {
-  const grip = el("div", { id: "side-grip", role: "separator", ariaOrientation: "vertical", title: "ドラッグで幅を変える。ダブルクリックで元に戻す" });
-  grip.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    grip.classList.add("dragging");
-    document.body.classList.add("side-resizing");
-  });
-  grip.addEventListener("pointermove", (e) => {
-    if (!grip.hasPointerCapture(e.pointerId)) return;
-    setSideWidth(e.clientX - side.getBoundingClientRect().left);
-  });
-  const finish = (e) => {
-    if (!grip.hasPointerCapture(e.pointerId)) return;
-    grip.releasePointerCapture(e.pointerId);
-    grip.classList.remove("dragging");
-    document.body.classList.remove("side-resizing");
-    try { localStorage.setItem(WIDTH_KEY, String(Math.round(side.getBoundingClientRect().width))); } catch {}
-  };
-  grip.addEventListener("pointerup", finish);
-  grip.addEventListener("pointercancel", finish);
-  grip.addEventListener("dblclick", () => setSideWidth(null));
-  return grip;
-}
-side.after(createSideGrip());
+side.after(createGrip({
+  id: "side-grip",
+  drag: (x) => setSideWidth(x - side.getBoundingClientRect().left),
+  done: () => { try { localStorage.setItem(WIDTH_KEY, String(Math.round(side.getBoundingClientRect().width))); } catch {} },
+  reset: () => setSideWidth(null),
+}));
 
 let nav = { current: "", previous: "" };
 try { nav = { ...nav, ...JSON.parse(localStorage.getItem(NAV_KEY) || "{}") }; } catch {}
