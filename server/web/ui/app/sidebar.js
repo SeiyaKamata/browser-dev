@@ -2,6 +2,7 @@ import { api } from "../api.js";
 import { toggleTerminal } from "../shell.js";
 import { el } from "../dom.js";
 import { GROUPS, effectiveColumn, moveCard, state } from "./model.js";
+import { isUnread } from "./unread.js";
 
 const ICON_EMOJIS = ["🦊", "🐼", "🐸", "🐧", "🦉", "🐙", "🐢", "🦄", "🐝", "🦋", "🍎", "🍋", "🍇", "🍑", "🥝", "🍒", "🌵", "🍄", "🌻", "⭐", "🔥", "🌈", "🚀", "🎲", "🐶", "🐱", "🐭", "🐹", "🐰", "🐻", "🐨", "🐯", "🦁", "🐮", "🐷", "🐵", "🐔", "🐤", "🦆", "🦅", "🦇", "🐺", "🐗", "🐴", "🐛", "🐌", "🐞", "🐜", "🦂", "🦀", "🦑", "🐠", "🐟", "🐬", "🐳", "🦈", "🐊", "🐅", "🐆", "🦓", "🦍", "🐘", "🦏", "🐪", "🐫", "🦒", "🐃", "🐄", "🐎", "🐖", "🐏", "🐑", "🐐", "🦌", "🐕", "🐩", "🐈", "🐓", "🦃", "🦚", "🦜", "🦢", "🐇", "🦔", "🌲", "🌳", "🌴", "🌸", "🌺", "🌼", "🍀", "🍁", "🍉", "🍊", "🍌", "🍍", "🍓", "🍅", "🥑", "🥕", "🌽", "🍞", "🧀", "🍩", "🍪", "🎂", "🍫", "🍿", "☕", "🍵", "⚽", "🏀", "🎾", "🎸", "🎹", "🎨", "🎯", "🎮", "🧩", "🔑", "💎", "🔔", "📌", "🔭", "🔬", "💡", "🧲", "🪁", "🎈", "🎁", "🛸", "⛵", "🚲", "🚂", "✈", "🚁", "🌙", "☀", "☁", "⚡", "❄", "🌊"];
 const iconHash = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
@@ -136,11 +137,13 @@ export function createSidebar(host, rail, actions) {
   function markWorking() {
     document.querySelectorAll(".rbtn[data-name]").forEach((btn) => {
       btn.classList.toggle("working", state.working.has(btn.dataset.name));
+      btn.classList.toggle("unread", isUnread(btn.dataset.name));
     });
     document.querySelectorAll(".card[data-name]").forEach((card) => {
       const name = card.dataset.name;
       card.classList.toggle("working", state.working.has(name));
       card.classList.toggle("alive", state.alive.has(name));
+      card.classList.toggle("unread", isUnread(name));
     });
     drawUsage();
   }
@@ -230,8 +233,9 @@ export function createSidebar(host, rail, actions) {
       const folding = label in state.shown;
       const open = !folding || state.shown[label] || Boolean(q);
       const members = items.filter((f) => stages.includes(f.column));
+      const unread = folding && !open ? members.filter((f) => isUnread(f.name)).length : 0;
       const head = el("div", { className: `ghead${folding ? " folding" : ""}` }, [
-        el("span", { textContent: `${folding ? (open ? "▾ " : "▸ ") : ""}${label}` }),
+        el("span", {}, [`${folding ? (open ? "▾ " : "▸ ") : ""}${label}`, ...(unread ? [el("span", { className: "gunread", textContent: `未読 ${unread}` })] : [])]),
         el("span", { textContent: String(members.length) }),
       ]);
       if (folding) head.addEventListener("click", () => { state.shown[label] = !open; draw(); });

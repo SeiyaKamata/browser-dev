@@ -19,6 +19,7 @@ export const state = {
   queueCounts: {},
   watching: {},
   permissions: new Map(),
+  lastReply: new Map(),
 };
 
 export function parseJsonc(text) {
@@ -65,13 +66,15 @@ function applyStatus(rows) {
   const alive = new Set();
   const bg = new Map();
   const permissions = new Map();
+  const lastReply = new Map();
   for (const row of rows) {
+    if (row.last_reply) lastReply.set(row.name, row.last_reply);
     if (row.permissions && row.permissions.length) permissions.set(row.name, row.permissions);
     if (row.working) working.add(row.name);
     if (row.alive) alive.add(row.name);
     if (row.bg) bg.set(row.name, row.bg);
   }
-  Object.assign(state, { working, alive, bg, permissions });
+  Object.assign(state, { working, alive, bg, permissions, lastReply });
 }
 
 export async function loadAll() {

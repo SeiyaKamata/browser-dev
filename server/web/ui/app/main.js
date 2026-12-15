@@ -4,6 +4,7 @@ import { el } from "../dom.js";
 import { createGrip } from "./grip.js";
 import { loadAll, loadStatus, state } from "./model.js";
 import { createSidebar } from "./sidebar.js";
+import { adoptNewWorks, markRead, readAt } from "./unread.js";
 import { createWorkView } from "./workview.js";
 
 const side = document.getElementById("side");
@@ -68,8 +69,14 @@ const sidebar = createSidebar(side, rail, {
   setSideHidden,
 });
 
+function settle() {
+  adoptNewWorks();
+  if (document.visibilityState === "visible") markRead(selectedName());
+}
+
 async function reloadAll() {
   await loadAll();
+  settle();
   sidebar.draw();
 }
 
@@ -79,7 +86,10 @@ async function renderMain() {
   const name = selectedName();
   noteSelection(name);
   sidebar.markSelected();
-  await view.render(name, wantFocus);
+  const unreadFrom = name && state.lastReply.get(name) > readAt(name) ? readAt(name) : "";
+  markRead(name);
+  await view.render(name, wantFocus, unreadFrom);
+  sidebar.markWorking();
   sidebar.drawQueueBadge();
 }
 
@@ -141,12 +151,18 @@ const reloadSoon = () => {
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(reloadAll, 1000);
 };
+let statusTimer = 0;
+const statusSoon = () => {
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(pollStatus, 500);
+};
 window.addEventListener("message", (e) => {
   if (e.origin === `http://127.0.0.1:${config.artifactPort}` && e.data && e.data.type === "bdev-prs-changed") reloadSoon();
 });
 onEvent((event) => {
   if (event.kind === "queue") setQueueCounts(event.counts || {});
   else if (event.kind === "meta" || event.kind === "board") reloadSoon();
+  else if (event.kind === "comments" && event.name) statusSoon();
   else if (event.kind === "state" && event.name) {
     const name = nameOfEvent(event);
     for (const [set, on] of [[state.working, event.state.working], [state.alive, event.state.alive]]) {
@@ -162,6 +178,7 @@ onEvent((event) => {
 async function pollStatus() {
   try {
     await loadStatus();
+    settle();
     sidebar.markWorking();
   } catch {}
 }
@@ -169,5 +186,6 @@ setInterval(pollStatus, 15000);
 
 main.replaceChildren(el("p", { className: "placeholder", textContent: "読み込み中" }));
 await loadAll();
+adoptNewWorks();
 sidebar.draw();
 await renderMain();

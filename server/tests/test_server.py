@@ -156,6 +156,8 @@ class IdeTest(unittest.TestCase):
         self.assertEqual(last["to"], prompt["created"])
         listing = self.srv.req("GET", "/api/works")[1]["items"]
         self.assertEqual(listing[0]["title"], "試験の作業")
+        row = next(i for i in self.srv.req("GET", "/api/overview?light=1")[1]["items"] if i["name"] == self.work)
+        self.assertEqual(row["last_reply"], last["created"])
         self.assertTrue(wait(lambda: self.srv.req("GET", "/api/works")[1]["items"][0]["state"]["alive"]))
 
     def test_06_interrupt(self):

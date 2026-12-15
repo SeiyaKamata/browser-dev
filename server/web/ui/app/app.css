@@ -214,3 +214,6 @@ dialog.newwork button.primary { border-color: var(--accent); }
 body.side-hidden #side-grip { display: none; }
 body.resizing { cursor: col-resize; user-select: none; }
 body.resizing iframe { pointer-events: none; }
+
+.card.unread .title { font-weight: 700; }
+.ghead .gunread { margin-left: 10px; color: var(--warn); }

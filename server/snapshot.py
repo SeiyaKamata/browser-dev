@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 import archive
+from works import CHAT_THREAD, read_comments
 
 TITLE_RE = re.compile(r'"title"\s*:\s*"((?:[^"\\]|\\.)*)"')
 STATUS_RE = re.compile(r'"status"\s*:\s*"(\w+)"')
@@ -97,6 +98,13 @@ def read_small(path):
         return {}
 
 
+def last_reply(folder):
+    for c in reversed(read_comments(folder)):
+        if c.get("status") == "done" and (c.get("file"), c.get("quote")) == CHAT_THREAD:
+            return c.get("created") or ""
+    return ""
+
+
 def overview(manager, work_root, light, pending=0, counts=None, watching=None):
     items = []
     hidden = {"assets", "bin", "bridge", "cmdserver", "kit"}
@@ -116,6 +124,7 @@ def overview(manager, work_root, light, pending=0, counts=None, watching=None):
             row["working"], row["alive"], row["bg"] = False, False, None
             ctx = read_small(os.path.join(folder, ".ctx.json"))
             row["ctx"] = ctx if ctx.get("window") else None
+        row["last_reply"] = last_reply(folder)
         if not light:
             files, updated = [], 0
             for f in os.scandir(folder):

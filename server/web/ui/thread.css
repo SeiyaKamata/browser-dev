@@ -77,3 +77,5 @@
 .thread .msgcancel svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .thread .msgcancel:hover { background: var(--t-chip); color: var(--t-fg); }
 .thread .msgcancel:disabled { opacity: .5; cursor: default; }
+.thread .unreadline { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 18px auto; color: var(--t-accent); font-size: 12px; }
+.thread .unreadline::before, .thread .unreadline::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--t-accent) 45%, transparent); }

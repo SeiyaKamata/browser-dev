@@ -30,7 +30,7 @@ export function createWorkView(main) {
     actions = null;
   }
 
-  async function render(name, wantFocus) {
+  async function render(name, wantFocus, unreadFrom = "") {
     stop();
     if (!name) {
       main.replaceChildren(el("p", { className: "placeholder", textContent: "左の一覧から作業を選んでください" }));
@@ -216,11 +216,12 @@ export function createWorkView(main) {
     c.drawPerms = drawPerms;
     drawPerms();
 
+    let unread = unreadFrom;
     const draw = () => {
       const mine = store.comments.filter((m) => m.file === CHAT.file && m.quote === CHAT.quote);
       const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
       log.replaceChildren(
-        ...renderThread(mine, store, workingNode(store)),
+        ...renderThread(mine, store, workingNode(store), unread),
         ...pendingNodes(composer.pending),
       );
       if (stick) log.scrollTop = log.scrollHeight;
@@ -265,6 +266,11 @@ export function createWorkView(main) {
       slashIndex = 0;
       drawSlash();
     };
+    area.addEventListener("input", () => {
+      if (!unread) return;
+      unread = "";
+      draw();
+    });
     area.addEventListener("input", updateSlash);
     area.addEventListener("blur", hideSlash);
     slashKey = (e) => {

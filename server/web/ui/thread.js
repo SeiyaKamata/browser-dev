@@ -77,12 +77,17 @@ function groupByPrompt(list) {
   return list.filter((m) => !placed.has(m)).flatMap((m) => [m, ...(answers.get(m.created) || [])]);
 }
 
-export const renderThread = (list, store, working = null) => {
+export const renderThread = (list, store, working = null, unreadFrom = "") => {
   const ordered = groupByPrompt(list);
   const lastClaude = ordered.findLastIndex((m) => !USER_STATUSES.has(m.status));
   const nodes = [];
   let placed = false;
+  let lineDrawn = false;
   ordered.forEach((m, i) => {
+    if (unreadFrom && !lineDrawn && !USER_STATUSES.has(m.status) && m.created > unreadFrom) {
+      nodes.push(el("div", { className: "unreadline", role: "separator" }, [el("span", { textContent: "ここから未読" })]));
+      lineDrawn = true;
+    }
     nodes.push(messageNode(m, store, i === lastClaude));
     const next = ordered[i + 1];
     const endOfGroup = !next || USER_STATUSES.has(next.status);
