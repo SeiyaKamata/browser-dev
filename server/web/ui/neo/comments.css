@@ -1,0 +1,30 @@
+/* HTML に重ねて出すコメント画面の Neo。ページの配色に関わらず常に暗い。
+   neo.css は読み込まず、必要な値だけをこの画面の中に閉じ込める。 */
+.cm-pop, .cm-pop .thread, .cm-pop .composer-body {
+  --cm-line: rgba(255, 255, 255, .09); --cm-bg: #17181c; --cm-fg: #e8e9ed; --cm-muted: #81858f; --cm-accent: #8b8cf8; --cm-input: #1a1b1f;
+  --t-accent: #8b8cf8; --t-claude: #8b8cf8; --t-line: rgba(255, 255, 255, .09); --t-chip: rgba(255, 255, 255, .08);
+  --t-muted: #81858f; --t-fg: #e8e9ed; --t-bg: #1a1b1f; --t-working: #4cc38a;
+  --t-pre-bg: #1c1d22; --t-pre-fg: #e8e9ed;
+  --n-bubble: #2b2d35; --n-input: #202127; --n-line-strong: rgba(255, 255, 255, .14);
+  color-scheme: dark;
+}
+.cm-box.cm-pop { padding: 14px 18px 16px; border: 1px solid rgba(255, 255, 255, .09); border-radius: 16px; background: #17181c; color: #e8e9ed; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
+.cm-pop .cm-pop-head { margin-bottom: 10px; }
+.cm-pop .cm-pop-close { border-radius: 6px; }
+.cm-pop .cm-pop-close:hover { background: rgba(255, 255, 255, .08); color: #e8e9ed; }
+.cm-pop .thread .msg { margin: 0 0 10px; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--n-bubble); color: #e8e9ed; font-size: 14px; line-height: 1.7; }
+.cm-pop .thread .msg:not(.claude) { width: fit-content; max-width: 80%; margin-left: auto; }
+.cm-pop .thread .msg.claude { padding: 0; border-radius: 0; background: transparent; color: #c5c7ce; }
+.cm-pop .thread .msg.processing { box-shadow: inset 0 0 0 1px rgba(139, 140, 248, .18); animation: none; }
+.cm-pop .thread .msg.md strong { color: #e8e9ed; font-weight: 600; }
+.cm-pop .thread .msg.md code { background: #1c1d22; color: #e8e9ed; }
+.cm-pop .thread .msg.hasact { margin-bottom: 0; }
+.cm-pop .thread .msgact { min-height: 22px; margin: 2px 0 6px auto; }
+.cm-pop .thread .msgact.claude { margin-left: 0; }
+.cm-pop .composer-body { padding: 10px 10px 10px 14px; border: 1px solid var(--n-line-strong); border-radius: 14px; background: var(--n-input); }
+.cm-pop .composer-body textarea { min-height: 30px; padding: 4px 0; line-height: 22px; border: 0; border-radius: 0; background: transparent; color: #e8e9ed; font-size: 14px; }
+.cm-pop .composer-body textarea:focus { outline: none; box-shadow: none; }
+.cm-pop .composer-body button { border: 0; }
+.cm-pop .composer-body button.send { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: #e8e9ed; color: #111214; }
+.cm-pop .composer-body .attach { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: transparent; color: #81858f; }
+.cm-pop .composer-body .attach:hover { background: rgba(255, 255, 255, .08); color: #e8e9ed; }

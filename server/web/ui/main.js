@@ -8,7 +8,7 @@ import { createStore } from "./store.js";
 const ctx = pageContext();
 
 function addStyles() {
-  for (const name of ["thread.css", "comments.css", "style.css"]) {
+  for (const name of ["thread.css", "comments.css", "style.css", "neo/comments.css"]) {
     document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL(`./${name}`, import.meta.url).href }));
   }
 }

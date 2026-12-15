@@ -96,7 +96,7 @@
 :root:root .thread > .mrow, :root:root .thread > .msg { max-width: 760px; margin-left: auto; margin-right: auto; }
 :root:root .thread .msg {
   margin-top: 0; margin-bottom: 22px; padding: 10px 14px; border: 0; border-radius: 14px;
-  background: var(--n-surface); color: var(--n-fg); font-size: 14px; line-height: 1.7;
+  background: var(--n-bubble); color: var(--n-fg); font-size: 14px; line-height: 1.7;
 }
 :root:root .thread .msg:not(.claude) { width: fit-content; max-width: min(620px, 80%); margin-right: max(calc((100% - 760px) / 2), 0px); margin-left: auto; }
 :root:root .thread .msg.claude { padding: 0; border-radius: 0; background: transparent; color: var(--n-fg2); }
@@ -111,7 +111,7 @@
 :root:root .composer { padding: 8px 24px 18px; box-shadow: none; }
 :root:root .composer > * { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
 :root:root .composer .composer-body {
-  padding: 10px 10px 10px 14px; border: 1px solid var(--n-line); border-radius: 14px; background: var(--n-surface);
+  padding: 10px 10px 10px 14px; border: 1px solid var(--n-line-strong); border-radius: 14px; background: var(--n-input);
 }
 :root:root .composer .composer-body textarea { padding: 4px 0; background: transparent; font-size: 14px; }
 :root:root .composer .composer-body textarea:focus { box-shadow: none; }
