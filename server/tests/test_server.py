@@ -152,6 +152,8 @@ class IdeTest(unittest.TestCase):
         last = wait(lambda: next((c for c in reversed(self.comments()) if c["status"] == "done"), None))
         self.assertIsNotNone(last)
         self.assertEqual(last["text"], "echo: hello")
+        prompt = next(c for c in self.comments() if c["text"] == "hello")
+        self.assertEqual(last["to"], prompt["created"])
         listing = self.srv.req("GET", "/api/works")[1]["items"]
         self.assertEqual(listing[0]["title"], "試験の作業")
         self.assertTrue(wait(lambda: self.srv.req("GET", "/api/works")[1]["items"][0]["state"]["alive"]))
@@ -165,6 +167,8 @@ class IdeTest(unittest.TestCase):
         self.assertEqual(r["result"], "interrupting")
         done = wait(lambda: next((c for c in self.comments()[before:] if c["status"] == "done"), None))
         self.assertEqual(done["text"], "中断しました。")
+        prompt = next(c for c in self.comments()[before:] if c["text"] == "SLEEP")
+        self.assertEqual(done["to"], prompt["created"])
 
     def permissions(self):
         row = next(i for i in self.srv.req("GET", "/api/works")[1]["items"] if i["name"] == self.work)

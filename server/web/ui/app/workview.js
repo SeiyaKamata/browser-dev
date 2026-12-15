@@ -220,9 +220,8 @@ export function createWorkView(main) {
       const mine = store.comments.filter((m) => m.file === CHAT.file && m.quote === CHAT.quote);
       const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
       log.replaceChildren(
-        ...renderThread(mine, store),
+        ...renderThread(mine, store, workingNode(store)),
         ...pendingNodes(composer.pending),
-        ...[workingNode(store)].filter(Boolean),
       );
       if (stick) log.scrollTop = log.scrollHeight;
       composer.setBusy(store.processing.size > 0);

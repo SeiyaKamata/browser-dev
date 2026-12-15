@@ -66,9 +66,38 @@ export function messageNode(m, store, latest = false) {
   return el("div", { className: "mrow" }, [node, actRow(m, false, false, button)]);
 }
 
-export const renderThread = (list, store) => {
-  const lastClaude = list.findLastIndex((m) => !USER_STATUSES.has(m.status));
-  return list.map((m, i) => messageNode(m, store, i === lastClaude));
+function groupByPrompt(list) {
+  const created = new Set(list.filter((m) => USER_STATUSES.has(m.status)).map((m) => m.created));
+  const answers = new Map();
+  for (const m of list) {
+    if (USER_STATUSES.has(m.status) || !created.has(m.to)) continue;
+    answers.set(m.to, [...(answers.get(m.to) || []), m]);
+  }
+  const placed = new Set([...answers.values()].flat());
+  return list.filter((m) => !placed.has(m)).flatMap((m) => [m, ...(answers.get(m.created) || [])]);
+}
+
+export const renderThread = (list, store, working = null) => {
+  const ordered = groupByPrompt(list);
+  const lastClaude = ordered.findLastIndex((m) => !USER_STATUSES.has(m.status));
+  const nodes = [];
+  let placed = false;
+  ordered.forEach((m, i) => {
+    nodes.push(messageNode(m, store, i === lastClaude));
+    const next = ordered[i + 1];
+    const endOfGroup = !next || USER_STATUSES.has(next.status);
+    if (working && !placed && endOfGroup && store.processing.has(promptOf(ordered, i))) {
+      nodes.push(working);
+      placed = true;
+    }
+  });
+  if (working && !placed) nodes.push(working);
+  return nodes;
+};
+
+const promptOf = (ordered, index) => {
+  for (let i = index; i >= 0; i -= 1) if (USER_STATUSES.has(ordered[i].status)) return ordered[i].created;
+  return null;
 };
 
 export const hasActive = (list, store) => list.some((m) => m.status === "open" && (store.processing.has(m.created) || store.queued.has(m.created)));

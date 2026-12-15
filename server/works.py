@@ -169,10 +169,13 @@ def cancel_queued(folder, created):
     return set_status(folder, {created}, "cancelled")
 
 
-def reply(folder, text, thread=CHAT_THREAD):
+def reply(folder, text, thread=CHAT_THREAD, to=None):
     text = SECRETS.sub("[伏せ字]", text).strip() or "（返答が空でした）"
+    entry = {"file": thread[0], "quote": thread[1], "text": text, "status": "done"}
+    if to:
+        entry["to"] = to
     with REPLY_LOCK:
-        append_comment(folder, {"file": thread[0], "quote": thread[1], "text": text, "status": "done"})
+        append_comment(folder, entry)
 
 
 def turn_text(thread, texts):
@@ -322,7 +325,7 @@ class Work:
         self.send_permission_response(rid, response)
         self.permissions.pop(rid, None)
         verb = "許可しました" if allow else "拒否しました"
-        reply(self.folder, f"{verb}　{item['tool']}　{item['path'] or item['command'][:100]}", CHAT_THREAD)
+        reply(self.folder, f"{verb}　{item['tool']}　{item['path'] or item['command'][:100]}", CHAT_THREAD, to=self.processing[0] if self.processing else None)
         self.publish_state()
         return True
 
@@ -575,16 +578,16 @@ class Work:
                     answer, threads = self.turn(turn_text(thread, [c["text"] for c in group]), thread)
                     set_status(self.folder, sent, "answered")
                     for t in threads:
-                        reply(self.folder, answer, t)
+                        reply(self.folder, answer, t, to=group[0].get("created"))
                 except TurnInterrupted:
                     log(self.name, "中断された", thread)
                     set_status(self.folder, sent, "cancelled")
-                    reply(self.folder, "中断しました。", thread)
+                    reply(self.folder, "中断しました。", thread, to=group[0].get("created"))
                 except Exception as e:
                     log(self.name, "失敗", e)
                     self.stop()
                     set_status(self.folder, sent, "answered")
-                    reply(self.folder, f"画面なしの Claude が失敗しました: {e}", thread)
+                    reply(self.folder, f"画面なしの Claude が失敗しました: {e}", thread, to=group[0].get("created"))
                 self.interrupting = False
                 self.running_thread = None
                 self.processing = []
