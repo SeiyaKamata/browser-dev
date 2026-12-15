@@ -1,0 +1,126 @@
+/* Neo のメイン画面 (index.html)。共通の色は neo.css にある */
+:root:root {
+  --bg: var(--n-bg); --fg: var(--n-fg); --muted: var(--n-muted); --line: var(--n-line);
+  --accent: var(--n-accent); --chip: var(--n-surface); --lane: var(--n-side); --card: var(--n-bg);
+  --claude: var(--n-accent); --bar: var(--n-ok);
+  --working: var(--n-ok); --warn: var(--n-warn); --danger: var(--n-danger); --frame-bg: var(--n-bg);
+  --perm-line: var(--n-warn); --perm-bg: color-mix(in srgb, var(--n-warn) 10%, var(--n-bg));
+  --perm-card: var(--n-card); --perm-card-line: var(--n-line);
+  --perm-del-bg: color-mix(in srgb, var(--n-danger) 14%, transparent); --perm-del-fg: var(--n-danger);
+  --perm-add-bg: color-mix(in srgb, var(--n-ok) 14%, transparent); --perm-add-fg: var(--n-ok);
+  --perm-deny: var(--n-danger); --perm-allow: var(--n-accent);
+  --msg-pre-bg: var(--n-code); --msg-pre-fg: var(--n-fg);
+}
+
+:root:root body { font-size: 13px; line-height: 1.55; letter-spacing: .01em; }
+
+/* ── サイドバー: 箱をやめて、背の低い行で並べる ── */
+:root:root #side { width: 264px; background: var(--n-side); border-right: 1px solid var(--n-line); }
+:root:root #side .top { gap: 1px; padding: 10px 8px 6px; }
+:root:root #side .top .row { gap: 2px; margin-bottom: 6px; }
+:root:root #side .top .row button {
+  flex: none; height: 26px; padding: 0 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--n-muted); font-size: 12px;
+}
+:root:root #side .top .row button:first-child { margin-right: auto; }
+:root:root #side .top .row button:hover { background: var(--n-hover); color: var(--n-fg); }
+
+:root:root .usage { gap: 6px; padding: 4px 10px 12px; border: 0; background: transparent; }
+:root:root .meter .mname { font-size: 11px; font-weight: 500; }
+:root:root .meter .mpct { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+:root:root .meter .mrest { font-size: 11px; }
+:root:root .meter .track { height: 3px; margin-top: 4px; background: var(--n-active); }
+:root:root .meter .fill { background: var(--n-fg2); }
+:root:root .meter.warn .fill { background: var(--n-warn); }
+:root:root .meter.warn .mpct { color: var(--n-warn); }
+:root:root .meter.danger .fill { background: var(--n-danger); }
+:root:root .meter.danger .mpct { color: var(--n-danger); }
+
+:root:root .navbtn,
+:root:root .newreq,
+:root:root .prlink {
+  justify-content: flex-start; gap: 10px; height: 30px; padding: 0 10px;
+  border: 0; border-radius: 6px; background: transparent;
+  color: var(--n-fg2); font-size: 13px; font-weight: 500; text-align: left;
+}
+:root:root .navbtn svg { width: 16px; height: 16px; color: var(--n-muted); stroke-width: 1.6; }
+:root:root .navbtn:hover, :root:root .newreq:hover, :root:root .prlink:hover { background: var(--n-hover); color: var(--n-fg); text-decoration: none; }
+:root:root .newreq.sel, :root:root .navbtn.sel { background: var(--n-active); color: var(--n-fg); }
+
+:root:root #side input[type=search] {
+  height: 30px; margin-top: 8px; padding: 0 10px; border: 1px solid var(--n-line); border-radius: 7px;
+  background: var(--n-bg); font-size: 12.5px;
+}
+:root:root #side input[type=search]:focus { outline: none; border-color: var(--n-accent); box-shadow: 0 0 0 3px var(--n-accent-soft); }
+
+:root:root #list { padding: 0 8px 24px; }
+:root:root .group { margin-top: 14px; }
+:root:root .ghead {
+  padding: 0 10px 4px; border-radius: 0; background: transparent;
+  color: var(--n-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em;
+}
+:root:root .glist { gap: 1px; padding: 2px 0; min-height: 0; }
+
+/* ── 作業の行: 飾りを「状態の点」1 つにまとめる ── */
+:root:root .card {
+  grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; min-height: 32px; padding: 5px 10px;
+  border: 0; border-radius: 6px; background: transparent; font-size: 13px;
+}
+:root:root .card:hover { background: var(--n-hover); }
+:root:root .card.sel { background: var(--n-active); box-shadow: none; }
+:root:root .card .title { font-weight: 500; color: var(--n-fg2); -webkit-line-clamp: 1; }
+:root:root .card.sel .title { color: var(--n-fg); }
+:root:root .ticon { width: 22px; height: 22px; border-radius: 6px; font-size: 13px; background: var(--n-surface) !important; }
+:root:root .card .num { top: 50%; transform: translateY(-50%); right: 8px; padding: 0; border: 0; background: transparent; color: var(--n-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+:root:root .card .ctxbar { left: 42px; right: 10px; bottom: 2px; height: 2px; border-radius: 2px; opacity: 0; transition: opacity .15s; }
+:root:root .card:hover .ctxbar, :root:root .card.sel .ctxbar { opacity: 1; }
+:root:root .card .ctxbar .fill { background: var(--n-muted); }
+/* 動いている作業は、アイコンの右下の小さな点で示す */
+:root:root .card.working .ticon::after {
+  inset: auto -3px -3px auto; width: 8px; height: 8px; padding: 0; border-radius: 50%;
+  background: var(--n-ok); box-shadow: 0 0 0 2px var(--n-side); -webkit-mask: none; mask: none;
+  animation: neo-breathe 1.8s ease-in-out infinite;
+}
+
+/* ── 見出しの帯 ── */
+:root:root .mhead { height: 46px; padding: 0 20px; gap: 6px; border-bottom: 1px solid var(--n-line); }
+:root:root .mhead .mtitle { font-size: 13.5px; font-weight: 600; }
+:root:root .mhead button, :root:root .mhead .open {
+  height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--n-muted); font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center;
+}
+:root:root .mhead button:hover, :root:root .mhead .open:hover { background: var(--n-hover); color: var(--n-fg); }
+
+/* ── 会話: 本文の幅を絞り、Claude は地のまま、自分の発言だけ吹き出しにする ── */
+:root:root .log { padding: 28px 24px 12px; }
+:root:root .thread > .msg { max-width: 760px; margin-left: auto; margin-right: auto; }
+:root:root .thread .msg {
+  margin-top: 0; margin-bottom: 22px; padding: 10px 14px; border: 0; border-radius: 14px;
+  background: var(--n-surface); color: var(--n-fg); font-size: 14px; line-height: 1.7;
+}
+:root:root .thread .msg:not(.claude) { width: fit-content; max-width: min(620px, 80%); margin-right: max(calc((100% - 760px) / 2), 0px); margin-left: auto; }
+:root:root .thread .msg.claude { padding: 0; border-radius: 0; background: transparent; color: var(--n-fg2); }
+:root:root .thread .msg.processing { border: 0; box-shadow: inset 0 0 0 1px var(--n-accent-soft); animation: none; }
+:root:root .thread .msg.withbtn { gap: 12px; }
+:root:root .thread .msgbtn { border: 0; background: var(--n-hover); color: var(--n-muted); border-radius: 6px; }
+:root:root .thread .msg.md strong { color: var(--n-fg); font-weight: 600; }
+:root:root .thread .msg.md code { padding: 1px 5px; border-radius: 5px; background: var(--n-code); color: var(--n-fg); font: 12px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; }
+:root:root .thread .msg.md p { margin: 8px 0; }
+:root:root .thread .msg.md li { margin: 3px 0; }
+:root:root .thread .msg.md li::marker { color: var(--n-muted); }
+
+/* ── 入力欄: 1 枚の入れ物にまとめ、会話と同じ幅に揃える ── */
+:root:root .composer { padding: 8px 24px 18px; box-shadow: none; }
+:root:root .composer > * { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
+:root:root .composer .composer-body {
+  padding: 10px 10px 10px 14px; border: 1px solid var(--n-line); border-radius: 14px; background: var(--n-surface);
+  transition: border-color .15s, box-shadow .15s;
+}
+:root:root .composer .composer-body:focus-within { border-color: color-mix(in srgb, var(--n-accent) 55%, transparent); box-shadow: 0 0 0 3px var(--n-accent-soft); }
+:root:root .composer .composer-body textarea { padding: 4px 0; background: transparent; font-size: 14px; }
+:root:root .composer .composer-body textarea:focus { box-shadow: none; }
+:root:root .composer .composer-body button.send { height: 30px; padding: 0 14px; border-radius: 8px; background: var(--n-fg); color: var(--n-bg); font-weight: 600; }
+:root:root .composer .composer-body .attach { height: 30px; width: 30px; border-radius: 8px; }
+:root:root .composer .opts { padding: 0 6px; gap: 8px; font-size: 11.5px; }
+:root:root .composer .opts select { height: 22px; background-color: transparent; color: var(--n-muted); }
+:root:root .composer .opts select:hover { background-color: var(--n-hover); color: var(--n-fg); }
