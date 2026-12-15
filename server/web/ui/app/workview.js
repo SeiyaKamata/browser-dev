@@ -76,6 +76,10 @@ export function createWorkView(main) {
       submit: (text) => api.addComment(name, { ...CHAT, text }),
       onChange: () => draw(),
       beforeKey: (e) => slashKey(e),
+      stop: () => {
+        const [created] = store.processing;
+        return created ? store.cancel(created) : null;
+      },
     });
     const { area, fit } = composer;
     const modelSel = el("select", {}, MODELS.map(([v, t]) => el("option", { value: v, textContent: t })));
@@ -194,6 +198,7 @@ export function createWorkView(main) {
         ...pendingNodes(composer.pending),
       );
       if (stick) log.scrollTop = log.scrollHeight;
+      composer.setBusy(store.processing.size > 0);
       drawCtx();
     };
     store.subscribe(draw);
