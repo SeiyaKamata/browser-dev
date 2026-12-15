@@ -3,14 +3,11 @@ import { toggleTerminal } from "../shell.js";
 import { el } from "../dom.js";
 import { GROUPS, effectiveColumn, moveCard, state } from "./model.js";
 import { isUnread } from "./unread.js";
+import { workEmoji } from "../workicon.js";
 
-const ICON_EMOJIS = ["🦊", "🐼", "🐸", "🐧", "🦉", "🐙", "🐢", "🦄", "🐝", "🦋", "🍎", "🍋", "🍇", "🍑", "🥝", "🍒", "🌵", "🍄", "🌻", "⭐", "🔥", "🌈", "🚀", "🎲", "🐶", "🐱", "🐭", "🐹", "🐰", "🐻", "🐨", "🐯", "🦁", "🐮", "🐷", "🐵", "🐔", "🐤", "🦆", "🦅", "🦇", "🐺", "🐗", "🐴", "🐛", "🐌", "🐞", "🐜", "🦂", "🦀", "🦑", "🐠", "🐟", "🐬", "🐳", "🦈", "🐊", "🐅", "🐆", "🦓", "🦍", "🐘", "🦏", "🐪", "🐫", "🦒", "🐃", "🐄", "🐎", "🐖", "🐏", "🐑", "🐐", "🦌", "🐕", "🐩", "🐈", "🐓", "🦃", "🦚", "🦜", "🦢", "🐇", "🦔", "🌲", "🌳", "🌴", "🌸", "🌺", "🌼", "🍀", "🍁", "🍉", "🍊", "🍌", "🍍", "🍓", "🍅", "🥑", "🥕", "🌽", "🍞", "🧀", "🍩", "🍪", "🎂", "🍫", "🍿", "☕", "🍵", "⚽", "🏀", "🎾", "🎸", "🎹", "🎨", "🎯", "🎮", "🧩", "🔑", "💎", "🔔", "📌", "🔭", "🔬", "💡", "🧲", "🪁", "🎈", "🎁", "🛸", "⛵", "🚲", "🚂", "✈", "🚁", "🌙", "☀", "☁", "⚡", "❄", "🌊"];
-const iconHash = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
-function workIcon(name, repo) {
-  const color = repo ? `hsl(${iconHash(repo) % 360} 60% 45%)` : "#94a3b8";
-  const icon = el("span", { className: "ticon", textContent: ICON_EMOJIS[iconHash(name) % ICON_EMOJIS.length] });
-  icon.style.background = color;
+function workIcon(name) {
+  const icon = el("span", { className: "ticon", textContent: workEmoji(name) });
   return icon;
 }
 
@@ -163,7 +160,7 @@ export function createSidebar(host, rail, actions) {
 
   function renderCard(f, num = "") {
     const selected = actions.selected() === f.name;
-    const icon = workIcon(f.name, f.repo);
+    const icon = workIcon(f.name);
     icon.append(Object.assign(el("span", { className: "badge cardq", title: "待ちの依頼" }), { hidden: true }));
     if (state.watching[f.name]) icon.append(el("span", { className: "watchmark", title: `PR を ${state.watching[f.name]} 件監視中。動いてはいないが、変化を待っている` }, [svgIcon(...EYE_ICON)]));
     const card = el("div", { className: `card${num ? " numbered" : ""}${state.working.has(f.name) ? " working" : ""}${state.alive.has(f.name) ? " alive" : ""}${selected ? " sel" : ""}` }, [
@@ -192,7 +189,7 @@ export function createSidebar(host, rail, actions) {
     const open = railButton("サイドバーを開く", [el("span", { textContent: "☰" })], () => actions.setSideHidden(false));
     const term = railButton("ターミナルの開閉。space と t", [svgIcon(...TERM_ICON)], () => toggleTerminal());
     const works = items.filter((f) => f.column === "進行中").map((f) => {
-      const btn = railButton(f.title || f.name, [workIcon(f.name, f.repo)], () => actions.open(f.name), actions.selected() === f.name);
+      const btn = railButton(f.title || f.name, [workIcon(f.name)], () => actions.open(f.name), actions.selected() === f.name);
       btn.dataset.name = f.name;
       btn.append(Object.assign(el("span", { className: "badge" }), { hidden: true }));
       btn.lastChild.dataset.qtask = f.name;
