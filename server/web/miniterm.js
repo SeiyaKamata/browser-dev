@@ -61,6 +61,9 @@
     this.wrapNext = false;
     this.x = 0;
     this.y = 0;
+    this.top = 0;
+    this.bot = 0;
+    this.alt = null;
     this.frame = null;
 
     host.textContent = "";
@@ -152,6 +155,8 @@
   MiniTerm.prototype._resetGrid = function (cols, rows) {
     this.cols = cols;
     this.rows = rows;
+    this.top = 0;
+    this.bot = rows - 1;
     this.grid = [];
     for (var i = 0; i < rows; i++) this.grid.push(this._newRow());
   };
@@ -165,11 +170,17 @@
     }
     this.cols = cols;
     while (this.grid.length > rows) {
-      this._pushScrollback(this.grid.shift());
-      this.y = Math.max(0, this.y - 1);
+      if (this.alt) this.grid.pop();
+      else {
+        this._pushScrollback(this.grid.shift());
+        this.y = Math.max(0, this.y - 1);
+      }
     }
     while (this.grid.length < rows) this.grid.push(this._newRow());
     this.rows = rows;
+    this.top = 0;
+    this.bot = rows - 1;
+    if (this.alt) this._fitSavedGrid(cols, rows);
     this.x = Math.min(this.x, cols - 1);
     this.y = Math.min(this.y, rows - 1);
     this.wrapNext = false;
@@ -181,14 +192,62 @@
     if (this.sbText.length > SCROLLBACK) this.sbText.shift();
   };
 
+  MiniTerm.prototype._fitSavedGrid = function (cols, rows) {
+    var g = this.alt.grid;
+    for (var i = 0; i < g.length; i++) {
+      while (g[i].length < cols) g[i].push(this._blank());
+      g[i].length = cols;
+    }
+    while (g.length > rows) g.pop();
+    while (g.length < rows) g.push(this._newRow());
+    this.alt.x = Math.min(this.alt.x, cols - 1);
+    this.alt.y = Math.min(this.alt.y, rows - 1);
+  };
+
   MiniTerm.prototype._scrollUp = function () {
-    this._pushScrollback(this.grid.shift());
-    this.grid.push(this._newRow());
+    if (!this.alt && this.top === 0 && this.bot === this.rows - 1) {
+      this._pushScrollback(this.grid.shift());
+      this.grid.push(this._newRow());
+    } else {
+      this.grid.splice(this.top, 1);
+      this.grid.splice(this.bot, 0, this._newRow());
+    }
+  };
+
+  MiniTerm.prototype._scrollDown = function () {
+    this.grid.splice(this.bot, 1);
+    this.grid.splice(this.top, 0, this._newRow());
   };
 
   MiniTerm.prototype._lineFeed = function () {
-    if (this.y === this.rows - 1) this._scrollUp();
-    else this.y++;
+    if (this.y === this.bot) this._scrollUp();
+    else if (this.y < this.rows - 1) this.y++;
+  };
+
+  MiniTerm.prototype._enterAlt = function (saveCursor) {
+    if (this.alt) return;
+    this.alt = { grid: this.grid, x: this.x, y: this.y, style: this.style, top: this.top, bot: this.bot, saveCursor: saveCursor };
+    this.grid = [];
+    for (var i = 0; i < this.rows; i++) this.grid.push(this._newRow());
+    this.top = 0;
+    this.bot = this.rows - 1;
+    this.sbEl.style.display = "none";
+  };
+
+  MiniTerm.prototype._leaveAlt = function () {
+    var a = this.alt;
+    if (!a) return;
+    this.alt = null;
+    this.grid = a.grid;
+    this.top = 0;
+    this.bot = this.rows - 1;
+    if (a.saveCursor) {
+      this.x = Math.min(a.x, this.cols - 1);
+      this.y = Math.min(a.y, this.rows - 1);
+      this.style = a.style;
+    }
+    this.sbEl.style.display = "";
+    this.wrapNext = false;
   };
 
   MiniTerm.prototype._put = function (ch) {
@@ -262,8 +321,8 @@
     else if (ch === "7") this.saved = { x: this.x, y: this.y, style: this.style };
     else if (ch === "8") { this.x = this.saved.x; this.y = Math.min(this.saved.y, this.rows - 1); this.style = this.saved.style; }
     else if (ch === "M") {
-      if (this.y === 0) { this.grid.pop(); this.grid.unshift(this._newRow()); }
-      else this.y--;
+      if (this.y === this.top) this._scrollDown();
+      else if (this.y > 0) this.y--;
     }
     else if (ch === "D") this._lineFeed();
     else if (ch === "E") { this.x = 0; this._lineFeed(); }
@@ -333,10 +392,14 @@
         break;
       }
       case "L":
-        for (i = 0; i < n && this.y + i < this.rows; i++) { this.grid.splice(this.y, 0, this._newRow()); this.grid.pop(); }
+        if (this.y < this.top || this.y > this.bot) break;
+        for (i = 0; i < n && this.y + i <= this.bot; i++) { this.grid.splice(this.bot, 1); this.grid.splice(this.y, 0, this._newRow()); }
+        this.x = 0;
         break;
       case "M":
-        for (i = 0; i < n && this.y + i < this.rows; i++) { this.grid.splice(this.y, 1); this.grid.push(this._newRow()); }
+        if (this.y < this.top || this.y > this.bot) break;
+        for (i = 0; i < n && this.y + i <= this.bot; i++) { this.grid.splice(this.y, 1); this.grid.splice(this.bot, 0, this._newRow()); }
+        this.x = 0;
         break;
       case "P":
         row.splice(this.x, Math.min(n, this.cols - this.x));
@@ -348,8 +411,16 @@
         break;
       case "X": this._eraseCells(row, this.x, this.x + n); break;
       case "S": for (i = 0; i < n; i++) this._scrollUp(); break;
-      case "T": for (i = 0; i < n; i++) { this.grid.pop(); this.grid.unshift(this._newRow()); } break;
-      case "m": this._sgr(nums); break;
+      case "T": for (i = 0; i < n; i++) this._scrollDown(); break;
+      case "r": {
+        var t = arg(0, 1) - 1;
+        var b = arg(1, this.rows) - 1;
+        if (!priv && t >= 0 && b < this.rows && t < b) { this.top = t; this.bot = b; }
+        else if (!priv) { this.top = 0; this.bot = this.rows - 1; }
+        if (!priv) { this.x = 0; this.y = 0; }
+        break;
+      }
+      case "m": if (!priv) this._sgr(nums); break;
       case "s": this.saved = { x: this.x, y: this.y, style: this.style }; break;
       case "u": this.x = this.saved.x; this.y = Math.min(this.saved.y, this.rows - 1); this.style = this.saved.style; break;
       case "h":
@@ -360,6 +431,10 @@
             if (nums[i] === 25) this.cursorVisible = on;
             else if (nums[i] === 1) this.appCursor = on;
             else if (nums[i] === 2004) this.bracketed = on;
+            else if (nums[i] === 1049 || nums[i] === 1047 || nums[i] === 47) {
+              if (on) this._enterAlt(nums[i] === 1049);
+              else this._leaveAlt();
+            }
           }
         }
         break;
