@@ -1,0 +1,28 @@
+/* 会話の中に出す、コマンドの実行の依頼。色は neo.css の変数を使う */
+.thread > .reqcard { max-width: 760px; margin: 10px auto; padding: 10px 14px; border: 1px solid var(--n-line-strong); border-radius: 12px; background: var(--n-surface); font-size: 13px; }
+.reqcard .rhead { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.reqcard .rlabel { flex: none; font-size: 12px; font-weight: 600; color: var(--n-muted); }
+.reqcard .rsum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--n-fg2); font: 12px ui-monospace, Menlo, monospace; }
+.reqcard .rtime { flex: none; margin-left: auto; color: var(--n-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.reqcard[data-state="pending"] .rlabel { color: var(--n-warn); }
+.reqcard[data-state="ok"] .rlabel { color: var(--n-ok); }
+.reqcard[data-state="failed"] .rlabel { color: var(--n-danger); }
+.reqcard[data-state="running"] .rlabel, .reqcard[data-state="terminal"] .rlabel { color: var(--n-accent); }
+.reqcard:not([data-state="pending"]) .rhead { cursor: pointer; }
+.reqcard .rbody { margin: 8px 0 0; padding: 8px 10px; max-height: 14em; overflow: auto; border-radius: 8px; background: var(--n-code); color: var(--n-fg2); font: 12px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reqcard .rnote { margin-top: 8px; color: var(--n-muted); font-size: 12px; }
+.reqcard .rbtns { display: flex; gap: 8px; margin-top: 10px; }
+.reqcard .rbtn { height: 26px; padding: 0 11px; border: 0; border-radius: 7px; background: var(--n-hover); color: var(--n-fg2); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.reqcard .rbtn:hover:not(:disabled) { background: var(--n-active); color: var(--n-fg); }
+.reqcard .rbtn.primary { background: var(--n-fg); color: var(--n-bg); }
+.reqcard .rbtn.primary:hover:not(:disabled) { background: var(--n-fg); opacity: .88; }
+.reqcard .rbtn.danger { background: transparent; color: var(--n-danger); }
+.reqcard .rbtn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--n-danger) 12%, transparent); color: var(--n-danger); }
+.reqcard .rbtn:disabled { opacity: .5; cursor: default; }
+.reqcard .rreason { display: flex; gap: 8px; margin-top: 8px; }
+.reqcard .rreason input { flex: 1; min-width: 0; height: 26px; padding: 0 9px; border: 1px solid var(--n-line-strong); border-radius: 7px; background: var(--n-input); color: var(--n-fg); font: inherit; font-size: 12px; outline: none; }
+.reqcard .rterm { margin-top: 10px; border-radius: 8px; overflow: hidden; background: var(--n-term); border: 1px solid var(--n-line); }
+.reqcard .rlog { margin: 8px 0 0; padding: 8px 10px; max-height: 18em; overflow: auto; border-radius: 8px; background: var(--n-term); color: var(--n-fg2); font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reqcard.collapsed .rbody, .reqcard.collapsed .rnote, .reqcard.collapsed .rbtns, .reqcard.collapsed .rterm, .reqcard.collapsed .rlog { display: none; }
+.reqcard.collapsed { padding-top: 7px; padding-bottom: 7px; }
+.reqcard [hidden] { display: none !important; }

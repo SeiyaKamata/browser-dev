@@ -103,7 +103,6 @@ function goNumber(key) {
 const LEADER_ACTIONS = {
   s: () => setSideHidden(!document.body.classList.contains("side-hidden")),
   f: () => view.actions()?.toggleSplit?.(),
-  c: () => view.actions()?.toggleDock?.(),
   t: () => toggleTerminal(),
   " ": jumpBack,
   i: () => view.actions()?.focus(),

@@ -38,6 +38,14 @@ export const api = {
   setBoard: (board) => call("POST", "/api/board", board),
   skills: async () => (await call("GET", "/api/skills")).skills || [],
   queue: async () => (await call("GET", "/api/queue")).items,
+  queueHistory: async (limit) => (await call("GET", `/api/queue/history?limit=${limit}`)).items,
+  queueLog: (id) => call("GET", `/api/queue/log?id=${enc(id)}`),
+  queueRun: (id, sha) => call("POST", "/api/queue/run", { id, sha }),
+  queueReject: (id, sha, reason) => call("POST", "/api/queue/reject", { id, sha, reason }),
+  queuePty: (id, sha, cols, rows) => call("POST", "/api/queue/run-pty", { id, sha, cols, rows }),
+  ptyInput: (sid, data) => call("POST", `/api/pty/${enc(sid)}/input`, { data }),
+  ptyResize: (sid, cols, rows) => call("POST", `/api/pty/${enc(sid)}/resize`, { cols, rows }),
+  ptyKill: (sid) => call("POST", `/api/pty/${enc(sid)}/kill`, {}),
 };
 
 export const nameOfEvent = (event) => (event.name === rootName ? ROOT : event.name);

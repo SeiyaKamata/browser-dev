@@ -77,13 +77,17 @@ function groupByPrompt(list) {
   return list.filter((m) => !placed.has(m)).flatMap((m) => [m, ...(answers.get(m.created) || [])]);
 }
 
-export const renderThread = (list, store, working = null, unreadFrom = "") => {
+export const renderThread = (list, store, working = null, unreadFrom = "", extras = []) => {
   const ordered = groupByPrompt(list);
   const lastClaude = ordered.findLastIndex((m) => !USER_STATUSES.has(m.status));
   const nodes = [];
+  const inline = extras.filter((x) => !x.pending);
+  let nextExtra = 0;
   let placed = false;
   let lineDrawn = false;
   ordered.forEach((m, i) => {
+    const at = Date.parse(m.created);
+    while (nextExtra < inline.length && inline[nextExtra].at <= at) nodes.push(inline[nextExtra++].node);
     if (unreadFrom && !lineDrawn && !USER_STATUSES.has(m.status) && m.created > unreadFrom) {
       nodes.push(el("div", { className: "unreadline", role: "separator" }, [el("span", { textContent: "ここから未読" })]));
       lineDrawn = true;
@@ -96,6 +100,8 @@ export const renderThread = (list, store, working = null, unreadFrom = "") => {
       placed = true;
     }
   });
+  while (nextExtra < inline.length) nodes.push(inline[nextExtra++].node);
+  nodes.push(...extras.filter((x) => x.pending).map((x) => x.node));
   if (working && !placed) nodes.push(working);
   return nodes;
 };

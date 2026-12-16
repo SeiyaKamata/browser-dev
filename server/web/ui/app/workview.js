@@ -2,12 +2,12 @@ import { CHAT, api, timelineUrl } from "../api.js";
 import { el } from "../dom.js";
 import { createComposer } from "../composer.js";
 import { createGrip } from "./grip.js";
+import { createRequests } from "./requests.js";
 import { createStore } from "../store.js";
 import { pendingNodes, renderThread, tickWorking, workingNode } from "../thread.js";
 import { state } from "./model.js";
 
 const SPLIT_KEY = "bdev-split-open";
-const DOCK_KEY = "bdev-dock-open";
 const PANE_KEY = "bdev-pane-width";
 const MIN_PANE = 280;
 const MIN_CHAT = 360;
@@ -24,6 +24,7 @@ export function createWorkView(main) {
   function stop() {
     if (current) {
       current.store.stop();
+      current.requests.stop();
       clearInterval(current.ticker);
     }
     current = null;
@@ -127,17 +128,7 @@ export function createWorkView(main) {
     const permBox = el("div", { className: "permbox" });
     const composerBox = el("div", { className: "composer" }, [permBox, composer.node, opts]);
     const cols = el("div", { className: "cols" }, [el("div", { className: "chatcol" }, [log, composerBox])]);
-    const queueTask = name;
-    const dock = el("div", { className: "dock", hidden: true });
-    const setDock = (open) => {
-      dock.hidden = !open;
-      if (open && !dock.firstChild) dock.append(el("iframe", { src: `/terminal?task=${encodeURIComponent(queueTask)}`, title: "依頼" }));
-      try { localStorage.setItem(DOCK_KEY, open ? "1" : ""); } catch {}
-    };
-    let dockWanted = false;
-    try { dockWanted = localStorage.getItem(DOCK_KEY) === "1"; } catch {}
-    setDock(dockWanted);
-    main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, dock);
+    main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols);
     const setPaneWidth = (px) => {
       cols.classList.toggle("sized", px != null);
       if (px == null) return;
@@ -172,12 +163,14 @@ export function createWorkView(main) {
     actions = {
       focus: () => area.focus(),
       toggleSplit: () => splitBtn.click(),
-      toggleDock: () => setDock(dock.hidden),
       openTab: () => window.open(url, `work-${f.name}`),
     };
 
     const store = createStore({ work: name });
-    const c = { store, name };
+    let pinned = true;
+    log.addEventListener("scroll", () => { pinned = log.scrollTop + log.clientHeight >= log.scrollHeight - 8; });
+    const requests = createRequests(name, () => draw(), () => { if (pinned) log.scrollTop = log.scrollHeight; });
+    const c = { store, name, requests };
     current = c;
     const drawPerms = () => {
       const list = state.permissions.get(name) || [];
@@ -221,17 +214,21 @@ export function createWorkView(main) {
     const draw = () => {
       const mine = store.comments.filter((m) => m.file === CHAT.file && m.quote === CHAT.quote);
       const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+      const keepTop = log.scrollTop;
+      const focused = document.activeElement;
       log.replaceChildren(
-        ...renderThread(mine, store, workingNode(store), unread),
+        ...renderThread(mine, store, workingNode(store), unread, requests.nodes()),
         ...pendingNodes(composer.pending),
       );
-      if (stick) log.scrollTop = log.scrollHeight;
+      if (focused && focused !== document.activeElement && log.contains(focused)) focused.focus({ preventScroll: true });
+      log.scrollTop = stick ? log.scrollHeight : keepTop;
       composer.setBusy(store.processing.size > 0);
       drawCtx();
     };
     store.subscribe(draw);
     c.ticker = setInterval(() => tickWorking(log), 1000);
     await store.start();
+    requests.refresh();
     draw();
     log.scrollTop = log.scrollHeight;
 
