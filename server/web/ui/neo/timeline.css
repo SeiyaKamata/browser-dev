@@ -14,15 +14,14 @@
 :root:root .it.s-doing::before { border-color: var(--n-accent); background: var(--n-accent); box-shadow: 0 0 0 3px var(--n-accent-soft); }
 :root:root .it.s-blocked::before { border-color: var(--n-danger); background: var(--n-danger); }
 
-/* 行: 普通の手順は地のまま、PR だけカードにする */
-:root:root .it { padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; }
-:root:root .it:hover { background: var(--n-hover); }
-:root:root .it.t-attn, :root:root .it.t-human, :root:root .it.t-run, :root:root .it.t-done { background: transparent; box-shadow: none; }
-:root:root .it.prit.t-attn, :root:root .it.prit.t-human, :root:root .it.prit.t-run, :root:root .it.prit.t-done { background: var(--n-card); box-shadow: var(--n-shadow); }
-:root:root .it.prit { padding: 14px 16px 12px; border: 1px solid var(--n-line); border-radius: 12px; background: var(--n-card); box-shadow: var(--n-shadow); }
-:root:root .it.prit:hover { background: var(--n-card); border-color: color-mix(in srgb, var(--n-fg) 18%, transparent); }
-:root:root .line.flat .it + .it { margin-top: 4px; }
-:root:root .line.flat .it.prit + .it, :root:root .line.flat .it + .it.prit { margin-top: 10px; }
+/* 行: 手順も PR も、同じ薄い面の 1 枚にする。PR は中身が多いので余白だけ広い */
+:root:root .it { padding: 6px 10px; border: 0; border-radius: 10px; background: var(--n-surface); }
+:root:root .it:hover { background: color-mix(in srgb, var(--n-surface) 90%, white); }
+:root:root .it.t-attn, :root:root .it.t-human, :root:root .it.t-run, :root:root .it.t-done { background: var(--n-surface); box-shadow: none; }
+:root:root .it.t-attn:hover, :root:root .it.t-human:hover, :root:root .it.t-run:hover, :root:root .it.t-done:hover { background: color-mix(in srgb, var(--n-surface) 90%, white); }
+:root:root .it.prit { padding: 12px 16px; box-shadow: none; }
+:root:root .line.flat .it + .it { margin-top: 6px; }
+:root:root .line.flat .it.prit + .it, :root:root .line.flat .it + .it.prit { margin-top: 6px; }
 :root:root .it .grip { opacity: 0; transition: opacity .15s; }
 :root:root .it:hover .grip { opacity: .6; }
 :root:root .it .tt { font-weight: 500; }
@@ -31,11 +30,20 @@
 :root:root .it .tmeta { font-size: 12px; }
 
 /* 状態の札: 地の塗りをやめ、細い枠と点と文字だけにする */
-:root:root .it .stat { height: 20px; padding: 0 8px 0 18px; border-radius: 6px; background: transparent radial-gradient(circle at 9px 50%, currentColor 3px, transparent 3.5px); box-shadow: inset 0 0 0 1px var(--n-line); color: var(--n-muted); font-size: 11px; font-weight: 600; }
+:root:root .it:not(.prit) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+:root:root .it:not(.prit) > * { grid-row: 1; }
+:root:root .it:not(.prit) > .grip { grid-column: 1; }
+:root:root .it:not(.prit) > .main { grid-column: 2; }
+:root:root .it:not(.prit) > .side { grid-column: 3; }
+:root:root .it:not(.prit) > .stat { grid-column: 4; }
+:root:root .it .stat { height: 22px; padding: 0 6px; border-radius: 6px; background: transparent; box-shadow: none; color: var(--n-muted); font-size: 12px; font-weight: 500; }
+:root:root .it .stat:hover { background: var(--n-hover); color: var(--n-fg); }
 :root:root .it.s-doing .stat { color: var(--n-accent); }
 :root:root .it.s-blocked .stat { color: var(--n-danger); }
 :root:root .it .k-chip { height: 20px; padding: 0 7px; border-radius: 6px; font-size: 10.5px; }
-:root:root .it .k-chip.ai, :root:root .it .k-chip.human, :root:root .it .k-chip.gate { background: var(--n-hover); color: var(--n-muted); }
+:root:root .it .k-chip.ai, :root:root .it .k-chip.human, :root:root .it .k-chip.gate { background: transparent; color: var(--n-muted); }
+:root:root .it .trow .k-chip.ai, :root:root .it .trow .k-chip.human { padding: 0 4px; font-size: 12px; font-weight: 500; }
+:root:root .it .trow .k-chip.ai:hover, :root:root .it .trow .k-chip.human:hover { background: var(--n-hover); color: var(--n-fg); }
 
 /* PR の段: 状態は点の色で示し、つなぐ線は状態によらず灰色 */
 :root:root .prit .steps { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--n-line); }
@@ -66,3 +74,28 @@
 :root:root .kind { min-width: 0; padding: 2px 8px; border-radius: 6px; background: var(--n-hover); color: var(--n-muted); font-size: 11px; font-weight: 600; }
 :root:root .name { font-weight: 600; font-size: 13.5px; }
 :root:root .file, :root:root .meta { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+/* レビュアーの行: 見出しは他と同じ小さな灰色、追加は枠なし */
+:root:root .rv { gap: 4px; }
+:root:root .rv .lbl { margin-right: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--n-muted); }
+:root:root .rv .rc { height: 24px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--n-hover); color: var(--n-fg2); line-height: 24px; }
+:root:root .rv .rc.on { background: var(--n-accent-soft); color: var(--n-accent); }
+:root:root .rv .add { height: 24px; padding: 0 8px; border: 0; border-radius: 6px; color: var(--n-muted); line-height: 24px; }
+:root:root .rv .add:hover { background: var(--n-hover); color: var(--n-fg); }
+
+/* 「すべて / PR だけ」: 箱をやめ、選んだものだけ背景色にする */
+:root:root .k-seg.sm { padding: 0; background: transparent; }
+:root:root .k-seg.sm button { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; }
+:root:root .k-seg.sm button.on { background: var(--n-active); color: var(--n-fg); box-shadow: none; }
+
+/* 進み具合: 数字に小さな棒を添える */
+:root:root .tl .note:not(:empty)::before { content: ""; display: inline-block; width: 56px; height: 4px; margin-right: 8px; border-radius: 2px; vertical-align: middle; background: linear-gradient(to right, var(--n-ok) calc(var(--p, 0) * 1%), var(--n-line-strong) 0); }
+
+/* 手順に紐づいていない成果物: 枠のカードをやめ、地のままの行にする */
+:root:root .card { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 12px; border: 0; background: transparent; }
+:root:root .card:hover { background: var(--n-hover); border-color: transparent; }
+:root:root .card .name { grid-column: 1 / span 2; grid-row: 1; font-weight: 500; }
+:root:root .card .kind { grid-column: 1; grid-row: 2; min-width: 0; padding: 0; background: transparent; color: var(--n-fg2); text-align: left; }
+:root:root .card .file { grid-column: 2; grid-row: 2; }
+:root:root .card .meta { grid-column: 3; grid-row: 1 / span 2; }
+:root:root .it.prit .k-chip:not(.ok):not(.warn):not(.danger):not(.ai):not(.human) { background: transparent; padding: 0 6px; color: var(--n-muted); font-size: 12px; font-weight: 500; }

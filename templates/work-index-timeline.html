@@ -895,7 +895,7 @@ body.dragging .gap .plus { display: none; }
       b.addEventListener("click", () => { prOnly = v === "pr"; try { localStorage.setItem("bdev-tl-pronly", prOnly ? "1" : ""); } catch {} draw(); });
       return b;
     }));
-    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" }), renderReviewers()])];
+    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, Object.assign(tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" }), counted.length ? { style: `--p: ${Math.round((done / counted.length) * 100)}` } : {}), renderReviewers()])];
     if (notice) nodes.push(tag("div", { className: "warn", textContent: notice }));
     if (!doc.items.length) nodes.push(tag("div", { className: "empty", textContent: "手順書はまだありません。claude に頼むか、下の ＋ から足してください" }));
     for (const box of tl.querySelectorAll(".steps")) stepScroll.set(box.dataset.id, box.scrollLeft);
