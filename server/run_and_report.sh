@@ -17,8 +17,7 @@ log=$(mktemp "${TMPDIR:-/tmp}/run-and-report.XXXXXX") || exit 1
 "$@" 2>&1 | tee "$log"
 rc=${PIPESTATUS[0]}
 
-cmdline=$(printf '%q ' "$@")
-cmdline=${cmdline% }
+cmdline=$(python3 -I -c 'import shlex, sys; sys.stdout.buffer.write(shlex.join(sys.argv[1:]).encode("utf-8", "replace"))' "$@")
 if [ "$rc" -eq 0 ]; then
   message="「${cmdline}」の実行が完了しました。出力は ${log} に保存しています"
 else

@@ -49,7 +49,8 @@ def main():
     elif cmd == "notice":
         path = os.path.join(folder, "comments.jsonc")
         data = load(path, "comments")
-        data["comments"].append({"file": "index.html", "quote": "会話", "text": args[0], "status": "open", "created": now()})
+        text = args[0].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+        data["comments"].append({"file": "index.html", "quote": "会話", "text": text, "status": "open", "created": now()})
         save(path, data)
     else:
         sys.exit(__doc__)
