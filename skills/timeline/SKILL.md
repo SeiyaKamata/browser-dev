@@ -69,13 +69,13 @@ bdev-timeline set i7 files=plan.html,review-pr1.html
 
 ## PR の項目
 
-PR は、種類が `pr` の項目で表す。`gh pr create` が成功すると、hook が手順書へ PR の項目を足す。PR の一覧と監視の印は、この項目が持つ。`bdev-timeline show` は、PR の項目に、橋が持つ今の状態と進捗の段階も出す。CI、未解決、承認、AI レビューが読めるので、進捗を確かめるときは、これを見る。橋の取得は最大で 1 分ほど遅れ、取得時刻が末尾に出る。手で足すなら、次のとおり。
+PR は、種類が `pr` の項目で表す。PR の項目は、PR を作ったら手で足す。PR の一覧と監視の印は、この項目が持つ。`bdev-timeline show` は、PR の項目に、橋が持つ今の状態と進捗の段階も出す。CI、未解決、承認、AI レビューが読めるので、進捗を確かめるときは、これを見る。橋の取得は最大で 1 分ほど遅れ、取得時刻が末尾に出る。足し方は次のとおり。
 
 ```
 bdev-timeline add "repo #123" --kind pr --pr https://github.com/org/repo/pull/123
 ```
 
-まだ PR がない計画の段階では、URL なしで足す。PR を作ると、hook が、URL のない最初の PR の項目に URL を紐づける。
+まだ PR がない計画の段階では、URL なしで足す。PR を作ったら、その項目に URL を足す。
 
 ```
 bdev-timeline add "認証の移行" --kind pr
