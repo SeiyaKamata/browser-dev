@@ -1,0 +1,60 @@
+/* スマホ向けの表示。幅 720px 以下で、一覧、会話、成果物を 1 画面ずつ出す */
+.mhead .mback, .mhead .mseg, .mhead .mmore, .msheet, .reqcard .rfull { display: none; }
+
+@media (max-width: 720px) {
+  :root:root html, :root:root body { height: 100dvh; }
+  :root:root body { font-size: 14px; }
+  :root:root #rail, :root:root #side-grip { display: none !important; }
+
+  :root:root #side { width: 100%; flex: 1; border-right: 0; }
+  :root:root body.has-work #side { display: none; }
+  :root:root body:not(.has-work) #main { display: none; }
+  :root:root body.side-hidden:not(.has-work) #side { display: flex; }
+
+  :root:root #side .top .row .fold { display: none; }
+  :root:root .card { min-height: 52px; padding: 8px 12px; }
+  :root:root .navbtn, :root:root .newreq, :root:root .prlink { height: 44px; }
+  :root:root #side input[type=search] { height: 40px; font-size: 16px; }
+
+  :root:root .mhead { height: 48px; padding: 0 8px; gap: 4px; }
+  :root:root .mhead .open, :root:root .mhead .split { display: none; }
+  :root:root .mhead .mmore { display: inline-flex; flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; align-items: center; font-size: 22px; }
+  :root:root .mhead .mback { display: inline-flex; width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 22px; }
+  :root:root .mhead .mseg { display: flex; flex: none; gap: 2px; padding: 2px; border-radius: 9px; background: var(--n-hover); }
+  :root:root .mhead .mseg button { height: 30px; padding: 0 12px; }
+  :root:root .mhead .mseg button.on { background: var(--n-active); color: var(--n-fg); font-weight: 600; }
+
+  :root:root .pane, :root:root .cols .grip { display: none; }
+  :root:root body.m-art .chatcol { display: none; }
+  :root:root body.m-art .pane { display: block; flex: 1; width: 100%; max-width: none; border-left: 0; }
+
+  :root:root .log { padding: 14px 12px 8px; }
+  :root:root .thread .msg:not(.claude) { max-width: 88%; margin-right: 0; }
+  :root:root .thread > .reqcard { max-width: 100%; }
+  :root:root .reqcard .rbtn { min-height: 40px; padding: 0 14px; font-size: 13px; }
+  :root:root .reqcard .rterm { height: 180px !important; }
+
+  :root:root .composer { padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); }
+  :root:root .composer .composer-body textarea { font-size: 16px; }
+  :root:root .composer .opts { display: none; }
+
+  :root:root #main { position: relative; }
+  :root:root .msheet { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+  :root:root .msheet[hidden] { display: none; }
+  :root:root .msheet .mback-drop { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
+  :root:root .msheet .mpanel { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--n-bubble); }
+  :root:root .msheet .mrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--n-fg); font: inherit; font-size: 15px; text-align: left; text-decoration: none; }
+  :root:root .msheet .mrow[hidden] { display: none; }
+  :root:root .msheet .mrow:active { background: var(--n-hover); }
+  :root:root .msheet select { min-width: 120px; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--n-hover); color: var(--n-fg); font: inherit; font-size: 15px; }
+
+  :root:root .reqcard .rbtn.rfull { display: inline-flex; align-items: center; margin-left: auto; }
+  :root:root .reqcard.full { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; max-width: none; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: var(--n-bg); }
+  :root:root .reqcard.full .rbody, :root:root .reqcard.full .rnote, :root:root .reqcard.full .rlog { display: none; }
+  :root:root .reqcard.full .rterm { flex: 1; min-height: 0; height: auto !important; margin-top: 8px; }
+  :root:root .reqcard.full .rbtns { flex: none; }
+}
+
+@media (hover: none) {
+  .thread .msgact .mtime, .thread .msgact .msgcopy { opacity: 1; }
+}

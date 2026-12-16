@@ -99,3 +99,23 @@
 :root:root .card .file { grid-column: 2; grid-row: 2; }
 :root:root .card .meta { grid-column: 3; grid-row: 1 / span 2; }
 :root:root .it.prit .k-chip:not(.ok):not(.warn):not(.danger):not(.ai):not(.human) { background: transparent; padding: 0 6px; color: var(--n-muted); font-size: 12px; font-weight: 500; }
+
+@media (max-width: 720px) {
+  :root:root body { padding: 16px 12px 40px; }
+  :root:root .line { margin-left: 4px; padding-left: 16px; }
+  :root:root .it::before { left: -21px; }
+  :root:root .it:not(.prit) { grid-template-columns: minmax(0, 1fr) auto; }
+  :root:root .it:not(.prit) > .main { grid-column: 1; }
+  :root:root .it:not(.prit) > .stat { grid-column: 2; }
+  :root:root .it:not(.prit) > .side { grid-column: 1 / -1; grid-row: 2; }
+  :root:root .it.prit { grid-template-columns: auto minmax(0, 1fr); padding: 10px 12px; }
+  :root:root .it .grip { display: none; }
+  :root:root .it .side { flex-wrap: wrap; }
+  :root:root .it .acts { opacity: 1; }
+  :root:root .it .stat { height: 30px; padding: 0 12px; }
+  :root:root .it .drow { grid-template-columns: minmax(0, 1fr); }
+  :root:root .rv .menu, :root:root .pop { width: calc(100vw - 48px); max-width: none; }
+  :root:root .card { grid-template-columns: minmax(0, 1fr); }
+  :root:root .card .kind { grid-row: auto; justify-self: start; }
+  :root:root .card .file, :root:root .card .meta { grid-column: 1; grid-row: auto; align-items: flex-start; }
+}

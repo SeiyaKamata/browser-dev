@@ -257,7 +257,7 @@ export function createSidebar(host, rail, actions) {
     });
     const reload = el("button", { textContent: "再読み込み" });
     reload.addEventListener("click", () => actions.reload());
-    const fold = el("button", { textContent: "◀ 閉じる", title: "サイドバーを閉じる" });
+    const fold = el("button", { className: "fold", textContent: "◀ 閉じる", title: "サイドバーを閉じる" });
     fold.addEventListener("click", () => actions.setSideHidden(true));
     const term = el("button", { className: "navbtn", title: "ターミナルの開閉。space と t" }, [svgIcon(...TERM_ICON), el("span", { textContent: "ターミナル" })]);
     term.addEventListener("click", () => toggleTerminal());

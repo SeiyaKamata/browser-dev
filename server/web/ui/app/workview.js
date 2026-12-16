@@ -44,7 +44,8 @@ export function createWorkView(main) {
     }
 
     const url = timelineUrl(f.name);
-    const splitBtn = el("button", { textContent: splitOpen ? "横を閉じる" : "横に開く", title: "成果物を会話の横に表示する" });
+    document.body.classList.remove("m-art");
+    const splitBtn = el("button", { className: "split", textContent: splitOpen ? "横を閉じる" : "横に開く", title: "成果物を会話の横に表示する" });
     const titleBox = el("div", { className: "mtitle", textContent: f.title || f.name, title: "クリックで題名を直す" });
     titleBox.addEventListener("click", () => {
       const input = el("input", { type: "text", className: "mtitle-edit", value: f.title || "", maxLength: 80 });
@@ -73,7 +74,20 @@ export function createWorkView(main) {
       input.focus();
       input.select();
     });
-    const headChildren = [titleBox];
+    const backBtn = el("button", { className: "mback", type: "button", textContent: "‹", title: "作業の一覧へ戻る", ariaLabel: "作業の一覧へ戻る" });
+    backBtn.addEventListener("click", () => { location.hash = ""; });
+    const segChat = el("button", { type: "button", className: "on", textContent: "会話" });
+    const segArt = el("button", { type: "button", textContent: "成果物" });
+    const setArt = (on) => {
+      if (on && !cols.querySelector(".pane")) showPane(true);
+      document.body.classList.toggle("m-art", on);
+      segChat.classList.toggle("on", !on);
+      segArt.classList.toggle("on", on);
+    };
+    segChat.addEventListener("click", () => setArt(false));
+    segArt.addEventListener("click", () => setArt(true));
+    const moreBtn = el("button", { className: "mmore", type: "button", textContent: "⋯", title: "そのほかの操作", ariaLabel: "そのほかの操作" });
+    const headChildren = [backBtn, titleBox, el("div", { className: "mseg" }, [segChat, segArt]), moreBtn];
     headChildren.push(splitBtn);
     headChildren.push(el("a", { className: "open", textContent: "別タブで開く", href: url, target: `work-${f.name}` }));
     const log = el("div", { className: "log thread" });
@@ -109,26 +123,57 @@ export function createWorkView(main) {
     };
     modelSel.addEventListener("change", saveModel);
     effortSel.addEventListener("change", saveModel);
+    const mirror = (source, options) => {
+      const sel = el("select", {}, options.map(([v, t]) => el("option", { value: v, textContent: t })));
+      sel.value = source.value;
+      sel.addEventListener("change", () => {
+        source.value = sel.value;
+        saveModel();
+      });
+      return sel;
+    };
+    const sheetModel = mirror(modelSel, MODELS);
+    const sheetEffort = mirror(effortSel, EFFORTS);
     const ctxFill = el("i");
     const ctxText = el("span");
     const ctxIcon = el("span", { className: "ctxicon" });
     ctxIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>';
     const ctxNode = el("span", { className: "ctxinfo", hidden: true }, [ctxIcon, ctxText, el("span", { className: "ctxbar" }, [ctxFill])]);
+    const sheetCtxText = el("span");
+    const sheetCtx = el("div", { className: "mrow", hidden: true }, [el("span", { textContent: "文脈の使用量" }), sheetCtxText]);
     const drawCtx = () => {
       const { tokens, window } = store.activity;
       ctxNode.hidden = !window;
+      sheetCtx.hidden = !window;
       if (!window) return;
       const ratio = Math.min(1, tokens / window);
+      const pct = Math.round(ratio * 100);
       ctxNode.className = `ctxinfo${ratio >= 0.9 ? " danger" : ratio >= 0.7 ? " warn" : ""}`;
-      ctxFill.style.width = `${Math.max(2, Math.round(ratio * 100))}%`;
-      ctxText.textContent = `${Math.round(ratio * 100)}%`;
+      ctxFill.style.width = `${Math.max(2, pct)}%`;
+      ctxText.textContent = `${pct}%`;
+      sheetCtxText.textContent = `${pct}%`;
       ctxNode.title = `会話の記憶の使用量 ${Math.round(tokens / 1000).toLocaleString()}k / ${Math.round(window / 1000).toLocaleString()}k トークン`;
     };
     const opts = el("div", { className: "opts" }, [el("span", { textContent: "model" }), modelSel, el("span", { textContent: "effort" }), effortSel, optNote, ctxNode]);
+    const sheet = el("div", { className: "msheet", hidden: true }, [
+      el("div", { className: "mback-drop" }),
+      el("div", { className: "mpanel" }, [
+        el("button", { type: "button", className: "mrow mrename", textContent: "題名を直す" }),
+        el("label", { className: "mrow" }, [el("span", { textContent: "model" }), sheetModel]),
+        el("label", { className: "mrow" }, [el("span", { textContent: "effort" }), sheetEffort]),
+        sheetCtx,
+        el("a", { className: "mrow", textContent: "別タブで開く", href: url, target: `work-${f.name}` }),
+      ]),
+    ]);
+    const setSheet = (open) => { sheet.hidden = !open; };
+    moreBtn.addEventListener("click", () => setSheet(sheet.hidden));
+    sheet.querySelector(".mback-drop").addEventListener("click", () => setSheet(false));
+    sheet.querySelector(".mrename").addEventListener("click", () => { setSheet(false); titleBox.click(); });
+    sheet.querySelector("a").addEventListener("click", () => setSheet(false));
     const permBox = el("div", { className: "permbox" });
     const composerBox = el("div", { className: "composer" }, [permBox, composer.node, opts]);
     const cols = el("div", { className: "cols" }, [el("div", { className: "chatcol" }, [log, composerBox])]);
-    main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols);
+    main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, sheet);
     const setPaneWidth = (px) => {
       cols.classList.toggle("sized", px != null);
       if (px == null) return;

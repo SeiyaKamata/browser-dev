@@ -52,7 +52,8 @@ function createCard(ctx, id) {
   const run = el("button", { type: "button", className: "rbtn", textContent: "実行して通知", title: "裏で実行して、終わったら依頼元の claude に結果を通知します" });
   const rej = el("button", { type: "button", className: "rbtn danger", textContent: "拒否", title: "理由を添えて拒否します" });
   const kill = el("button", { type: "button", className: "rbtn danger", textContent: "終了させる", hidden: true });
-  const btns = el("div", { className: "rbtns" }, [pty, run, rej, kill]);
+  const full = el("button", { type: "button", className: "rbtn rfull", textContent: "全画面", hidden: true });
+  const btns = el("div", { className: "rbtns" }, [pty, run, rej, kill, full]);
   const reason = el("input", { type: "text", placeholder: "理由 (任意)。依頼元の claude に届きます", maxLength: 500 });
   const reasonOk = el("button", { type: "button", className: "rbtn danger", textContent: "拒否する" });
   const reasonCancel = el("button", { type: "button", className: "rbtn", textContent: "やめる" });
@@ -101,12 +102,15 @@ function createCard(ctx, id) {
       const r = await api.queuePty(id, item.sha, term.cols, term.rows);
       live.sid = r.session;
       kill.hidden = false;
+      full.hidden = false;
       live.es = new EventSource(`/api/pty/${encodeURIComponent(r.session)}/stream`);
       live.es.onmessage = (e) => term.write(bytes(e.data));
       live.es.addEventListener("exit", (e) => {
         live.es.close();
         live.exited = true;
         kill.hidden = true;
+        full.hidden = true;
+        setFull(false);
         term.write(`\r\n\x1b[2m[終了しました exit=${e.data}]\x1b[0m\r\n`);
         ctx.reload();
       });
@@ -153,6 +157,13 @@ function createCard(ctx, id) {
     if (e.key === "Enter" && !e.isComposing) reasonOk.click();
     else if (e.key === "Escape") reasonCancel.click();
   });
+  const setFull = (on) => {
+    node.classList.toggle("full", on);
+    full.textContent = on ? "全画面を閉じる" : "全画面";
+    if (live) live.term.fit();
+    if (on && live && !live.exited) live.term.focus();
+  };
+  full.addEventListener("click", () => setFull(!node.classList.contains("full")));
   kill.addEventListener("click", () => {
     if (!live || live.exited) return;
     kill.disabled = true;

@@ -84,6 +84,8 @@ async function renderMain() {
   const wantFocus = focusInputNext;
   focusInputNext = false;
   const name = selectedName();
+  document.body.classList.toggle("has-work", Boolean(name));
+  if (!name) document.body.classList.remove("m-art");
   noteSelection(name);
   sidebar.markSelected();
   const unreadFrom = name && state.lastReply.get(name) > readAt(name) ? readAt(name) : "";

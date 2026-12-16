@@ -5,6 +5,8 @@ const ENTER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7
 const STOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
+const narrow = window.matchMedia("(max-width: 720px)");
+
 export function createComposer({ work, placeholder, submit, onChange = () => {}, beforeKey = () => false, stop = null }) {
   const area = el("textarea", { rows: 1, placeholder });
   const send = el("button", { className: "send", type: "button", title: "送信" });
@@ -82,7 +84,7 @@ export function createComposer({ work, placeholder, submit, onChange = () => {},
   area.addEventListener("input", () => { fit(); drawSend(); });
   area.addEventListener("keydown", (e) => {
     if (beforeKey(e)) return;
-    if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229 || narrow.matches) return;
     e.preventDefault();
     submitNow();
   });
