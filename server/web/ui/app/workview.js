@@ -155,6 +155,7 @@ export function createWorkView(main) {
     const showPane = (open) => {
       cols.querySelector(".pane")?.remove();
       paneGrip.remove();
+      document.body.classList.remove("resizing");
       if (open) cols.append(paneGrip, el("iframe", { className: "pane", src: url, title: "成果物" }));
       splitBtn.textContent = open ? "横を閉じる" : "横に開く";
     };
