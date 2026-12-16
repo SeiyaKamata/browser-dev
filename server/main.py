@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import secrets
 import signal
 import sys
@@ -67,6 +68,10 @@ def queue_watch(app):
         manager.stopping.wait(1.0)
 
 
+WILDCARDS = ("0.0.0.0", "::", "")
+HOST_NAME = re.compile(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?")
+
+
 def drain_watcher(app, server):
     manager = app["manager"]
     while not manager.stopping.is_set():
@@ -80,6 +85,8 @@ def drain_watcher(app, server):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8770)
+    ap.add_argument("--host", action="append", default=None, help="127.0.0.1 に加えて待ち受けるアドレス。複数指定できる。暗号化されない通信なので、VPN の中のアドレスなど、信頼できる経路だけを指定する")
+    ap.add_argument("--allow-host", action="append", default=[], help="Host ヘッダで受け付ける名前やアドレス。複数指定できる。--host で指定したアドレスは、自動で許す")
     ap.add_argument("--artifact-port", type=int, default=None, help="成果物を配るポート。既定は --port の次")
     ap.add_argument("--work-root", required=True)
     ap.add_argument("--cwd", default=str(Path.home()))
@@ -121,10 +128,20 @@ def main():
     threading.Thread(target=queue_watch, args=(app,), daemon=True).start()
     if args.prs_interval > 0:
         threading.Thread(target=app["prs"].run, daemon=True).start()
+    extra = args.host or []
+    binds = list(dict.fromkeys(extra if any(h in WILDCARDS for h in extra) else [HOST, *extra]))
+    allow = [h.lower() for h in args.allow_host]
+    bad = [h for h in allow if not HOST_NAME.fullmatch(h)]
+    if bad:
+        ap.error(f"--allow-host には、ポートや空白を含まない名前かアドレスを指定してください: {', '.join(bad)}")
+    app["allow_hosts"] = [h for h in dict.fromkeys([*binds, *allow]) if h not in WILDCARDS]
     handler = make_handler(app)
-    server = QuietServer((HOST, args.port), handler)
-    art_server = QuietServer((HOST, app["artifact_port"]), handler)
-    threading.Thread(target=art_server.serve_forever, daemon=True).start()
+    servers = [(QuietServer((h, args.port), handler), QuietServer((h, app["artifact_port"]), handler)) for h in binds]
+    server = servers[0][0]
+    for i, (main_server, art_server) in enumerate(servers):
+        threading.Thread(target=art_server.serve_forever, daemon=True).start()
+        if i:
+            threading.Thread(target=main_server.serve_forever, daemon=True).start()
     manager.start()
 
     def stop(*_):
@@ -133,8 +150,12 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     threading.Thread(target=drain_watcher, args=(app, server), daemon=True).start()
-    print(f"listening: http://{HOST}:{args.port}/login?t={token}", flush=True)
-    print(f"成果物: http://{HOST}:{app['artifact_port']}/_work/  Cookie は同じ", flush=True)
+    shown = binds[0] if binds[0] not in WILDCARDS else HOST
+    print(f"listening: http://{shown}:{args.port}/login?t={token}", flush=True)
+    print(f"成果物: http://{shown}:{app['artifact_port']}/_work/  Cookie は同じ", flush=True)
+    outside = [h for h in binds if h not in (HOST, "localhost", "::1")]
+    if outside:
+        print(f"注意: {', '.join(outside)} でも待ち受けています。通信は暗号化されません。信頼できる経路だけで使ってください。受け付ける Host: {', '.join(app['allow_hosts'])}", flush=True)
     try:
         server.serve_forever()
     finally:

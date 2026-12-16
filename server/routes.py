@@ -468,8 +468,7 @@ def make_handler(app):
     attrs = dict(
         port=port, artifact_port=artifact_port, token=app["token"], manager=app["manager"],
         work_root=work_root, root_str=str(work_root), web_dir=web_dir,
-        origins={"app": f"http://{HOST}:{port}", "artifacts": f"http://{HOST}:{artifact_port}"},
-        hosts={f"{HOST}:{port}": "app", f"{HOST}:{artifact_port}": "artifacts"},
+        hosts={f"{name}:{p}": scope for name in dict.fromkeys([HOST, *app.get("allow_hosts", [])]) for p, scope in ((port, "app"), (artifact_port, "artifacts"))},
         ports={port: "app", artifact_port: "artifacts"},
         cookie_name="bdev_token", queue=app["queue"], sessions=app["sessions"], presets=app["presets"], prs=app["prs"],
         audit_path=app["audit"], settings_path=app["settings"],

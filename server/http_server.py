@@ -81,11 +81,15 @@ class BaseHandler(BaseHTTPRequestHandler):
         morsel = jar.get(self.cookie_name)
         return morsel is not None and same(morsel.value, self.token)
 
+    def host_name(self):
+        return self.checked_host.rsplit(":", 1)[0]
+
     def own_origin(self):
-        return self.origins[self.scope]
+        return f"http://{self.checked_host}"
 
     def gate(self, post):
-        self.scope = self.hosts.get(self.headers.get("Host", ""))
+        self.checked_host = self.headers.get("Host", "")
+        self.scope = self.hosts.get(self.checked_host)
         if self.scope is None or self.ports.get(self.server.server_address[1]) != self.scope:
             self.scope = "?"
             self.audit("reject", why="host", host=self.headers.get("Host"))
@@ -117,7 +121,7 @@ class BaseHandler(BaseHTTPRequestHandler):
     def virtual_page(self, rel):
         parts = [p for p in rel.split("/") if p]
         if not parts or parts == ["index.html"]:
-            url = html.escape(f"http://{HOST}:{self.port}/")
+            url = html.escape(f"http://{self.host_name()}:{self.port}/")
             return (
                 '<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>作業置き場</title>'
                 f'<meta http-equiv="refresh" content="0;url={url}"></head><body><p><a href="{url}">作業の一覧を開く</a></p></body></html>'

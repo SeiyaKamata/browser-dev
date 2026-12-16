@@ -156,7 +156,7 @@ const statusSoon = () => {
   statusTimer = setTimeout(pollStatus, 500);
 };
 window.addEventListener("message", (e) => {
-  if (e.origin === `http://127.0.0.1:${config.artifactPort}` && e.data && e.data.type === "bdev-prs-changed") reloadSoon();
+  if (e.origin === `http://${location.hostname}:${config.artifactPort}` && e.data && e.data.type === "bdev-prs-changed") reloadSoon();
 });
 onEvent((event) => {
   if (event.kind === "queue") setQueueCounts(event.counts || {});

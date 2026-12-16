@@ -6,7 +6,7 @@ export const ROOT = "__root";
 export const CHAT = { file: "index.html", quote: "会話" };
 
 const rootName = config.workRoot.split("/").pop();
-const artifactBase = `http://127.0.0.1:${config.artifactPort}/_work`;
+const artifactBase = `http://${location.hostname}:${config.artifactPort}/_work`;
 
 async function call(method, path, body) {
   const init = { method, credentials, cache: "no-store" };

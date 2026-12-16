@@ -70,7 +70,7 @@ export function openTerminal() {
   const height = Math.min(820, screen.availHeight - 80);
   const left = Math.round((screen.availWidth - width) / 2);
   const top = Math.round((screen.availHeight - height) / 2);
-  const win = window.open(`http://127.0.0.1:${config.appPort}/terminal`, "bdev-terminal", `popup=yes,width=${width},height=${height},left=${left},top=${top}`);
+  const win = window.open(`http://${location.hostname}:${config.appPort}/terminal`, "bdev-terminal", `popup=yes,width=${width},height=${height},left=${left},top=${top}`);
   if (win) win.focus();
   return win;
 }

@@ -6,11 +6,11 @@ TOKEN = "k" * 40
 
 
 class Server:
-    def __init__(self, root, port, token_file, audit, qroot=None):
+    def __init__(self, root, port, token_file, audit, qroot=None, extra=()):
         cmd = [sys.executable, "-I", f"{SERVER}/main.py", "--port", str(port), "--work-root", root, "--cwd", root,
                "--token-file", token_file, "--audit", audit, "--claude", f"{sys.executable} {HERE}/fake_claude.py",
                "--queue-root", qroot or os.path.join(os.path.dirname(root), "queue"), "--notify", f"{HERE}/fake_notify.sh", "--prs-interval", "0", "--state-dir", os.path.join(os.path.dirname(root), "state"),
-               "--web-dir", os.path.join(os.path.dirname(root), "shared")]
+               "--web-dir", os.path.join(os.path.dirname(root), "shared"), *extra]
         self.port = port
         self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for _ in range(50):
@@ -237,6 +237,50 @@ class IdeTest(unittest.TestCase):
             seen += r.fp.readline().decode()
         c.close()
         self.assertIn('"kind": "comments"', seen)
+
+
+class AllowHostTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="host-test-")
+        token_file = os.path.join(cls.tmp, "token")
+        fd = os.open(token_file, os.O_WRONLY | os.O_CREAT, 0o600)
+        os.write(fd, TOKEN.encode())
+        os.close(fd)
+        cls.root, cls.work = make_root(cls.tmp)
+        cls.srv = Server(cls.root, 18790, token_file, os.path.join(cls.tmp, "audit.log"), extra=("--allow-host", "phone.example"))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.stop()
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def call(self, method, path, host, origin=None, port=18790):
+        h = {"Host": host, "Cookie": f"bdev_token={TOKEN}", "Content-Type": "application/json"}
+        if origin:
+            h["Origin"] = origin
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        c.request(method, path, body=json.dumps({"text": "x"}) if method == "POST" else None, headers=h)
+        return c.getresponse().status
+
+    def test_allowed_name_is_accepted_and_unknown_is_not(self):
+        self.assertEqual(self.call("GET", "/api/works", "phone.example:18790"), 200)
+        self.assertEqual(self.call("GET", "/api/works", "127.0.0.1:18790"), 200)
+        self.assertEqual(self.call("GET", "/api/works", "evil.example:18790"), 403)
+        self.assertEqual(self.call("GET", "/_work/comments.js", "phone.example:18791", port=18791), 200)
+        self.assertEqual(self.call("GET", "/_work/comments.js", "evil.example:18791", port=18791), 403)
+        self.assertEqual(self.call("GET", "/api/works", "phone.example:9999"), 403)
+
+    def test_malformed_allow_host_is_refused_at_startup(self):
+        r = subprocess.run([sys.executable, "-I", f"{SERVER}/main.py", "--work-root", self.tmp, "--allow-host", "bad host:80"], capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--allow-host", r.stderr)
+
+    def test_origin_must_match_the_host_that_was_used(self):
+        path = f"/api/works/{self.work}/comments"
+        self.assertEqual(self.call("POST", path, "phone.example:18790", origin="http://phone.example:18790"), 200)
+        self.assertEqual(self.call("POST", path, "phone.example:18790", origin="http://127.0.0.1:18790"), 403)
+        self.assertEqual(self.call("POST", path, "phone.example:18790", origin="http://evil.example:18790"), 403)
 
 
 class Stage2Test(unittest.TestCase):
