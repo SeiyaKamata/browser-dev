@@ -85,6 +85,8 @@
     this.view = view;
 
     var self = this;
+    this.pinned = true;
+    view.addEventListener("scroll", function () { self.pinned = view.scrollTop + view.clientHeight >= view.scrollHeight - 4; });
     view.addEventListener("mouseup", function () {
       var sel = window.getSelection();
       if (!sel || sel.isCollapsed) self.focus();
@@ -144,6 +146,10 @@
     this._onResize({ cols: cols, rows: rows });
   };
 
+  MiniTerm.prototype._rowBlank = function (row) {
+    return row.every(function (c) { return c.c === " " && c.s === DEFAULT_STYLE; });
+  };
+
   MiniTerm.prototype._blank = function () { return { c: " ", s: DEFAULT_STYLE, w: 1 }; };
 
   MiniTerm.prototype._newRow = function () {
@@ -170,7 +176,7 @@
     }
     this.cols = cols;
     while (this.grid.length > rows) {
-      if (this.alt) this.grid.pop();
+      if (this.alt || (this.grid.length - 1 > this.y && this._rowBlank(this.grid[this.grid.length - 1]))) this.grid.pop();
       else {
         this._pushScrollback(this.grid.shift());
         this.y = Math.max(0, this.y - 1);
@@ -537,7 +543,7 @@
 
   MiniTerm.prototype._render = function () {
     var v = this.view;
-    var stick = v.scrollTop + v.clientHeight >= v.scrollHeight - 4;
+    var stick = this.pinned;
     if (this.pendingSb.length) {
       this.sbEl.append.apply(this.sbEl, this.pendingSb);
       this.sbCount += this.pendingSb.length;
