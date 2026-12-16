@@ -4,7 +4,7 @@ import { el } from "../dom.js";
 import { createGrip } from "./grip.js";
 import { loadAll, loadStatus, state } from "./model.js";
 import { createSidebar } from "./sidebar.js";
-import { adoptNewWorks, markRead, readAt } from "./unread.js";
+import { adoptNewWorks, markRead, readAt, watchReads } from "./unread.js";
 import { createWorkView } from "./workview.js";
 
 const side = document.getElementById("side");
@@ -183,6 +183,7 @@ async function pollStatus() {
   } catch {}
 }
 setInterval(pollStatus, 15000);
+watchReads(() => sidebar.markWorking());
 
 main.replaceChildren(el("p", { className: "placeholder", textContent: "読み込み中" }));
 await loadAll();

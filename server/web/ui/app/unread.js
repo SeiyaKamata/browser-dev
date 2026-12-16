@@ -2,14 +2,31 @@ import { state } from "./model.js";
 
 const KEY = "bdev-reads";
 
-let reads = {};
-try { reads = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch {}
+const stored = () => {
+  try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; }
+};
+
+let reads = stored();
+
+const absorb = () => {
+  for (const [name, at] of Object.entries(stored())) if (at > (reads[name] || "")) reads[name] = at;
+};
 
 const save = () => {
+  absorb();
   try { localStorage.setItem(KEY, JSON.stringify(reads)); } catch {}
 };
 
+export function watchReads(cb) {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== KEY) return;
+    absorb();
+    cb();
+  });
+}
+
 export function adoptNewWorks() {
+  absorb();
   const now = new Date().toISOString();
   let changed = false;
   for (const name of state.lastReply.keys()) {
