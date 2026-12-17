@@ -63,6 +63,12 @@
 .working .wtime { font-variant-numeric: tabular-nums; }
 .working.open { flex-wrap: wrap; }
 .working .wlog { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0 36px; padding: 8px 10px; border-radius: 8px; background: var(--t-chip); font: 12px/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.working .wlog .wtext { white-space: pre-wrap; font: 13px/1.6 system-ui, -apple-system, "Hiragino Sans", sans-serif; }
+.working .wlog .wtool { cursor: pointer; }
+.working .wlog .wtoolhead { font: 13px/1.6 system-ui, -apple-system, "Hiragino Sans", sans-serif; }
+.working .wlog .wtoolbody { display: none; margin: 2px 0 0 12px; opacity: .7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.working .wlog .wtoolbody::before { content: "└ "; }
+.working .wlog .wtool.expanded .wtoolbody { display: block; }
 .working .wprog { cursor: pointer; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; opacity: .75; }
 @keyframes working-wave { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-3px); opacity: 1; } }
 

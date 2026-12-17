@@ -116,8 +116,31 @@ export const hasActive = (list, store) => list.some((m) => m.status === "open" &
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 let progressOpen = false;
+const expandedTools = new Set();
 
-const progressLog = (lines) => el("div", { className: "wlog" }, lines.map((t) => el("div", { textContent: t })));
+const toolKey = (e) => `${e.text}\u0000${e.detail}`;
+
+const progressLog = (entries) => el("div", { className: "wlog" }, entries.map((e) => {
+  if (e.kind === "text") return el("div", { className: "wtext", textContent: e.text });
+  const command = e.text === "Bash" ? `$ ${e.detail}` : `${e.text} ${e.detail}`.trim();
+  const node = el("div", { className: `wtool${expandedTools.has(toolKey(e)) ? " expanded" : ""}` }, [
+    el("div", { className: "wtoolhead", textContent: e.title || command }),
+    ...(e.title ? [el("div", { className: "wtoolbody", textContent: command })] : []),
+  ]);
+  node.addEventListener("click", () => {
+    node.classList.toggle("expanded");
+    if (node.classList.contains("expanded")) expandedTools.add(toolKey(e));
+    else expandedTools.delete(toolKey(e));
+  });
+  return node;
+}));
+
+const progressHeadline = (entries) => {
+  const said = [...entries].reverse().find((e) => e.kind === "text" || e.title);
+  if (said) return (said.kind === "text" ? said.text : said.title).split("\n")[0];
+  const last = entries[entries.length - 1];
+  return `${last.text} ${last.detail}`.trim();
+};
 
 export function workingNode(store) {
   if (!store.working) return null;
@@ -135,7 +158,7 @@ export function workingNode(store) {
     node.append(time);
   }
   if (waiting && progress.length) {
-    const latest = el("span", { className: "wprog", textContent: progress[progress.length - 1], title: "押すと、直近の経過を開きます" });
+    const latest = el("span", { className: "wprog", textContent: progressHeadline(progress), title: "押すと、直近の経過を開きます" });
     const drawLog = () => {
       node.classList.toggle("open", progressOpen);
       node.querySelector(".wlog")?.remove();

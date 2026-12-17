@@ -178,8 +178,8 @@ class IdeTest(unittest.TestCase):
     def test_06c_progress_is_shown_while_working_and_cleared_after(self):
         before = len(self.comments())
         self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": "STEPS"})
-        shown = wait(lambda: self.progress() if len(self.progress()) >= 2 else None)
-        self.assertEqual(shown[:2], ["Read /x/a.py", "Read /x/b.py"])
+        shown = wait(lambda: self.progress() if len(self.progress()) >= 4 else None)
+        self.assertEqual(shown[:2], [{"kind": "text", "text": "設定を読みます"}, {"kind": "tool", "text": "Read", "title": "設定ファイルを読む /x/a.py", "detail": "/x/a.py"}])
         self.assertEqual(self.progress(host="artifacts"), [])
         self.assertTrue(wait(lambda: any(c["text"] == "echo: STEPS" for c in self.comments()[before:]), 10))
         self.assertEqual(self.progress(), [])
@@ -830,26 +830,31 @@ class PrsTest(unittest.TestCase):
             self.assertIn("nonexistent", watcher.snapshot()["error"])
 
 
-class ProgressLineTest(unittest.TestCase):
+class ProgressEntriesTest(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, SERVER)
         import works
-        self.line = works.progress_line
+        self.entries = works.progress_entries
 
-    def test_tool_use_shows_name_and_main_argument(self):
-        self.assertEqual(self.line([{"type": "text", "text": "読みます"}, {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/a.py"}}]), "Read /x/a.py")
+    def test_text_and_tool_use_are_kept_apart(self):
+        got = self.entries([{"type": "text", "text": "読みます"}, {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/a.py"}}])
+        self.assertEqual(got, [{"kind": "text", "text": "読みます"}, {"kind": "tool", "text": "Read", "title": "", "detail": "/x/a.py"}])
 
-    def test_text_is_flattened_and_clipped(self):
-        got = self.line([{"type": "text", "text": "a\n" + "あ" * 3000}])
-        self.assertNotIn("\n", got)
-        self.assertEqual(len(got), 2000)
+    def test_tool_description_becomes_the_title_and_the_command_stays_as_detail(self):
+        got = self.entries([{"type": "tool_use", "name": "Bash", "input": {"description": "先頭 3 件を見る", "command": "ls | head -3"}}])
+        self.assertEqual(got, [{"kind": "tool", "text": "Bash", "title": "先頭 3 件を見る", "detail": "ls | head -3"}])
+
+    def test_long_text_is_clipped_and_keeps_line_breaks(self):
+        got = self.entries([{"type": "text", "text": "a\n" + "あ" * 3000}])
+        self.assertEqual(len(got[0]["text"]), 1000)
+        self.assertIn("\n", got[0]["text"])
 
     def test_empty_thinking_is_skipped(self):
-        self.assertEqual(self.line([{"type": "text", "text": "前置き"}, {"type": "thinking", "thinking": ""}]), "前置き")
+        self.assertEqual(self.entries([{"type": "text", "text": "前置き"}, {"type": "thinking", "thinking": ""}]), [{"kind": "text", "text": "前置き"}])
 
     def test_nothing_to_show(self):
-        self.assertEqual(self.line([]), "")
-        self.assertEqual(self.line(None), "")
+        self.assertEqual(self.entries([]), [])
+        self.assertEqual(self.entries(None), [])
 
 
 class ToolsTest(unittest.TestCase):

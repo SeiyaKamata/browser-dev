@@ -417,9 +417,15 @@ class Work:
         events.put(None)
 
     def note_progress(self, blocks):
-        line = progress_line(blocks)
-        if line and self.busy and (not self.progress or self.progress[-1] != line):
-            self.progress = (self.progress + [line])[-PROGRESS_KEEP:]
+        if not self.busy:
+            return
+        kept = list(self.progress)
+        for entry in progress_entries(blocks):
+            if not kept or kept[-1] != entry:
+                kept.append(entry)
+        kept = kept[-PROGRESS_KEEP:]
+        if kept != self.progress:
+            self.progress = kept
             self.publish_state()
 
     def track_usage(self, event):
@@ -610,29 +616,32 @@ class Work:
             self.publish_state()
 
 
-PROGRESS_ARGS = ("description", "command", "file_path", "pattern", "path", "url", "query", "prompt", "skill")
-PROGRESS_MAX = 2000
-PROGRESS_KEEP = 5
+PROGRESS_ARGS = ("command", "file_path", "pattern", "path", "url", "query", "prompt", "skill")
+PROGRESS_MAX = 1000
+PROGRESS_KEEP = 40
 
 
-def one_line(text, limit=PROGRESS_MAX):
-    flat = " ".join(str(text).split())
-    return flat if len(flat) <= limit else flat[: limit - 1] + "…"
+def clip(text, limit=PROGRESS_MAX):
+    text = str(text).strip()
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-def progress_line(blocks):
-    for b in reversed(blocks if isinstance(blocks, list) else []):
+def progress_entries(blocks):
+    entries = []
+    for b in blocks if isinstance(blocks, list) else []:
         if not isinstance(b, dict):
             continue
         kind = b.get("type")
         if kind == "tool_use":
             args = b.get("input") or {}
             arg = next((args[k] for k in PROGRESS_ARGS if isinstance(args.get(k), str) and args[k].strip()), "")
-            return one_line(f"{b.get('name', '')} {arg}".strip())
+            title = args.get("description")
+            entries.append({"kind": "tool", "text": str(b.get("name", "")), "title": clip(title) if isinstance(title, str) else "", "detail": clip(arg)})
+            continue
         text = b.get("thinking") if kind == "thinking" else b.get("text") if kind == "text" else ""
         if isinstance(text, str) and text.strip():
-            return one_line(text)
-    return ""
+            entries.append({"kind": "text", "text": clip(text)})
+    return entries
 
 
 NAME_BAD = re.compile(r"[^0-9A-Za-z_\-\u3040-\u30ff\u3400-\u9fff々ー]")
