@@ -122,7 +122,7 @@ class Routes:
                 return self.send_json(404, {"error": "unknown work"})
             detail = work_detail(self.manager, folder)
             if self.scope != "app" and detail.get("state"):
-                detail["state"] = {**detail["state"], "permissions": []}
+                detail["state"] = {**detail["state"], "permissions": [], "progress": []}
             return self.send_json(200, detail)
         m = WORK_EXTRA.match(path)
         if m and m.group(2) == "reviewers" and not m.group(3):

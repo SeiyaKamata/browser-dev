@@ -172,6 +172,19 @@ class IdeTest(unittest.TestCase):
         prompt = next(c for c in self.comments()[before:] if c["text"] == "SLEEP")
         self.assertEqual(done["to"], prompt["created"])
 
+    def progress(self, host="app"):
+        return self.srv.req("GET", f"/api/works/{self.work}", host=host)[1]["state"]["progress"]
+
+    def test_06c_progress_is_shown_while_working_and_cleared_after(self):
+        before = len(self.comments())
+        self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": "STEPS"})
+        shown = wait(lambda: self.progress() if len(self.progress()) >= 2 else None)
+        self.assertEqual(shown[:2], ["Read /x/a.py", "Read /x/b.py"])
+        self.assertEqual(self.progress(host="artifacts"), [])
+        self.assertTrue(wait(lambda: any(c["text"] == "echo: STEPS" for c in self.comments()[before:]), 10))
+        self.assertEqual(self.progress(), [])
+        self.assertNotIn("Read /x/a.py", json.dumps(self.comments()[before:], ensure_ascii=False))
+
     def permissions(self):
         row = next(i for i in self.srv.req("GET", "/api/works")[1]["items"] if i["name"] == self.work)
         return row["state"]["permissions"]
@@ -815,6 +828,28 @@ class PrsTest(unittest.TestCase):
             watcher = prs.Watcher(os.path.join(tmp, "prs.json"), threading.Event(), gh="/nonexistent/gh")
             watcher.refresh()
             self.assertIn("nonexistent", watcher.snapshot()["error"])
+
+
+class ProgressLineTest(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, SERVER)
+        import works
+        self.line = works.progress_line
+
+    def test_tool_use_shows_name_and_main_argument(self):
+        self.assertEqual(self.line([{"type": "text", "text": "読みます"}, {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/a.py"}}]), "Read /x/a.py")
+
+    def test_text_is_flattened_and_clipped(self):
+        got = self.line([{"type": "text", "text": "a\n" + "あ" * 3000}])
+        self.assertNotIn("\n", got)
+        self.assertEqual(len(got), 2000)
+
+    def test_empty_thinking_is_skipped(self):
+        self.assertEqual(self.line([{"type": "text", "text": "前置き"}, {"type": "thinking", "thinking": ""}]), "前置き")
+
+    def test_nothing_to_show(self):
+        self.assertEqual(self.line([]), "")
+        self.assertEqual(self.line(None), "")
 
 
 class ToolsTest(unittest.TestCase):

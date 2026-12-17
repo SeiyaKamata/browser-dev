@@ -19,6 +19,10 @@ def answer(uuid, text):
                 emit({"type": "result", "user_message_uuids": [uuid], "is_error": True, "result": "interrupted"})
                 return
             time.sleep(0.1)
+    if text.startswith("STEPS"):
+        for step in ("/x/a.py", "/x/b.py", "/x/c.py"):
+            emit({"type": "assistant", "message": {"content": [{"type": "text", "text": "設定を読みます"}, {"type": "tool_use", "name": "Read", "input": {"file_path": step}}], "usage": {"input_tokens": 10}}})
+            time.sleep(1.5)
     if text.startswith("CRASH"):
         os._exit(3)
     if text.startswith("PERM"):

@@ -115,9 +115,13 @@ export const hasActive = (list, store) => list.some((m) => m.status === "open" &
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
+let progressOpen = false;
+
+const progressLog = (lines) => el("div", { className: "wlog" }, lines.map((t) => el("div", { textContent: t })));
+
 export function workingNode(store) {
   if (!store.working) return null;
-  const { agents, commands, since } = store.activity;
+  const { agents, commands, since, progress } = store.activity;
   const waiting = since > 0;
   const background = [agents && `エージェント ${agents}`, commands && `コマンド ${commands}`].filter(Boolean).join("、");
   const label = waiting ? "考えています" : `裏で作業しています${background ? ` (${background})` : ""}`;
@@ -129,6 +133,22 @@ export function workingNode(store) {
     const time = el("span", { className: "wtime", textContent: clock(Date.now() / 1000 - since) });
     time.dataset.since = String(since);
     node.append(time);
+  }
+  if (waiting && progress.length) {
+    const latest = el("span", { className: "wprog", textContent: progress[progress.length - 1], title: "押すと、直近の経過を開きます" });
+    const drawLog = () => {
+      node.classList.toggle("open", progressOpen);
+      node.querySelector(".wlog")?.remove();
+      if (progressOpen) node.append(progressLog(progress));
+    };
+    latest.addEventListener("click", () => {
+      progressOpen = !progressOpen;
+      drawLog();
+      const log = node.closest(".log");
+      if (log) log.scrollTop = log.scrollHeight;
+    });
+    node.append(latest);
+    drawLog();
   }
   return node;
 }

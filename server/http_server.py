@@ -175,7 +175,7 @@ class BaseHandler(BaseHTTPRequestHandler):
                 for n, event in items:
                     after = n
                     if self.scope != "app" and event.get("kind") == "state":
-                        event = {**event, "state": {**event["state"], "permissions": []}}
+                        event = {**event, "state": {**event["state"], "permissions": [], "progress": []}}
                     self.wfile.write(f"id: {n}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):

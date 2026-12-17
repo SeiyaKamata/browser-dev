@@ -8,7 +8,7 @@ export function createStore(ctx) {
   let working = false;
   let processing = new Set();
   let queued = new Set();
-  let activity = { agents: 0, commands: 0, since: 0, tokens: 0, window: 0 };
+  let activity = { agents: 0, commands: 0, since: 0, progress: [], tokens: 0, window: 0 };
   let timer = 0;
   let unsubscribe = () => {};
   const subscribers = new Set();
@@ -18,8 +18,8 @@ export function createStore(ctx) {
     const nextWorking = Boolean(state && state.working);
     const nextProcessing = new Set((state && state.processing) || []);
     const nextQueued = new Set((state && state.queued) || []);
-    const nextActivity = { agents: (state && state.agents) || 0, commands: (state && state.commands) || 0, since: (state && state.since) || 0, tokens: (state && state.ctx && state.ctx.tokens) || activity.tokens, window: (state && state.ctx && state.ctx.window) || activity.window };
-    const sameActivity = Object.keys(nextActivity).every((k) => nextActivity[k] === activity[k]);
+    const nextActivity = { agents: (state && state.agents) || 0, commands: (state && state.commands) || 0, since: (state && state.since) || 0, progress: (state && state.progress) || [], tokens: (state && state.ctx && state.ctx.tokens) || activity.tokens, window: (state && state.ctx && state.ctx.window) || activity.window };
+    const sameActivity = Object.keys(nextActivity).every((k) => JSON.stringify(nextActivity[k]) === JSON.stringify(activity[k]));
     if (nextWorking === working && sameSet(nextProcessing, processing) && sameSet(nextQueued, queued) && sameActivity) return;
     activity = nextActivity;
     working = nextWorking;

@@ -217,6 +217,7 @@ class Work:
         self.running_thread = None
         self.processing = []
         self.working_since = 0
+        self.progress = []
         self.stdin_lock = threading.Lock()
         self.sent = {}
         self.bg_count = 0
@@ -269,6 +270,7 @@ class Work:
             "agents": self.bg_agents if bg else 0,
             "commands": self.bg_commands if bg else 0,
             "since": self.working_since if self.busy else 0,
+            "progress": self.progress if self.busy else [],
             "ctx": self.ctx,
             "processing": list(self.processing),
             "queued": self.queued(),
@@ -414,6 +416,12 @@ class Work:
             self.publish_state()
         events.put(None)
 
+    def note_progress(self, blocks):
+        line = progress_line(blocks)
+        if line and self.busy and (not self.progress or self.progress[-1] != line):
+            self.progress = (self.progress + [line])[-PROGRESS_KEEP:]
+            self.publish_state()
+
     def track_usage(self, event):
         kind = event.get("type")
         root = CFG.work_root
@@ -426,6 +434,7 @@ class Work:
             write_json_atomic(os.path.join(root, ".usage.json"), data)
             HUB.publish(kind="usage", usage=data)
         elif kind == "assistant" and not event.get("parent_tool_use_id"):
+            self.note_progress((event.get("message") or {}).get("content"))
             usage = (event.get("message") or {}).get("usage") or {}
             self.ctx_tokens = sum(int(usage.get(k) or 0) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
         elif kind == "result" and self.ctx_tokens:
@@ -574,6 +583,7 @@ class Work:
                     self.running_thread = thread
                     self.processing = [c.get("created") for c in group]
                     self.working_since = time.time()
+                    self.progress = []
                     self.publish_state()
                     answer, threads = self.turn(turn_text(thread, [c["text"] for c in group]), thread)
                     set_status(self.folder, sent, "answered")
@@ -591,12 +601,38 @@ class Work:
                 self.interrupting = False
                 self.running_thread = None
                 self.processing = []
+                self.progress = []
                 self.last_active = time.time()
         except Exception as e:
             log(self.name, "作業スレッドの想定外の失敗", repr(e))
         finally:
             self.busy = False
             self.publish_state()
+
+
+PROGRESS_ARGS = ("description", "command", "file_path", "pattern", "path", "url", "query", "prompt", "skill")
+PROGRESS_MAX = 2000
+PROGRESS_KEEP = 5
+
+
+def one_line(text, limit=PROGRESS_MAX):
+    flat = " ".join(str(text).split())
+    return flat if len(flat) <= limit else flat[: limit - 1] + "…"
+
+
+def progress_line(blocks):
+    for b in reversed(blocks if isinstance(blocks, list) else []):
+        if not isinstance(b, dict):
+            continue
+        kind = b.get("type")
+        if kind == "tool_use":
+            args = b.get("input") or {}
+            arg = next((args[k] for k in PROGRESS_ARGS if isinstance(args.get(k), str) and args[k].strip()), "")
+            return one_line(f"{b.get('name', '')} {arg}".strip())
+        text = b.get("thinking") if kind == "thinking" else b.get("text") if kind == "text" else ""
+        if isinstance(text, str) and text.strip():
+            return one_line(text)
+    return ""
 
 
 NAME_BAD = re.compile(r"[^0-9A-Za-z_\-\u3040-\u30ff\u3400-\u9fff々ー]")
