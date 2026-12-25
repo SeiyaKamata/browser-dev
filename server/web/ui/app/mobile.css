@@ -7,20 +7,19 @@
   :root:root #rail, :root:root #side-grip { display: none !important; }
 
   :root:root #side { width: 100%; flex: 1; border-right: 0; }
-  :root:root body.has-work #side { display: none; }
+  :root:root body { --peek: 56px; }
+  :root:root body.has-work #side { display: flex; position: fixed; top: 0; bottom: 0; left: 0; width: calc(100% - var(--peek)); }
+  :root:root body.has-work #main { position: relative; z-index: 1; background: var(--n-bg); transition: transform .22s ease-out; }
+  :root:root body.drawer #main { transform: translateX(calc(100% - var(--peek))); border-radius: 24px 0 0 24px; overflow: hidden; box-shadow: -1px 0 0 var(--n-line-strong), -8px 0 24px rgba(0, 0, 0, .4); }
+  :root:root body.drawer #main > * { pointer-events: none; }
   :root:root body:not(.has-work) #main { display: none; }
   :root:root body.side-hidden:not(.has-work) #side { display: flex; }
 
-  :root:root body { overflow-x: hidden; }
+  :root:root, :root:root body { overflow-x: hidden; }
   @media (prefers-reduced-motion: no-preference) {
     :root:root body.has-work #main { animation: from-right .22s ease-out; }
-    :root:root body.tapped-back:not(.has-work) #side { animation: from-left .22s ease-out; }
   }
   @keyframes from-right { from { transform: translateX(100%); } }
-  @keyframes from-left { from { transform: translateX(-100%); } }
-
-  :root:root body:is(.dragging-back, .entering) #side { display: flex; position: fixed; inset: 0; }
-  :root:root body:is(.dragging-back, .entering) #main { position: relative; z-index: 1; background: var(--n-bg); box-shadow: -8px 0 24px rgba(0, 0, 0, .4); }
 
   :root:root .cols.tabbing { position: relative; overflow: hidden; }
   :root:root body .cols.tabbing .chatcol { display: flex; position: absolute; inset: 0; }

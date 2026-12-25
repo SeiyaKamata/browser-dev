@@ -14,7 +14,7 @@ const MIN_CHAT = 360;
 const MODELS = [["", "既定"], ["sonnet", "sonnet"], ["opus", "opus"], ["haiku", "haiku"], ["fable", "fable"]];
 const EFFORTS = [["", "既定"], ["low", "low"], ["medium", "medium"], ["high", "high"], ["xhigh", "xhigh"], ["max", "max"]];
 
-export function createWorkView(main) {
+export function createWorkView(main, { openList }) {
   let splitOpen = false;
   try { splitOpen = localStorage.getItem(SPLIT_KEY) === "1"; } catch {}
   let current = null;
@@ -74,9 +74,10 @@ export function createWorkView(main) {
       input.focus();
     });
     const backBtn = el("button", { className: "mback", type: "button", textContent: "‹", title: "作業の一覧へ戻る", ariaLabel: "作業の一覧へ戻る" });
-    backBtn.addEventListener("click", () => {
-      document.body.classList.add("tapped-back");
-      location.hash = "";
+    backBtn.addEventListener("click", (e) => {
+      // 親へ伝えると、開いた一覧を「会話を押した」とみなしてすぐ閉じる
+      e.stopPropagation();
+      openList();
     });
     const segChat = el("button", { type: "button", className: "on", textContent: "会話" });
     const segArt = el("button", { type: "button", textContent: "成果物" });

@@ -61,17 +61,17 @@ function jumpBack() {
 }
 
 let focusInputNext = false;
-const view = createWorkView(main);
+const view = createWorkView(main, { openList: () => setDrawer(true) });
 const sidebar = createSidebar(side, rail, {
   selected: selectedName,
-  open: (name) => { focusInputNext = !narrow.matches; go(name); },
+  open: (name) => { focusInputNext = !narrow.matches; setDrawer(false); go(name); },
   reload: reloadAll,
   setSideHidden,
 });
 
 function settle() {
   adoptNewWorks();
-  if (document.visibilityState === "visible") markRead(selectedName());
+  if (document.visibilityState === "visible" && !document.body.classList.contains("drawer")) markRead(selectedName());
 }
 
 async function reloadAll() {
@@ -84,13 +84,9 @@ async function renderMain() {
   const wantFocus = focusInputNext;
   focusInputNext = false;
   const name = selectedName();
-  if (name && !document.body.classList.contains("has-work")) {
-    document.body.classList.add("entering");
-    setTimeout(() => document.body.classList.remove("entering"), 220);
-  }
   document.body.classList.toggle("has-work", Boolean(name));
   if (!name) document.body.classList.remove("m-art");
-  if (name) document.body.classList.remove("tapped-back");
+  document.body.classList.remove("drawer");
   clearSwipe();
   noteSelection(name);
   sidebar.markSelected();
@@ -155,8 +151,15 @@ function scrollsSideways(node) {
   }
   return false;
 }
+function setDrawer(open) {
+  document.body.classList.toggle("drawer", open);
+  if (open) document.activeElement?.blur();
+  else {
+    settle();
+    sidebar.markWorking();
+  }
+}
 function clearSwipe() {
-  document.body.classList.remove("dragging-back");
   main.style.transform = "";
   main.style.transition = "";
   main.querySelector(".cols")?.classList.remove("tabbing");
@@ -196,19 +199,15 @@ function dragChatFromArtifact({ phase, dx, quick }) {
   const flick = quick && artifactShift > SWIPE_MIN;
   settleTabs(true, phase === "end" && (flick || artifactShift > main.clientWidth * 0.35));
 }
-function settleSwipe(back) {
-  main.style.transition = `transform ${SETTLE_MS}ms ease-out`;
-  main.style.transform = `translateX(${back ? "100%" : "0"})`;
-  setTimeout(() => {
-    if (!back) return clearSwipe();
-    location.hash = "";
-  }, SETTLE_MS);
-}
-main.addEventListener("touchstart", (e) => {
-  if (!narrow.matches || !selectedName() || e.touches.length !== 1 || document.body.classList.contains("dragging-back") || main.querySelector(".cols.tabbing")) return;
+// 一覧を開いている間、会話は右端にこの幅だけ残る。mobile.css の --peek と同じ値
+const PEEK = 56;
+document.addEventListener("touchstart", (e) => {
+  if (!narrow.matches || !selectedName() || e.touches.length !== 1 || main.querySelector(".cols.tabbing")) return;
+  const drawer = document.body.classList.contains("drawer");
+  if (!drawer && !main.contains(e.target)) return;
   const from = e.touches[0];
   if (from.clientX < SWIPE_EDGE || !window.getSelection().isCollapsed || scrollsSideways(e.target)) return;
-  // 触れた要素は途中の再描画で画面から外れることがあり、その後のイベントは main まで届かない
+  // 触れた要素は途中の再描画で画面から外れることがあり、その後のイベントは document まで届かない
   const target = e.target;
   const startedAt = e.timeStamp;
   const art = document.body.classList.contains("m-art");
@@ -226,38 +225,42 @@ main.addEventListener("touchstart", (e) => {
     if (!mode) {
       if (Math.abs(dx) < SWIPE_SLOP && Math.abs(dy) < SWIPE_SLOP) return;
       if (ev.touches.length !== 1 || Math.abs(dx) < Math.abs(dy) * 1.5) return stop();
-      if (art && dx < 0) return stop();
-      mode = !art && dx > 0 ? "list" : "tab";
-      if (mode === "list") document.body.classList.add("dragging-back");
-      else {
+      if (drawer ? dx > 0 : art && dx < 0) return stop();
+      if (drawer) mode = "close";
+      else mode = !art && dx > 0 ? "open" : "tab";
+      if (mode === "tab") {
         const cols = main.querySelector(".cols");
         if (!cols) return stop();
         view.actions()?.ensurePane();
         cols.classList.add("tabbing");
-      }
+      } else main.style.transition = "none";
     }
     ev.preventDefault();
-    if (mode === "list") main.style.transform = `translateX(${Math.max(0, dx)}px)`;
-    else slideTabs(art ? -main.clientWidth + Math.max(0, dx) : Math.min(0, dx));
+    if (mode === "tab") return slideTabs(art ? -main.clientWidth + Math.max(0, dx) : Math.min(0, dx));
+    const opened = main.clientWidth - PEEK;
+    const x = mode === "open" ? dx : opened + dx;
+    main.style.transform = `translateX(${Math.min(opened, Math.max(0, x))}px)`;
   };
-  const end = (ev) => {
+  const finish = (cancelled, at) => {
     stop();
     if (!mode) return;
-    const toward = mode === "tab" && !art ? -dx : dx;
-    const flick = ev.timeStamp - startedAt < 300 && toward > SWIPE_MIN;
-    const change = flick || toward > main.clientWidth * 0.35;
-    if (mode === "list") settleSwipe(change);
-    else settleTabs(art, change);
+    const toward = mode === "close" || (mode === "tab" && !art) ? -dx : dx;
+    const flick = at - startedAt < 300 && toward > SWIPE_MIN;
+    const change = !cancelled && (flick || toward > main.clientWidth * 0.35);
+    if (mode === "tab") return settleTabs(art, change);
+    main.style.transition = "";
+    setDrawer(mode === "open" ? change : !change);
+    main.style.transform = "";
   };
-  const cancel = () => {
-    stop();
-    if (mode === "list") settleSwipe(false);
-    else if (mode) settleTabs(art, false);
-  };
+  const end = (ev) => finish(false, ev.timeStamp);
+  const cancel = (ev) => finish(true, ev.timeStamp);
   target.addEventListener("touchmove", move, { passive: false });
   target.addEventListener("touchend", end);
   target.addEventListener("touchcancel", cancel);
 }, { passive: true });
+main.addEventListener("click", () => {
+  if (narrow.matches && document.body.classList.contains("drawer")) setDrawer(false);
+});
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") reloadAll();
 });
