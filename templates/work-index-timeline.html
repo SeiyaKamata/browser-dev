@@ -659,20 +659,6 @@ body.dragging .gap .plus { display: none; }
     if (stages[8].state === "done" && live.ci.state === "SUCCESS" && live.mergeable === "MERGEABLE") return { label: "マージ", act: "merge", confirm: ["マージしますか", `「${item.title}」の PR をマージします。`, "マージする"] };
     return null;
   }
-  function mockPrs() {
-    const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
-    const base = { repo: "lrm-corp/Seculio", unresolved: 0, mergeable: "MERGEABLE", draft: false, decision: null, comments: 0, changes: [], watching: false, self_reviewed: true, ai: { reviewed: true, sent: true }, ci: { pending: 0, state: "SUCCESS", failed: [] }, updated: ago(30), url: "https://github.com" };
-    return {
-      fetched: ago(2),
-      error: null,
-      prs: [
-        { ...base, number: 10328, title: "認証の入口を 1 か所にまとめる", watching: true, ci: { pending: 0, state: "FAILURE", failed: [{ name: "rspec" }] }, unresolved: 2, ai: { reviewed: true, sent: true } },
-        { ...base, number: 10331, title: "ログイン画面の文言を直す", draft: true, self_reviewed: false, ai: { reviewed: false, sent: true }, ci: { pending: 2, state: "PENDING", failed: [] }, watching: true },
-        { ...base, number: 10335, title: "SCIM の属性対応を足す", decision: null, watching: false },
-        { ...base, number: 10340, title: "招待メールの送信元を揃える", draft: true, decision: "APPROVED", watching: true },
-      ],
-    };
-  }
   let prMap = new Map();
   let prMeta = { stale: true, checked: "", error: null };
   let prSig = "";
@@ -680,8 +666,7 @@ body.dragging .gap .plus { display: none; }
 
   async function loadPrs() {
     try {
-      const mock = new URLSearchParams(location.search).has("mock");
-      const res = mock ? { ok: true, json: async () => mockPrs() } : await fetch(`/api/works/${enc(name)}/prs`);
+      const res = await fetch(`/api/works/${enc(name)}/prs`);
       if (!res.ok) return;
       const { prs, fetched, error } = await res.json();
       const fetchedAt = fetched ? new Date(fetched.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")).getTime() : 0;
