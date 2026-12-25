@@ -31,7 +31,7 @@
 
   :root:root #side .top .row .fold { display: none; }
   :root:root .card { min-height: 52px; padding: 8px 12px; }
-  :root:root .navbtn, :root:root .newreq, :root:root .prlink { height: 44px; }
+  :root:root .navbtn { height: 44px; }
   :root:root #side input[type=search] { height: 40px; font-size: 16px; }
 
   :root:root .mhead { height: 48px; padding: 0 8px; gap: 4px; }

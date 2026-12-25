@@ -10,7 +10,6 @@
   --n-input: #202127;
   --n-line-strong: rgba(255, 255, 255, .14);
   --n-card: #17181c;
-  --n-page: #111214;
   --n-term: #0a0b0c;
   --n-hover: rgba(255, 255, 255, .045);
   --n-active: rgba(255, 255, 255, .08);
@@ -23,9 +22,7 @@
   --n-ok: #4cc38a;
   --n-warn: #e0a84a;
   --n-danger: #f0716b;
-  --n-info: #6aa8e0;
   --n-code: #1c1d22;
-  --n-shadow: none;
   --k-raised: #1d1e23;
   --k-accent-fg: #111214;
   --k-bg: var(--n-bg);

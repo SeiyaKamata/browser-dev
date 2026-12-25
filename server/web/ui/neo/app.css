@@ -2,7 +2,7 @@
 :root:root {
   --bg: var(--n-bg); --fg: var(--n-fg); --muted: var(--n-muted); --line: var(--n-line);
   --accent: var(--n-accent); --chip: var(--n-surface); --lane: var(--n-side); --card: var(--n-bg);
-  --claude: var(--n-accent); --bar: var(--n-ok);
+  --claude: var(--n-accent);
   --working: var(--n-ok); --warn: var(--n-warn); --danger: var(--n-danger); --frame-bg: var(--n-bg);
   --perm-line: var(--n-warn); --perm-bg: color-mix(in srgb, var(--n-warn) 10%, var(--n-bg));
   --perm-card: var(--n-card); --perm-card-line: var(--n-line);
@@ -15,7 +15,6 @@
 :root:root body { font-size: 13px; line-height: 1.55; letter-spacing: .01em; }
 
 /* ── サイドバー: 箱をやめて、背の低い行で並べる ── */
-:root:root .dock { border-top: 1px solid var(--n-line-strong); background: var(--n-term); }
 :root:root #side { width: var(--side-w, 264px); background: var(--n-side); border-right: 1px solid var(--n-line); }
 :root:root #side .top { gap: 1px; padding: 10px 8px 6px; }
 :root:root #side .top .row { gap: 2px; margin-bottom: 6px; }
@@ -37,16 +36,14 @@
 :root:root .meter.danger .fill { background: var(--n-danger); }
 :root:root .meter.danger .mpct { color: var(--n-danger); }
 
-:root:root .navbtn,
-:root:root .newreq,
-:root:root .prlink {
+:root:root .navbtn {
   justify-content: flex-start; gap: 10px; height: 30px; padding: 0 10px;
   border: 0; border-radius: 6px; background: transparent;
   color: var(--n-fg2); font-size: 13px; font-weight: 500; text-align: left;
 }
 :root:root .navbtn svg { width: 16px; height: 16px; color: var(--n-muted); stroke-width: 1.6; }
-:root:root .navbtn:hover, :root:root .newreq:hover, :root:root .prlink:hover { background: var(--n-hover); color: var(--n-fg); text-decoration: none; }
-:root:root .newreq.sel, :root:root .navbtn.sel { background: var(--n-active); color: var(--n-fg); }
+:root:root .navbtn:hover { background: var(--n-hover); color: var(--n-fg); text-decoration: none; }
+:root:root .navbtn.sel { background: var(--n-active); color: var(--n-fg); }
 
 :root:root #side input[type=search] {
   height: 30px; margin-top: 8px; padding: 0 10px; border: 1px solid var(--n-line); border-radius: 7px;

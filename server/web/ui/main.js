@@ -54,7 +54,7 @@ function reportSwipeBack() {
 if (window.parent !== window) reportSwipeBack();
 
 function addStyles() {
-  for (const name of ["thread.css", "comments.css", "style.css", "neo/comments.css"]) {
+  for (const name of ["thread.css", "comments.css", "neo/comments.css"]) {
     document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL(`./${name}`, import.meta.url).href }));
   }
 }
