@@ -46,7 +46,8 @@ python3 -I install.py --load
 ## 試験
 
 ```
-cd server/tests && python3 -m unittest test_server
+python3 -m unittest discover -s server/tests
+node --test "server/tests/js/*.test.mjs"
 ```
 
 ## コメントの状態
