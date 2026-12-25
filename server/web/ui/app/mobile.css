@@ -11,6 +11,21 @@
   :root:root body:not(.has-work) #main { display: none; }
   :root:root body.side-hidden:not(.has-work) #side { display: flex; }
 
+  :root:root body { overflow-x: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:root body.has-work #main { animation: from-right .22s ease-out; }
+    :root:root body.tapped-back:not(.has-work) #side { animation: from-left .22s ease-out; }
+  }
+  @keyframes from-right { from { transform: translateX(100%); } }
+  @keyframes from-left { from { transform: translateX(-100%); } }
+
+  :root:root body:is(.dragging-back, .entering) #side { display: flex; position: fixed; inset: 0; }
+  :root:root body:is(.dragging-back, .entering) #main { position: relative; z-index: 1; background: var(--n-bg); box-shadow: -8px 0 24px rgba(0, 0, 0, .4); }
+
+  :root:root .cols.tabbing { position: relative; overflow: hidden; }
+  :root:root body .cols.tabbing .chatcol { display: flex; position: absolute; inset: 0; }
+  :root:root body .cols.tabbing .pane { display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-left: 0; }
+
   :root:root #side .top .row .fold { display: none; }
   :root:root .card { min-height: 52px; padding: 8px 12px; }
   :root:root .navbtn, :root:root .newreq, :root:root .prlink { height: 44px; }

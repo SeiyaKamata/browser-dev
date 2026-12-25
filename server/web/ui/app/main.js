@@ -64,7 +64,7 @@ let focusInputNext = false;
 const view = createWorkView(main);
 const sidebar = createSidebar(side, rail, {
   selected: selectedName,
-  open: (name) => { focusInputNext = true; go(name); },
+  open: (name) => { focusInputNext = !narrow.matches; go(name); },
   reload: reloadAll,
   setSideHidden,
 });
@@ -84,8 +84,14 @@ async function renderMain() {
   const wantFocus = focusInputNext;
   focusInputNext = false;
   const name = selectedName();
+  if (name && !document.body.classList.contains("has-work")) {
+    document.body.classList.add("entering");
+    setTimeout(() => document.body.classList.remove("entering"), 220);
+  }
   document.body.classList.toggle("has-work", Boolean(name));
   if (!name) document.body.classList.remove("m-art");
+  if (name) document.body.classList.remove("tapped-back");
+  clearSwipe();
   noteSelection(name);
   sidebar.markSelected();
   const unreadFrom = name && state.lastReply.get(name) > readAt(name) ? readAt(name) : "";
@@ -137,6 +143,121 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("keyup", (e) => {
   if (e.key === " " && !isEditable(e.target)) e.preventDefault();
 });
+const SWIPE_MIN = 70;
+// 画面の左端は Safari の「戻る」が使う
+const SWIPE_EDGE = 24;
+const SWIPE_SLOP = 10;
+const SETTLE_MS = 180;
+const narrow = window.matchMedia("(max-width: 720px)");
+function scrollsSideways(node) {
+  for (let n = node; n && n !== main; n = n.parentElement) {
+    if (n.scrollWidth > n.clientWidth && ["auto", "scroll"].includes(getComputedStyle(n).overflowX)) return true;
+  }
+  return false;
+}
+function clearSwipe() {
+  document.body.classList.remove("dragging-back");
+  main.style.transform = "";
+  main.style.transition = "";
+  main.querySelector(".cols")?.classList.remove("tabbing");
+  for (const node of main.querySelectorAll(".chatcol, .pane")) node.style.transform = node.style.transition = "";
+}
+// 会話を左端に、成果物をその右に並べた帯の、表示位置をずらす
+function slideTabs(x) {
+  const chat = main.querySelector(".chatcol");
+  const pane = main.querySelector(".pane");
+  if (chat) chat.style.transform = `translateX(${x}px)`;
+  if (pane) pane.style.transform = `translateX(${main.clientWidth + x}px)`;
+}
+function settleTabs(art, change) {
+  for (const node of main.querySelectorAll(".chatcol, .pane")) node.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+  slideTabs((change ? !art : art) ? -main.clientWidth : 0);
+  setTimeout(() => {
+    if (change) view.actions()?.setArt(!art);
+    clearSwipe();
+  }, SETTLE_MS);
+}
+let artifactShift = 0;
+function dragChatFromArtifact({ phase, dx, quick }) {
+  const cols = main.querySelector(".cols");
+  if (!cols) return;
+  const dragging = cols.classList.contains("tabbing");
+  if (phase === "move") {
+    if (!dragging) {
+      artifactShift = 0;
+      cols.classList.add("tabbing");
+    }
+    // dx は成果物の枠の中で測った値で、枠を動かした分だけ小さくなるので足し戻す
+    artifactShift = Math.min(main.clientWidth, Math.max(0, artifactShift + dx));
+    slideTabs(-main.clientWidth + artifactShift);
+    return;
+  }
+  if (!dragging) return;
+  const flick = quick && artifactShift > SWIPE_MIN;
+  settleTabs(true, phase === "end" && (flick || artifactShift > main.clientWidth * 0.35));
+}
+function settleSwipe(back) {
+  main.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+  main.style.transform = `translateX(${back ? "100%" : "0"})`;
+  setTimeout(() => {
+    if (!back) return clearSwipe();
+    location.hash = "";
+  }, SETTLE_MS);
+}
+main.addEventListener("touchstart", (e) => {
+  if (!narrow.matches || !selectedName() || e.touches.length !== 1 || document.body.classList.contains("dragging-back") || main.querySelector(".cols.tabbing")) return;
+  const from = e.touches[0];
+  if (from.clientX < SWIPE_EDGE || !window.getSelection().isCollapsed || scrollsSideways(e.target)) return;
+  // 触れた要素は途中の再描画で画面から外れることがあり、その後のイベントは main まで届かない
+  const target = e.target;
+  const startedAt = e.timeStamp;
+  const art = document.body.classList.contains("m-art");
+  let mode = "";
+  let dx = 0;
+  const stop = () => {
+    target.removeEventListener("touchmove", move);
+    target.removeEventListener("touchend", end);
+    target.removeEventListener("touchcancel", cancel);
+  };
+  const move = (ev) => {
+    const t = ev.touches[0];
+    dx = t.clientX - from.clientX;
+    const dy = t.clientY - from.clientY;
+    if (!mode) {
+      if (Math.abs(dx) < SWIPE_SLOP && Math.abs(dy) < SWIPE_SLOP) return;
+      if (ev.touches.length !== 1 || Math.abs(dx) < Math.abs(dy) * 1.5) return stop();
+      if (art && dx < 0) return stop();
+      mode = !art && dx > 0 ? "list" : "tab";
+      if (mode === "list") document.body.classList.add("dragging-back");
+      else {
+        const cols = main.querySelector(".cols");
+        if (!cols) return stop();
+        view.actions()?.ensurePane();
+        cols.classList.add("tabbing");
+      }
+    }
+    ev.preventDefault();
+    if (mode === "list") main.style.transform = `translateX(${Math.max(0, dx)}px)`;
+    else slideTabs(art ? -main.clientWidth + Math.max(0, dx) : Math.min(0, dx));
+  };
+  const end = (ev) => {
+    stop();
+    if (!mode) return;
+    const toward = mode === "tab" && !art ? -dx : dx;
+    const flick = ev.timeStamp - startedAt < 300 && toward > SWIPE_MIN;
+    const change = flick || toward > main.clientWidth * 0.35;
+    if (mode === "list") settleSwipe(change);
+    else settleTabs(art, change);
+  };
+  const cancel = () => {
+    stop();
+    if (mode === "list") settleSwipe(false);
+    else if (mode) settleTabs(art, false);
+  };
+  target.addEventListener("touchmove", move, { passive: false });
+  target.addEventListener("touchend", end);
+  target.addEventListener("touchcancel", cancel);
+}, { passive: true });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") reloadAll();
 });
@@ -158,7 +279,9 @@ const statusSoon = () => {
   statusTimer = setTimeout(pollStatus, 500);
 };
 window.addEventListener("message", (e) => {
-  if (e.origin === `http://${location.hostname}:${config.artifactPort}` && e.data && e.data.type === "bdev-prs-changed") reloadSoon();
+  if (e.origin !== `http://${location.hostname}:${config.artifactPort}` || !e.data) return;
+  if (e.data.type === "bdev-prs-changed") reloadSoon();
+  else if (e.data.type === "bdev-swipe-back" && narrow.matches && document.body.classList.contains("m-art")) dragChatFromArtifact(e.data);
 });
 onEvent((event) => {
   if (event.kind === "queue") setQueueCounts(event.counts || {});

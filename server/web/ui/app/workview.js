@@ -74,7 +74,10 @@ export function createWorkView(main) {
       input.focus();
     });
     const backBtn = el("button", { className: "mback", type: "button", textContent: "‹", title: "作業の一覧へ戻る", ariaLabel: "作業の一覧へ戻る" });
-    backBtn.addEventListener("click", () => { location.hash = ""; });
+    backBtn.addEventListener("click", () => {
+      document.body.classList.add("tapped-back");
+      location.hash = "";
+    });
     const segChat = el("button", { type: "button", className: "on", textContent: "会話" });
     const segArt = el("button", { type: "button", textContent: "成果物" });
     const setArt = (on) => {
@@ -207,6 +210,8 @@ export function createWorkView(main) {
     actions = {
       focus: () => area.focus(),
       toggleSplit: () => splitBtn.click(),
+      setArt,
+      ensurePane: () => { if (!cols.querySelector(".pane")) showPane(true); },
       openTab: () => window.open(url, `work-${f.name}`),
     };
 
