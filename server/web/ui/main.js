@@ -17,11 +17,13 @@ function reportSwipeBack() {
     return false;
   };
   const tell = (phase, dx = 0, quick = false) => window.parent.postMessage({ type: "bdev-swipe-back", phase, dx, quick }, "*");
+  // 枠の幅だけでは、広い画面で横に並べた成果物もスマホに見えるので、端末の画面の幅も見る
+  const phone = () => window.matchMedia("(max-width: 720px)").matches && Math.min(window.screen.width, window.screen.height) <= 720;
   let from = null;
   document.addEventListener("touchstart", (e) => {
     const t = e.touches[0];
     if (from?.dragging) tell("cancel");
-    from = e.touches.length === 1 && window.getSelection().isCollapsed && !skips(e.target) ? { x: t.clientX, y: t.clientY, at: e.timeStamp, dragging: false } : null;
+    from = phone() && e.touches.length === 1 && window.getSelection().isCollapsed && !skips(e.target) ? { x: t.clientX, y: t.clientY, at: e.timeStamp, dragging: false } : null;
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (!from) return;
