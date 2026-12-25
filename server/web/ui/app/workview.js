@@ -94,7 +94,7 @@ export function createWorkView(main) {
     let slashKey = () => false;
     const composer = createComposer({
       work: name,
-      placeholder: "メッセージを書く。Enter で送信、Shift と Enter で改行",
+      placeholder: "",
       submit: (text) => api.addComment(name, { ...CHAT, text }),
       onChange: () => draw(),
       beforeKey: (e) => slashKey(e),
