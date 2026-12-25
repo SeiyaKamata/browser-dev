@@ -17,12 +17,25 @@ export function formatTime(iso, now = new Date()) {
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
 const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
+// navigator.clipboard は HTTPS か localhost でしか使えない
+async function copyText(text) {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+  const area = el("textarea", { value: text, readOnly: true });
+  area.style.cssText = "position: fixed; top: 0; left: 0; opacity: 0;";
+  document.body.append(area);
+  area.select();
+  area.setSelectionRange(0, text.length);
+  const copied = document.execCommand("copy");
+  area.remove();
+  if (!copied) throw new Error("このブラウザではコピーできません");
+}
+
 function copyButton(text) {
   const button = el("button", { className: "msgcopy", type: "button", title: "コピーする", ariaLabel: "コピーする" });
   button.innerHTML = COPY_ICON;
   button.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
     } catch (e) {
       alert(`コピーできませんでした: ${e.message}`);
       return;
