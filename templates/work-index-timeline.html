@@ -711,6 +711,12 @@ body.dragging .gap .plus { display: none; }
     const handle = tag("span", { className: "grip", textContent: "⠿", title: "ドラッグで並べ替え", draggable: true });
     const found = PR_RE.exec(item.pr || "");
     const title = planned ? tag("span", { className: "tt", textContent: item.title }) : tag("a", { className: "tt pt", href: found ? `https://github.com/${found[1]}/pull/${found[2]}` : "#", target: "_blank", rel: "noopener", textContent: ((merged || shut) && p.title) || (live && live.title) || item.title }, [tag("small", { textContent: found ? `${found[1].split("/").pop()} #${found[2]}` : "" })]);
+    if (found) title.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const w = window.open(title.href, `pr-${found[1].replace("/", "-")}-${found[2]}`);
+      if (w) w.focus();
+    });
     const bits = [];
     if (live) {
       if (live.ci.failed.length) bits.push(`CI 失敗: ${live.ci.failed.map((f) => f.name).join("、")}`);
