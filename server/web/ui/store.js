@@ -8,6 +8,7 @@ export function createStore(ctx) {
   let working = false;
   let processing = new Set();
   let queued = new Set();
+  let injectThread = null;
   let activity = { agents: 0, commands: 0, since: 0, progress: [], tokens: 0, window: 0 };
   let timer = 0;
   let unsubscribe = () => {};
@@ -18,13 +19,15 @@ export function createStore(ctx) {
     const nextWorking = Boolean(state && state.working);
     const nextProcessing = new Set((state && state.processing) || []);
     const nextQueued = new Set((state && state.queued) || []);
+    const nextInject = (state && state.inject_thread) || null;
     const nextActivity = { agents: (state && state.agents) || 0, commands: (state && state.commands) || 0, since: (state && state.since) || 0, progress: (state && state.progress) || [], tokens: (state && state.ctx && state.ctx.tokens) || activity.tokens, window: (state && state.ctx && state.ctx.window) || activity.window };
     const sameActivity = Object.keys(nextActivity).every((k) => JSON.stringify(nextActivity[k]) === JSON.stringify(activity[k]));
-    if (nextWorking === working && sameSet(nextProcessing, processing) && sameSet(nextQueued, queued) && sameActivity) return;
+    if (nextWorking === working && sameSet(nextProcessing, processing) && sameSet(nextQueued, queued) && JSON.stringify(nextInject) === JSON.stringify(injectThread) && sameActivity) return;
     activity = nextActivity;
     working = nextWorking;
     processing = nextProcessing;
     queued = nextQueued;
+    injectThread = nextInject;
     notify();
   }
 
@@ -45,6 +48,7 @@ export function createStore(ctx) {
     get working() { return working; },
     get processing() { return processing; },
     get queued() { return queued; },
+    canSendNow: (m) => Boolean(injectThread) && injectThread[0] === m.file && injectThread[1] === m.quote,
     get activity() { return activity; },
     subscribe(fn) { subscribers.add(fn); return () => subscribers.delete(fn); },
     refresh,
@@ -53,6 +57,7 @@ export function createStore(ctx) {
       await refresh();
     },
     cancel: (created) => api.cancel(ctx.work, created),
+    sendNow: (created) => api.sendNow(ctx.work, created),
     async start() {
       await refresh();
       unsubscribe = onEvent((event) => {

@@ -20,7 +20,7 @@ WORK_DETAIL = re.compile(r"^/api/works/([^/]+)$")
 WORK_PRS = re.compile(r"^/api/works/([^/]+)/prs$")
 WORK_PRS_OP = re.compile(r"^/api/works/([^/]+)/prs/(watch|add|act)$")
 WORK_PRS_CANDIDATES = re.compile(r"^/api/works/([^/]+)/prs/candidates$")
-WORK_API = re.compile(r"^/api/works/([^/]+)/(comments|interrupt|cancel|permission)$")
+WORK_API = re.compile(r"^/api/works/([^/]+)/(comments|interrupt|cancel|send-now|permission)$")
 WORK_EXTRA = re.compile(r"^/api/works/([^/]+)/(model|title|reviewers|attach|timeline|archive)(?:/([A-Za-z0-9_-]{1,64}))?$")
 PTY_POST = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/(input|resize|kill)$")
 PTY_STREAM = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/stream$")
@@ -440,6 +440,13 @@ class Routes:
                 result = self.manager.work(folder).cancel_comment(created)
                 self.audit("cancel", work=m.group(1), result=result)
                 return self.send_json(200, {"ok": True, "result": result})
+            if m.group(2) == "send-now":
+                created = body.get("created")
+                if not isinstance(created, str) or not created:
+                    return self.send_json(400, {"error": "created required"})
+                result = self.manager.work(folder).send_now(created)
+                self.audit("send-now", work=m.group(1), result=result)
+                return self.send_json(200 if result == "sent" else 409, {"ok": result == "sent", "result": result})
             if m.group(2) == "permission":
                 if self.scope != "app":
                     self.audit("reject", why="scope", path=path)

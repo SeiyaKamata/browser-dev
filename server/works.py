@@ -225,6 +225,10 @@ class Work:
         self.last_notified = None
         self.applied_model = None
         self.permissions = {}
+        self.injectable = False
+        self.injected = {}
+        self.absorbed = set()
+        self.auto = False
 
     def settings(self):
         try:
@@ -258,6 +262,12 @@ class Work:
     def alive(self):
         return self.proc is not None and self.proc.poll() is None
 
+    def autonomous(self):
+        return self.auto and time.time() - self.last_active < CFG.turn_timeout
+
+    def running(self):
+        return self.busy or self.autonomous()
+
     def background(self):
         return self.bg_count > 0 and time.time() - self.last_active < CFG.bg_stale
 
@@ -266,16 +276,20 @@ class Work:
         return {
             "name": self.name,
             "alive": self.alive(),
-            "working": self.busy or bg,
+            "working": self.running() or bg,
             "agents": self.bg_agents if bg else 0,
             "commands": self.bg_commands if bg else 0,
-            "since": self.working_since if self.busy else 0,
-            "progress": self.progress if self.busy else [],
+            "since": self.working_since if self.running() else 0,
+            "progress": self.progress if self.running() else [],
             "ctx": self.ctx,
             "processing": list(self.processing),
             "queued": self.queued(),
+            "inject_thread": list(self.running_thread) if self.can_inject() and self.running_thread else None,
             "permissions": self.permission_list(),
         }
+
+    def can_inject(self):
+        return self.busy and self.alive() and self.injectable and not self.interrupting and not self.permissions
 
     def permission_list(self):
         return [{"id": rid, **{k: v for k, v in item.items() if k != "input"}} for rid, item in sorted(self.permissions.items(), key=lambda kv: kv[1]["at"])]
@@ -411,13 +425,14 @@ class Work:
             except Exception as e:
                 log(self.name, "イベント処理の失敗", e)
             events.put(event)
-        if self.permissions:
+        if self.permissions or self.auto:
             self.permissions.clear()
+            self.auto = False
             self.publish_state()
         events.put(None)
 
     def note_progress(self, blocks):
-        if not self.busy:
+        if not self.running():
             return
         kept = list(self.progress)
         for entry in progress_entries(blocks):
@@ -440,6 +455,11 @@ class Work:
             write_json_atomic(os.path.join(root, ".usage.json"), data)
             HUB.publish(kind="usage", usage=data)
         elif kind == "assistant" and not event.get("parent_tool_use_id"):
+            if not self.busy and not self.auto:
+                self.auto = True
+                self.working_since = time.time()
+                self.progress = []
+                self.publish_state()
             self.note_progress((event.get("message") or {}).get("content"))
             usage = (event.get("message") or {}).get("usage") or {}
             self.ctx_tokens = sum(int(usage.get(k) or 0) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
@@ -466,7 +486,15 @@ class Work:
         elif kind == "result":
             uuids = event.get("user_message_uuids") or ([event["user_message_uuid"]] if event.get("user_message_uuid") else [])
             if uuids:
+                if self.auto and not self.busy:
+                    self.auto = False
+                    self.progress = []
+                    self.publish_state()
                 return True
+            if self.auto:
+                self.auto = False
+                self.progress = []
+                self.publish_state()
             origin = event.get("origin") or {}
             body = (event.get("result") or "").strip()
             if body and not event.get("is_error"):
@@ -486,6 +514,7 @@ class Work:
             except subprocess.TimeoutExpired:
                 self.proc.terminate()
         self.proc = None
+        self.auto = False
         self.publish_state()
 
     def turn(self, text, thread=CHAT_THREAD):
@@ -500,6 +529,7 @@ class Work:
         with self.stdin_lock:
             self.proc.stdin.write(json.dumps(message, ensure_ascii=False) + "\n")
             self.proc.stdin.flush()
+            self.injectable = True
         started = time.time()
         last_event = started
         accepted = False
@@ -535,6 +565,9 @@ class Work:
                 uuids = event.get("user_message_uuids") or [event.get("user_message_uuid")]
                 if mine not in uuids:
                     continue
+                with self.stdin_lock:
+                    self.injectable = False
+                    self.absorbed = set(uuids)
                 if event.get("is_error"):
                     if self.interrupting:
                         raise TurnInterrupted()
@@ -563,6 +596,26 @@ class Work:
             return "interrupting"
         return "none"
 
+    def send_now(self, created):
+        with self.stdin_lock:
+            if not self.can_inject():
+                return "unavailable"
+            comment = next((c for c in pending_comments(self.folder) if c.get("created") == created), None)
+            if comment is None or created in self.processing:
+                return "none"
+            if thread_of(comment) != self.running_thread:
+                return "other_thread"
+            uid = str(uuid.uuid4())
+            message = {"type": "user", "uuid": uid, "message": {"role": "user", "content": [{"type": "text", "text": comment["text"]}]}}
+            self.proc.stdin.write(json.dumps(message, ensure_ascii=False) + "\n")
+            self.proc.stdin.flush()
+            self.sent[uid] = self.running_thread
+            self.injected[uid] = created
+            self.processing.append(created)
+        log(self.name, "処理中のターンへコメントを送った", created)
+        self.publish_state()
+        return "sent"
+
     def cancel_comment(self, created):
         if self.busy and self.alive() and created in self.processing:
             self.send_interrupt()
@@ -588,13 +641,16 @@ class Work:
                     self.current_thread = thread
                     self.running_thread = thread
                     self.processing = [c.get("created") for c in group]
+                    self.injected = {}
+                    self.absorbed = set()
                     self.working_since = time.time()
                     self.progress = []
                     self.publish_state()
                     answer, threads = self.turn(turn_text(thread, [c["text"] for c in group]), thread)
+                    sent |= {created for uid, created in self.injected.items() if uid in self.absorbed}
                     set_status(self.folder, sent, "answered")
                     for t in threads:
-                        reply(self.folder, answer, t, to=group[0].get("created"))
+                        reply(self.folder, answer, t, to=max(sent))
                 except TurnInterrupted:
                     log(self.name, "中断された", thread)
                     set_status(self.folder, sent, "cancelled")
@@ -604,6 +660,8 @@ class Work:
                     self.stop()
                     set_status(self.folder, sent, "answered")
                     reply(self.folder, f"画面なしの Claude が失敗しました: {e}", thread, to=group[0].get("created"))
+                self.injectable = False
+                self.injected = {}
                 self.interrupting = False
                 self.running_thread = None
                 self.processing = []

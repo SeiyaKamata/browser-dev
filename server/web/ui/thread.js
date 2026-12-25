@@ -33,9 +33,9 @@ function copyButton(text) {
   return button;
 }
 
-function actRow(m, latest, claude, button) {
+function actRow(m, latest, claude, button, extra) {
   const text = formatTime(m.created);
-  const children = [copyButton(m.text), text && el("time", { className: "mtime", dateTime: m.created, textContent: text }), button].filter(Boolean);
+  const children = [copyButton(m.text), text && el("time", { className: "mtime", dateTime: m.created, textContent: text }), extra, button].filter(Boolean);
   return el("div", { className: ["msgact", claude && "claude", latest && "latest"].filter(Boolean).join(" ") }, children);
 }
 
@@ -50,6 +50,21 @@ export function messageNode(m, store, latest = false) {
   const classes = ["msg", "hasact", cancelled && "cancelled", processing && "processing", queued && "queued"];
   const node = el("div", { className: classes.filter(Boolean).join(" "), tabIndex: 0 }, [el("div", { className: "mtext" }, linkify(m.text))]);
   let button = null;
+  let sendNowButton = null;
+  if (queued && store.canSendNow(m)) {
+    const now = el("button", { className: "msgcancel msgnow", type: "button", title: "処理中の作業に、いま割り込ませる", ariaLabel: "今すぐ送信" });
+    now.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    now.addEventListener("click", async () => {
+      now.disabled = true;
+      try {
+        await store.sendNow(m.created);
+      } catch (e) {
+        alert(`送信できませんでした: ${e.message}`);
+        now.disabled = false;
+      }
+    });
+    sendNowButton = now;
+  }
   if (queued) {
     button = el("button", { className: "msgcancel", type: "button", title: "このコメントだけを取り消す", ariaLabel: "取り消す" });
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -63,7 +78,7 @@ export function messageNode(m, store, latest = false) {
       }
     });
   }
-  return el("div", { className: "mrow" }, [node, actRow(m, false, false, button)]);
+  return el("div", { className: "mrow" }, [node, actRow(m, false, false, button, sendNowButton)]);
 }
 
 function groupByPrompt(list) {
@@ -84,6 +99,7 @@ export const renderThread = (list, store, working = null, unreadFrom = "", extra
   const inline = extras.filter((x) => !x.pending);
   let nextExtra = 0;
   let placed = false;
+  const lastProcessing = ordered.findLast((m) => USER_STATUSES.has(m.status) && store.processing.has(m.created))?.created;
   let lineDrawn = false;
   ordered.forEach((m, i) => {
     const at = Date.parse(m.created);
@@ -95,7 +111,7 @@ export const renderThread = (list, store, working = null, unreadFrom = "", extra
     nodes.push(messageNode(m, store, i === lastClaude));
     const next = ordered[i + 1];
     const endOfGroup = !next || USER_STATUSES.has(next.status);
-    if (working && !placed && endOfGroup && store.processing.has(promptOf(ordered, i))) {
+    if (working && !placed && endOfGroup && promptOf(ordered, i) === lastProcessing) {
       nodes.push(working);
       placed = true;
     }

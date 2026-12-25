@@ -229,6 +229,43 @@ class IdeTest(unittest.TestCase):
         self.assertTrue(wait(lambda: {c["text"]: c["status"] for c in self.comments()}.get("kept") == "answered"))
         self.assertFalse(any(c.get("text") == "echo: skipped" for c in self.comments()))
 
+    def test_06d_send_now_joins_the_running_turn_in_the_same_thread(self):
+        post = lambda text, **extra: self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": text, **extra})[1]["created"]
+        state = lambda: self.srv.req("GET", f"/api/works/{self.work}")[1]["state"]
+        send = lambda created: self.srv.req("POST", f"/api/works/{self.work}/send-now", {"created": created})
+        s, r = send("nope")
+        self.assertEqual((s, r["ok"], r["result"]), (409, False, "unavailable"))
+        slow = post("SLEEP")
+        self.assertTrue(wait(lambda: slow in state()["processing"] and state()["inject_thread"]))
+        self.assertEqual(state()["inject_thread"], ["index.html", "会話"])
+        other = post("other", file="index.html", quote="別の箇所")
+        s, r = send(other)
+        self.assertEqual((s, r["ok"], r["result"]), (409, False, "other_thread"))
+        s, r = send("nope")
+        self.assertEqual((s, r["ok"], r["result"]), (409, False, "none"))
+        joined = post("joined")
+        s, r = send(joined)
+        self.assertEqual((s, r["result"]), (200, "sent"))
+        self.assertIn(joined, state()["processing"])
+        self.assertEqual(send(joined)[1]["result"], "none")
+        self.assertTrue(wait(lambda: {c["text"]: c["status"] for c in self.comments()}.get("joined") == "answered"))
+        by_text = {c["text"]: c["status"] for c in self.comments() if c["text"] in ("SLEEP", "joined")}
+        self.assertEqual(by_text, {"SLEEP": "answered", "joined": "answered"})
+        self.assertEqual(sum(1 for c in self.comments() if c.get("text") == "echo: SLEEP + joined"), 1)
+        by_created = {c["text"]: c for c in self.comments() if c["text"] in ("SLEEP", "joined")}
+        answer = next(c for c in self.comments() if c.get("text") == "echo: SLEEP + joined")
+        self.assertEqual(answer["to"], by_created["joined"]["created"])
+        self.assertTrue(wait(lambda: state()["inject_thread"] is None))
+        self.assertTrue(wait(lambda: any(c["text"].startswith("echo: [") and c["text"].endswith("other") for c in self.comments())))
+
+    def test_06e_turn_started_by_claude_itself_shows_as_working(self):
+        state = lambda: self.srv.req("GET", f"/api/works/{self.work}")[1]["state"]
+        self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": "AUTOTURN"})
+        self.assertTrue(wait(lambda: any(c["text"] == "echo: AUTOTURN" for c in self.comments())))
+        self.assertTrue(wait(lambda: state()["working"] and state()["since"] > 0 and not state()["processing"], 5))
+        self.assertTrue(wait(lambda: any(c["text"] == "続きが終わりました" for c in self.comments()), 6))
+        self.assertTrue(wait(lambda: not state()["working"]))
+
     def test_07_crash_is_isolated(self):
         before = len(self.comments())
         self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": "CRASH"})
