@@ -33,6 +33,7 @@ query($q: String!) {
 }
 """
 
+MATRIX_SUFFIX = re.compile(r" \(.*\)$")
 FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
 CI_LABEL = {"SUCCESS": "成功", "FAILURE": "失敗", "ERROR": "失敗", "PENDING": "実行中", "EXPECTED": "実行中", None: "なし"}
 DECISION_LABEL = {"APPROVED": "approve された", "CHANGES_REQUESTED": "変更の依頼が付いた", "REVIEW_REQUIRED": "レビュー待ちに戻った", None: "レビューの判定が消えた"}
@@ -54,7 +55,14 @@ def summarize_checks(rollup):
         stamp = (c.get("startedAt") or "", i)
         if key not in latest or stamp >= latest[key][0]:
             latest[key] = (stamp, c)
+    newest_start = {}
     for _, c in latest.values():
+        if c["__typename"] == "CheckRun" and c["status"] == "COMPLETED" and c["conclusion"] != "CANCELLED":
+            base = MATRIX_SUFFIX.sub("", c["name"])
+            newest_start[base] = max(newest_start.get(base, ""), c.get("startedAt") or "")
+    for _, c in latest.values():
+        if c["__typename"] == "CheckRun" and c["conclusion"] == "CANCELLED" and newest_start.get(MATRIX_SUFFIX.sub("", c["name"]), "") > (c.get("startedAt") or ""):
+            continue
         total += 1
         if c["__typename"] == "CheckRun":
             name, url = c["name"], c["detailsUrl"]
