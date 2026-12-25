@@ -90,12 +90,25 @@ def folder_lock(folder):
         yield
 
 
-def read_comments(folder):
+def load_comments(folder):
     try:
         with open(os.path.join(folder, "comments.jsonc"), encoding="utf-8") as f:
             body = f.read()
-        return json.loads(body)["comments"] if body.strip() else []
-    except (OSError, ValueError, KeyError):
+    except FileNotFoundError:
+        return []
+    if not body.strip():
+        return []
+    data = json.loads(body)
+    comments = data.get("comments") if isinstance(data, dict) else None
+    if not isinstance(comments, list):
+        raise ValueError("comments の配列がありません")
+    return comments
+
+
+def read_comments(folder):
+    try:
+        return load_comments(folder)
+    except (OSError, ValueError):
         return []
 
 
@@ -110,7 +123,15 @@ def write_comments(folder, comments):
 
 def append_comment(folder, entry):
     with folder_lock(folder):
-        comments = read_comments(folder)
+        try:
+            comments = load_comments(folder)
+        except ValueError as e:
+            # 空とみなして書くと全件が消えるので、読めない中身はよけてから書く
+            path = os.path.join(folder, "comments.jsonc")
+            kept = f"{path}.broken-{time.time_ns()}"
+            os.replace(path, kept)
+            log("comments.jsonc が読めないので退避しました", kept, e)
+            comments = []
         used = {c.get("created") for c in comments}
         offset = 0
         while now(offset) in used:
