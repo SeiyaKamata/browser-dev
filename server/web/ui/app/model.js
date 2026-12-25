@@ -13,7 +13,6 @@ export const state = {
   usage: null,
   working: new Set(),
   alive: new Set(),
-  bg: new Map(),
   query: "",
   shown: { 待ち: false, 完了: false },
   queueCounts: {},
@@ -64,7 +63,6 @@ function featureOf(row) {
 function applyStatus(rows) {
   const working = new Set();
   const alive = new Set();
-  const bg = new Map();
   const permissions = new Map();
   const lastReply = new Map();
   for (const row of rows) {
@@ -72,9 +70,8 @@ function applyStatus(rows) {
     if (row.permissions && row.permissions.length) permissions.set(row.name, row.permissions);
     if (row.working) working.add(row.name);
     if (row.alive) alive.add(row.name);
-    if (row.bg) bg.set(row.name, row.bg);
   }
-  Object.assign(state, { working, alive, bg, permissions, lastReply });
+  Object.assign(state, { working, alive, permissions, lastReply });
 }
 
 export async function loadAll() {

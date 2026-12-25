@@ -11,8 +11,6 @@ export function pageContext() {
     fileKey: rest.length >= 2 ? rest.slice(1).join("/") : doc,
     doc,
     isIndex,
-    isTop: rest.length < 2,
-    canChat: !isIndex && rest.length === 2,
     rest,
   };
 }

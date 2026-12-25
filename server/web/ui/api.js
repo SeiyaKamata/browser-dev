@@ -66,7 +66,6 @@ export function onEvent(fn) {
   return () => listeners.delete(fn);
 }
 
-export const artifactUrl = (name) => `${artifactBase}/${enc(name)}/index.html`;
 export const timelineUrl = (name) => `${artifactBase}/${enc(name)}/work-index-timeline.html`;
 export function urlOfPath(abs) {
   if (typeof abs !== "string" || !abs.startsWith("/")) return abs;
