@@ -75,10 +75,10 @@ function ringsNode() {
 const PLUS_ICON = ["M12 5v14", "M5 12h14"];
 
 function askNewWork(onCreated) {
-  const title = el("input", { type: "text", placeholder: "題名。例: PR1180のレビュー", maxLength: 35 });
+  const title = el("input", { className: "k-input", type: "text", placeholder: "題名。例: PR1180のレビュー", maxLength: 35 });
   const error = el("p", { className: "dlgerr" });
-  const cancel = el("button", { type: "button", textContent: "やめる" });
-  const make = el("button", { type: "submit", className: "primary", textContent: "作る" });
+  const cancel = el("button", { className: "k-btn", type: "button", textContent: "やめる" });
+  const make = el("button", { type: "submit", className: "k-btn primary", textContent: "作る" });
   const form = el("form", { method: "dialog" }, [el("h3", { textContent: "新しい作業" }), title, error, el("div", { className: "dlgbtns" }, [cancel, make])]);
   const dlg = el("dialog", { className: "newwork" }, [form]);
   const close = () => { dlg.close(); dlg.remove(); };
