@@ -1,3 +1,9 @@
+import { el as tag } from "../dom.js";
+import { ask } from "./ask.js";
+import { createFileList } from "./files.js";
+import { createReviewers } from "./reviewers.js";
+import { NEXT, prState, prStages } from "./stages.js";
+
 (async () => {
   const parts = decodeURIComponent(location.pathname).split("/").filter(Boolean);
   const at = parts.indexOf("_work");
@@ -9,26 +15,20 @@
   title.textContent = name;
   document.title = name;
 
-  const KINDS = [
-    [/^plan/, "計画", 0],
-    [/review|差分/, "レビュー", 1],
-    [/^qa/, "QA", 2],
-  ];
-  const kindOf = (file) => KINDS.find(([re]) => re.test(file)) || [null, "ドキュメント", 9];
-  const when = (ms) => {
-    const d = new Date(ms);
-    const p = (n) => String(n).padStart(2, "0");
-    return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-  };
-
-
+  let archived = [];
+  const renderFiles = createFileList({
+    node: files,
+    name,
+    reload: async () => { notice = ""; await loadWork(); },
+    warn: (text) => prNote(text),
+  });
+  const reviewers = createReviewers({ name, draw: () => draw(), warn: (text) => prNote(text) });
   const tl = document.getElementById("tl");
   const STATUS = [["todo", "未着手"], ["doing", "作業中"], ["done", "完了"], ["blocked", "止まり"]];
   const KIND_ADD = [["step", "手順"], ["pr", "PR"]];
   let list = [];
   let doc = { rev: -1, items: [] };
   let notice = "";
-  const tag = (t, props, kids = []) => { const n = Object.assign(document.createElement(t), props || {}); n.append(...kids); return n; };
   const url = `/api/works/${enc(name)}/timeline`;
 
   async function send(ops) {
@@ -209,22 +209,6 @@
     return box;
   }
 
-  function ask(title, text, okLabel) {
-    return new Promise((resolve) => {
-      const cancel = tag("button", { className: "k-btn", textContent: "やめる" });
-      const ok = tag("button", { className: "k-btn danger", textContent: okLabel });
-      const back = tag("div", { className: "k-modal-back" }, [tag("div", { className: "k-modal", role: "dialog" }, [tag("h3", { textContent: title }), tag("p", { textContent: text }), tag("div", { className: "k-modal-acts" }, [cancel, ok])])]);
-      const close = (v) => { document.removeEventListener("keydown", onKey, true); back.remove(); resolve(v); };
-      const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(false); } };
-      document.addEventListener("keydown", onKey, true);
-      back.addEventListener("click", (e) => { if (e.target === back) close(false); });
-      cancel.addEventListener("click", () => close(false));
-      ok.addEventListener("click", () => close(true));
-      document.body.append(back);
-      cancel.focus();
-    });
-  }
-
   function gap(before) {
     const plus = tag("button", { className: "plus", textContent: "＋", title: "ここに足す" });
     const node = tag("div", { className: "gap" }, [plus]);
@@ -349,69 +333,12 @@
     return box;
   }
 
-  const BOX = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5h12v3H2zM3 6.5V13h10V6.5M6.5 9.5h3"/></svg>';
-  let archived = [];
-  async function archivePost(names, restore) {
-    try {
-      const res = await fetch(`/api/works/${enc(name)}/archive`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ names, restore }) });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) { prNote(res.status === 404 && out.error === "not found" ? "橋が古いようです。再起動すると使えます" : out.error || `失敗しました ${res.status}`); return; }
-      notice = "";
-      await loadWork();
-    } catch { prNote("橋につながりません"); }
-  }
-  const WARN = "ほかの HTML から、このファイルへのリンクがあると、切れます。コメントは、戻すまで、場所が見つからない扱いになります。";
-
-  function renderFiles() {
-    const linked = new Set(doc.items.flatMap((i) => [...(i.files || []), ...Object.values(i.evidence || {}).flat()]));
-    const rest = list.filter((f) => !linked.has(f.name)).sort((a, b) => kindOf(a.name)[2] - kindOf(b.name)[2] || b.mtime - a.mtime);
-    const nodes = [];
-    if (rest.length) {
-      const all = tag("button", { className: "k-btn ghost sm", textContent: "まとめてアーカイブ" });
-      all.addEventListener("click", async () => { if (await ask("アーカイブしますか", `${rest.length} 件の成果物を、アーカイブに移します。${WARN}`, "アーカイブする")) archivePost(rest.map((f) => f.name), false); });
-      nodes.push(tag("h2", { className: "fhead" }, [tag("span", { textContent: "手順に紐づいていない成果物" }), all]));
-    }
-    for (const f of rest) {
-      const meta = tag("div", { className: "meta" }, [tag("span", { textContent: when(f.mtime) })]);
-      if (f.open) meta.append(tag("span", { className: "badge", textContent: `未返信 ${f.open}` }));
-      else if (f.comments) meta.append(tag("span", { textContent: `コメント ${f.comments}` }));
-      const arch = tag("button", { className: "k-btn ghost icon sm arch", title: "アーカイブする" });
-      arch.innerHTML = BOX;
-      arch.addEventListener("click", async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (await ask("アーカイブしますか", `「${f.title || f.name}」を、アーカイブに移します。${WARN}`, "アーカイブする")) archivePost([f.name], false);
-      });
-      meta.append(arch);
-      nodes.push(tag("a", { className: "card", href: `./${enc(f.name)}` }, [tag("span", { className: "kind", textContent: kindOf(f.name)[1] }), tag("span", { className: "name", textContent: f.title || f.name }), tag("span", { className: "file", textContent: f.name }), meta]));
-    }
-    if (archived.length) {
-      const rows = archived.map((a) => {
-        const back = tag("button", { className: "k-btn sm", textContent: "戻す" });
-        back.addEventListener("click", () => archivePost([a.name], true));
-        return tag("div", { className: "arow" }, [tag("span", { className: "an", textContent: a.title || a.name }), tag("span", { className: "af", textContent: a.name }), back]);
-      });
-      nodes.push(tag("details", { className: "archived" }, [tag("summary", { textContent: `アーカイブ (${archived.length})` }), ...rows]));
-    }
-    files.replaceChildren(...nodes);
-  }
-
   const prAgo = (iso) => {
     const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
     if (sec < 90) return "たった今";
     if (sec < 5400) return `${Math.round(sec / 60)} 分前`;
     if (sec < 129600) return `${Math.round(sec / 3600)} 時間前`;
     return `${Math.round(sec / 86400)} 日前`;
-  };
-  const actionableOf = (p) => (p.actionable ?? p.unresolved);
-  const prState = (p) => {
-    if (p.ci.pending > 0 || p.ci.state === "PENDING") return ["CI 実行中", "accent"];
-    if (p.ci.failed.length || p.ci.state === "FAILURE" || p.ci.state === "ERROR" || p.mergeable === "CONFLICTING") return ["要修正", "danger"];
-    if (actionableOf(p) > 0 || p.decision === "CHANGES_REQUESTED") return ["指摘対応", "danger"];
-    if (p.unresolved > 0) return ["再レビュー待ち", ""];
-    if (p.draft) return ["draft", ""];
-    if (p.decision === "APPROVED") return ["approve 済み", "ok"];
-    return ["レビュー待ち", ""];
   };
   const PR_RE = /github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/;
   const prKey = (repo, number) => `${repo.toLowerCase()}#${number}`;
@@ -428,44 +355,6 @@
       return true;
     } catch { prNote("橋につながりません"); return false; }
   };
-  const STAGES = ["実装", "ローカル AI レビュー", "PR 作成", "CI", "AI レビュー", "指摘対応", "自分のレビュー", "Ready", "承認", "マージ済み"];
-  const LOCAL = ["impl", "rabbit", "", "", "", "", "self", "", "", ""];
-  const STAGE_IDS = ["impl", "rabbit", "create", "ci", "ai", "fix", "self", "ready", "approval", "merged"];
-  const NEXT = { todo: "doing", doing: "done", done: "skip", skip: "todo" };
-  function prStages(p, local = {}) {
-    const mark = (key, auto) => {
-      const v = local[key] || "todo";
-      if (v === "skip") return "skip";
-      if (v === "done" || auto) return "done";
-      return v === "doing" ? "run" : "todo";
-    };
-    const ci = p ? p.ci || {} : {};
-    const ciFail = ci.failed?.length || ci.state === "FAILURE" || ci.state === "ERROR" || Boolean(p && p.mergeable === "CONFLICTING");
-    const ciRun = ci.pending > 0 || ci.state === "PENDING";
-    let ai = "todo";
-    if (p) ai = p.ai?.reviewed ? "done" : p.ai?.sent ? "run" : "todo";
-    let fix = "todo";
-    if (p) fix = p.merged ? "done" : ai === "todo" || ai === "run" ? "todo" : p.draft && actionableOf(p) > 0 ? "fail" : "done";
-    let approval = "todo";
-    if (p && p.merged) approval = "done";
-    else if (p && !p.draft) approval = p.decision === "APPROVED" ? "done" : p.decision === "CHANGES_REQUESTED" || actionableOf(p) > 0 ? "fail" : "wait";
-    const states = [
-      mark("impl", Boolean(p)),
-      mark("rabbit", Boolean(p && p.merged)),
-      p ? "done" : "todo",
-      !p ? "todo" : ciFail ? "fail" : ciRun ? "run" : ci.state === "SUCCESS" ? "done" : "todo",
-      ai,
-      fix,
-      mark("self", Boolean(p && p.self_reviewed)),
-      !p ? "todo" : p.draft ? "todo" : "done",
-      approval,
-      p && p.merged ? "done" : "todo",
-    ];
-    const from = p ? 2 : 0;
-    const first = states.findIndex((x, i) => i >= from && (x === "todo" || x === "run"));
-    return STAGES.map((name, i) => ({ name, id: STAGE_IDS[i], key: LOCAL[i] || "", state: states[i] === "todo" && i === first ? "now" : states[i] }));
-  }
-
   async function sayToChat(text) {
     try {
       const res = await fetch(`/api/works/${enc(name)}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
@@ -493,7 +382,7 @@
     if (fix === "fail") return chat("指摘対応を頼む", `PR ${url} の未解決の指摘に、対応してください。`);
     if (fix === "run") return null;
     if (!fin(st("self"))) return chat("diff HTML を頼む", `${t} の差分を、私がレビューするための diff HTML にしてください。`);
-    if (live.draft) return { label: "Ready にする", act: "ready", confirm: ["Ready にしますか", `draft を外して、Ready for review にします。${reviewers.length ? `レビュアー: ${reviewers.join("、")}` : "レビュアーは未設定です。付けずに Ready にします。"}`, "Ready にする"] };
+    if (live.draft) return { label: "Ready にする", act: "ready", confirm: ["Ready にしますか", `draft を外して、Ready for review にします。${reviewers.list().length ? `レビュアー: ${reviewers.list().join("、")}` : "レビュアーは未設定です。付けずに Ready にします。"}`, "Ready にする"] };
     if (stages[8].state === "fail") return chat("指摘対応を頼む", `PR ${url} の未解決の指摘に、対応してください。`);
     if (stages[8].state === "done" && live.ci.state === "SUCCESS" && live.mergeable === "MERGEABLE") return { label: "マージ", act: "merge", confirm: ["マージしますか", `「${item.title}」の PR をマージします。`, "マージする"] };
     return null;
@@ -633,87 +522,8 @@
   }
 
   loadPrs();
-  loadReviewers();
+  reviewers.load();
   setInterval(() => { if (document.visibilityState === "visible") loadPrs(); }, 15000);
-
-  let reviewers = [];
-  let candidates = [];
-  let rvOpen = false;
-  let rvQuery = "";
-  let rvFocus = false;
-  const FAVORITE_COUNT = 4;
-
-  async function loadReviewers() {
-    try {
-      const res = await fetch(`/api/works/${enc(name)}/reviewers`);
-      if (!res.ok) return;
-      const out = await res.json();
-      reviewers = out.reviewers || [];
-      candidates = out.candidates || [];
-      draw();
-    } catch {}
-  }
-
-  async function saveReviewers(next) {
-    try {
-      const res = await fetch(`/api/works/${enc(name)}/reviewers`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reviewers: next }) });
-      if (!res.ok) { notice = "レビュアーを保存できませんでした"; draw(); return; }
-      reviewers = (await res.json()).reviewers;
-    } catch { notice = "橋につながりません"; }
-    draw();
-  }
-
-  function renderReviewers() {
-    const box = tag("div", { className: "rv" }, [tag("span", { className: "lbl", textContent: "レビュアー" })]);
-    for (const login of reviewers) {
-      const chip = tag("button", { type: "button", className: "rc on x", textContent: login, title: "外す" });
-      chip.addEventListener("click", () => saveReviewers(reviewers.filter((x) => x !== login)));
-      box.append(chip);
-    }
-    if (!reviewers.length) box.append(tag("span", { className: "none", textContent: "未設定" }));
-    const add = tag("button", { type: "button", className: "add", textContent: "＋ 追加" });
-    add.addEventListener("click", (e) => { e.stopPropagation(); rvOpen = !rvOpen; rvQuery = ""; rvFocus = rvOpen; draw(); });
-    box.append(add);
-    if (!rvOpen) return box;
-    const menu = tag("div", { className: "menu" });
-    menu.addEventListener("click", (e) => e.stopPropagation());
-    if (!candidates.length) {
-      menu.append(tag("div", { className: "none", textContent: "候補がありません。~/.local/state/browser-dev/settings.json の reviewers に書くと出ます" }));
-    } else {
-      const chips = tag("div", { className: "chips" }, candidates.slice(0, FAVORITE_COUNT).map((login) => {
-        const on = reviewers.includes(login);
-        const b = tag("button", { type: "button", className: `rc${on ? " on" : ""}`, textContent: login });
-        b.addEventListener("click", () => saveReviewers(on ? reviewers.filter((x) => x !== login) : [...reviewers, login]));
-        return b;
-      }));
-      const input = tag("input", { type: "text", placeholder: "ほかの人を探す。名前の一部を入力", value: rvQuery });
-      const hits = tag("div", { className: "hits" });
-      const drawHits = () => {
-        const q = rvQuery.trim().toLowerCase();
-        hits.replaceChildren();
-        hits.hidden = !q;
-        if (!q) return;
-        const found = candidates.filter((x) => x.toLowerCase().includes(q) && !reviewers.includes(x));
-        if (!found.length) { hits.append(tag("div", { className: "nohit", textContent: "該当する人がいません" })); return; }
-        for (const login of found) {
-          const b = tag("button", { type: "button", textContent: login });
-          b.addEventListener("click", () => { rvQuery = ""; saveReviewers([...reviewers, login]); });
-          hits.append(b);
-        }
-      };
-      input.addEventListener("input", () => { rvQuery = input.value; drawHits(); });
-      input.addEventListener("focus", () => { rvFocus = true; });
-      input.addEventListener("blur", () => { rvFocus = false; });
-      menu.append(chips, input, hits);
-      drawHits();
-      if (rvFocus) setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 0);
-    }
-    box.append(menu);
-    return box;
-  }
-
-  document.addEventListener("click", () => { if (rvOpen) { rvOpen = false; rvQuery = ""; draw(); } });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && rvOpen) { rvOpen = false; rvQuery = ""; draw(); } });
 
   const stepScroll = new Map();
 
@@ -725,7 +535,7 @@
       b.addEventListener("click", () => { prOnly = v === "pr"; try { localStorage.setItem("bdev-tl-pronly", prOnly ? "1" : ""); } catch {} draw(); });
       return b;
     }));
-    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, Object.assign(tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" }), counted.length ? { style: `--p: ${Math.round((done / counted.length) * 100)}` } : {}), renderReviewers()])];
+    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, Object.assign(tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" }), counted.length ? { style: `--p: ${Math.round((done / counted.length) * 100)}` } : {}), reviewers.render()])];
     if (notice) nodes.push(tag("div", { className: "warn", textContent: notice }));
     if (!doc.items.length) nodes.push(tag("div", { className: "empty", textContent: "手順書はまだありません。claude に頼むか、下の ＋ から足してください" }));
     for (const box of tl.querySelectorAll(".steps")) stepScroll.set(box.dataset.id, box.scrollLeft);
@@ -739,7 +549,7 @@
       if (current) box.scrollLeft = current.offsetLeft - (box.clientWidth - current.offsetWidth) / 2;
       stepScroll.set(box.dataset.id, box.scrollLeft);
     }
-    renderFiles();
+    renderFiles({ list, archived, items: doc.items });
   }
 
   refresh(true);
