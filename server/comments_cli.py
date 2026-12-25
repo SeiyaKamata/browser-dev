@@ -11,8 +11,15 @@ import os
 import sys
 
 
-def now():
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+def unused_created(comments):
+    """created はコメントを指す ID なので、既にある値は使わない。"""
+    used = {c.get("created") for c in comments}
+    t = datetime.datetime.now(datetime.timezone.utc)
+    while True:
+        created = t.strftime("%Y-%m-%dT%H:%M:%S.") + f"{t.microsecond // 1000:03d}Z"
+        if created not in used:
+            return created
+        t += datetime.timedelta(milliseconds=1)
 
 
 def load(path, key):
@@ -44,13 +51,13 @@ def main():
         for item in data["comments"]:
             if item.get("status") == "open" and item.get("file") == file and item.get("quote") == quote:
                 item["status"] = "answered"
-        data["comments"].append({"file": file, "quote": quote, "text": text, "status": "done", "created": now()})
+        data["comments"].append({"file": file, "quote": quote, "text": text, "status": "done", "created": unused_created(data["comments"])})
         save(path, data)
     elif cmd == "notice":
         path = os.path.join(folder, "comments.jsonc")
         data = load(path, "comments")
         text = args[0].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
-        data["comments"].append({"file": "index.html", "quote": "会話", "text": text, "status": "open", "created": now()})
+        data["comments"].append({"file": "index.html", "quote": "会話", "text": text, "status": "open", "created": unused_created(data["comments"])})
         save(path, data)
     else:
         sys.exit(__doc__)

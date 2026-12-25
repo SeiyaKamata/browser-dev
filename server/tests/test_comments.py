@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -6,6 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import works  # noqa: E402
+
+CLI = str(Path(__file__).resolve().parent.parent / "comments_cli.py")
 
 
 class BrokenComments(unittest.TestCase):
@@ -42,6 +45,21 @@ class BrokenComments(unittest.TestCase):
         self.add()
         self.assertEqual(self.backups(), [])
         self.assertEqual(self.texts(), ["新"])
+
+
+class CreatedIsUnique(unittest.TestCase):
+    """created はコメントを指す ID なので、同じ値があると、まとめて返信済みになる。"""
+
+    def test_cli_entries_in_a_row_get_different_ids(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for i in range(5):
+                subprocess.run([sys.executable, "-I", CLI, "notice", folder, f"通知{i}"], check=True)
+                subprocess.run([sys.executable, "-I", CLI, "reply", folder, "other.html", "q", f"返信{i}"], check=True)
+            comments = works.read_comments(folder)
+            created = [c["created"] for c in comments]
+            self.assertEqual(len(set(created)), 10, created)
+            works.set_status(folder, {created[0]}, "answered")
+            self.assertEqual([c["text"] for c in works.pending_comments(folder)], [f"通知{i}" for i in range(1, 5)])
 
 
 if __name__ == "__main__":
