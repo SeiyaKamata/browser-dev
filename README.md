@@ -4,7 +4,7 @@
 
 | 部品 | 場所 | 役目 |
 | --- | --- | --- |
-| サーバー | `server/main.py` ほか | 起動は `main.py`、HTTP の土台は `http_server.py`、API は `routes.py`、一覧と統合は `snapshot.py`、依頼の積み順は `command_queue.py`、端末は `terminal.py`、PR は `prs.py`、作業ごとの claude は `works.py` |
+| サーバー | `server/main.py` ほか | 起動は `main.py`、HTTP の土台は `http_server.py`、API は `routes.py`、一覧と統合は `snapshot.py`、依頼の積み順は `command_queue.py`、端末は `terminal.py`、PR は `prs.py`、作業ごとの claude は `claude_session.py`、それをまとめるのが `works.py`、会話の保存は `comment_store.py`、作業の情報は `work_meta.py`、共通の設定と通知は `runtime.py` |
 | 画面 | `server/web/` | `index.html` は骨組み。実体は `ui/app/` の ES モジュール。成果物ページに入るコメント UI は `comments.js` が `ui/main.js` を読み込む。端末と PR 一覧もここ |
 | bdev-request | `bin/bdev-request` | 標準入力のコマンドを、画面の待ちの依頼に積む。サーバーが起動した claude の PATH に入る |
 | run_and_report.sh | `server/run_and_report.sh` | 依頼を実行し、完了か失敗を作業ディレクトリの会話へ書く。サーバーが依頼の実行に使う |
