@@ -1,11 +1,10 @@
 import { el } from "./dom.js";
 import { pastedImages, prepareImage, saveImages } from "./images.js";
+import { narrow } from "./viewport.js";
 
 const ENTER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="m9 11-4 4 4 4"/></svg>';
 const STOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-
-const narrow = window.matchMedia("(max-width: 720px)");
 
 export function createComposer({ work, placeholder, submit, onChange = () => {}, beforeKey = () => false, stop = null }) {
   const area = el("textarea", { rows: 1, placeholder });
