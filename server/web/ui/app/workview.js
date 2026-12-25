@@ -20,6 +20,7 @@ export function createWorkView(main, { openList }) {
   let current = null;
   let actions = null;
   let skillNames = [];
+  let renders = 0;
 
   function stop() {
     if (current) {
@@ -32,6 +33,8 @@ export function createWorkView(main, { openList }) {
   }
 
   async function render(name, wantFocus, unreadFrom = "") {
+    // 読み込みを待つ間に別の作業へ移ったら、古いほうは画面に触らない
+    const turn = ++renders;
     stop();
     if (!name) {
       main.replaceChildren(el("p", { className: "placeholder", textContent: "左の一覧から作業を選んでください" }));
@@ -115,6 +118,7 @@ export function createWorkView(main, { openList }) {
       modelSel.value = saved.model || "";
       effortSel.value = saved.effort || "";
     } catch {}
+    if (turn !== renders) return;
     const saveModel = async () => {
       try {
         await api.setModel(name, { model: modelSel.value, effort: effortSel.value });
@@ -278,6 +282,7 @@ export function createWorkView(main, { openList }) {
     store.subscribe(draw);
     c.ticker = setInterval(() => tickWorking(log), 1000);
     await store.start();
+    if (turn !== renders) return;
     requests.refresh();
     draw();
     log.scrollTop = log.scrollHeight;

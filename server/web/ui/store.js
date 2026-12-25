@@ -12,6 +12,7 @@ export function createStore(ctx) {
   let activity = { agents: 0, commands: 0, since: 0, progress: [], tokens: 0, window: 0 };
   let timer = 0;
   let unsubscribe = () => {};
+  let stopped = false;
   const subscribers = new Set();
   const notify = () => subscribers.forEach((fn) => fn());
 
@@ -60,6 +61,8 @@ export function createStore(ctx) {
     sendNow: (created) => api.sendNow(ctx.work, created),
     async start() {
       await refresh();
+      // 最初の読み込み中に stop されたら、後から購読やタイマーを始めない
+      if (stopped) return;
       unsubscribe = onEvent((event) => {
         if (nameOfEvent(event) !== ctx.work) return;
         if (event.kind === "comments") refresh();
@@ -68,6 +71,7 @@ export function createStore(ctx) {
       timer = setInterval(refresh, 15000);
     },
     stop() {
+      stopped = true;
       clearInterval(timer);
       unsubscribe();
       subscribers.clear();
