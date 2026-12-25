@@ -72,7 +72,6 @@ export function createWorkView(main) {
       input.addEventListener("blur", () => finish(true));
       titleBox.replaceWith(input);
       input.focus();
-      input.select();
     });
     const backBtn = el("button", { className: "mback", type: "button", textContent: "‹", title: "作業の一覧へ戻る", ariaLabel: "作業の一覧へ戻る" });
     backBtn.addEventListener("click", () => { location.hash = ""; });
