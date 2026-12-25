@@ -91,6 +91,12 @@
       var sel = window.getSelection();
       if (!sel || sel.isCollapsed) self.focus();
     });
+    view.addEventListener("copy", function (e) {
+      var sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount || !view.contains(sel.anchorNode) || !view.contains(sel.focusNode)) return;
+      e.clipboardData.setData("text/plain", self._selectedText(sel.getRangeAt(0)));
+      e.preventDefault();
+    });
     this.input.addEventListener("keydown", function (e) { self._keydown(e); });
     this.input.addEventListener("input", function (e) {
       if (e.isComposing) return;
@@ -259,6 +265,7 @@
   MiniTerm.prototype._put = function (ch) {
     var w = isWide(ch.codePointAt(0)) ? 2 : 1;
     if (this.wrapNext) {
+      this.grid[this.y].wrapped = true;
       this.x = 0;
       this._lineFeed();
       this.wrapNext = false;
@@ -269,6 +276,7 @@
       this._lineFeed();
     }
     var row = this.grid[this.y];
+    if (this.x === 0) row.wrapped = false;
     row[this.x] = { c: ch, s: this.style, w: w };
     if (w === 2) row[this.x + 1] = { c: "", s: this.style, w: 0 };
     this.x += w;
@@ -357,7 +365,7 @@
     var n = Math.max(1, arg(0, 1));
     var row = this.grid[this.y];
     var i;
-    this.wrapNext = false;
+    if (final !== "m" && final !== "h" && final !== "l" && final !== "n" && final !== "c") this.wrapNext = false;
     switch (final) {
       case "A": this.y = this._clamp(this.y - n, this.rows - 1); break;
       case "B": this.y = this._clamp(this.y + n, this.rows - 1); break;
@@ -489,6 +497,19 @@
     return s.replace(/\s+$/, "");
   };
 
+  MiniTerm.prototype._selectedText = function (range) {
+    var frag = range.cloneContents();
+    var rows = frag.querySelectorAll(".mt-row");
+    if (!rows.length) return frag.textContent;
+    var out = "";
+    for (var i = 0; i < rows.length; i++) {
+      var t = rows[i].textContent;
+      if (rows[i].dataset.wrap === "1" && i < rows.length - 1) out += t;
+      else out += t.replace(/\s+$/, "") + (i < rows.length - 1 ? "\n" : "");
+    }
+    return out;
+  };
+
   MiniTerm.prototype._rowEl = function (row, cursorX, trim) {
     var last = row.length - 1;
     if (trim) while (last >= 0 && row[last].c === " " && row[last].s === DEFAULT_STYLE) last--;
@@ -496,6 +517,8 @@
     var div = document.createElement("div");
     div.style.height = this.rh + "px";
     div.style.whiteSpace = "pre";
+    div.className = "mt-row";
+    if (row.wrapped) div.dataset.wrap = "1";
     var run = "";
     var runStyle = null;
     var add = function (text, css, extra) {
