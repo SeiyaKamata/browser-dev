@@ -137,6 +137,14 @@
 </section>
 </div>
 
+<dialog id="closedlg">
+  <form method="dialog">
+    <h3>端末を閉じますか</h3>
+    <p>この端末で動いているものは終了します。</p>
+    <div class="dlgbtns"><button value="" class="ghost">やめる</button><button value="close" class="kill">終了して閉じる</button></div>
+  </form>
+</dialog>
+
 <script src="miniterm.js"></script>
 <script>
 if (window.top !== window) document.body.classList.add("framed");
@@ -259,6 +267,17 @@ document.body.classList.add(SHELL ? "shell" : "task");
     if (SHELL && sessions.length === 0) startShell();
   }
 
+  var closedlg = document.getElementById("closedlg");
+  function askClose(yes) {
+    // Esc で閉じると前回の値が残るので、開くたびに消す
+    closedlg.returnValue = "";
+    closedlg.onclose = function () {
+      if (closedlg.returnValue === "close") yes();
+      else if (active && active.term) active.term.focus();
+    };
+    closedlg.showModal();
+  }
+
   function newSession(label) {
     var pane = el("div", { className: "pane" });
     panesEl.append(pane);
@@ -268,9 +287,11 @@ document.body.classList.add(SHELL ? "shell" : "task");
     s.tab.addEventListener("click", function () { activate(s); });
     x.addEventListener("click", function (e) {
       e.stopPropagation();
-      if (!s.exited && s.sid && !confirm("動いている端末を終了させて、閉じますか")) return;
-      if (!s.exited && s.sid) api("/api/pty/" + s.sid + "/kill", {});
-      removeSession(s);
+      function close() {
+        if (!s.exited && s.sid) api("/api/pty/" + s.sid + "/kill", {});
+        removeSession(s);
+      }
+      if (!s.exited && s.sid) askClose(close); else close();
     });
     tabsEl.insertBefore(s.tab, newshell);
     sessions.push(s);
