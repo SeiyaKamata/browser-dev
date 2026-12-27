@@ -1,4 +1,5 @@
 import { mountBreadcrumb } from "./breadcrumb.js";
+import { listenLeader } from "./leader.js";
 import { pageContext } from "./page.js";
 import { createSelection } from "./selection.js";
 import { keepLinksInFrame, rewriteLegacyUrls } from "./shell.js";
@@ -14,6 +15,11 @@ if (window.parent !== window) {
   tellUrl();
   window.addEventListener("pageshow", tellUrl);
   window.addEventListener("hashchange", tellUrl);
+  listenLeader((key) => {
+    // 別タブは、キーを打ったこの枠から開かないと、ブラウザに止められることがある
+    if (key === "o") window.open(location.href, `work-${ctx.work}`);
+    else window.parent.postMessage({ type: "bdev-leader", key }, "*");
+  });
 }
 
 function addStyles() {
