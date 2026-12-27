@@ -69,7 +69,9 @@ export function createWorkView(main, { openList }) {
     const moreBtn = el("button", { className: "mmore", type: "button", textContent: "⋯", title: "そのほかの操作", ariaLabel: "そのほかの操作" });
     const headChildren = [backBtn, titleBox, el("div", { className: "mseg" }, [segChat, segArt]), moreBtn];
     headChildren.push(pane.button);
-    headChildren.push(el("a", { className: "open", textContent: "別タブで開く", href: url, target: `work-${f.name}` }));
+    const openLink = el("a", { className: "open", textContent: "別タブで開く", href: url, target: `work-${f.name}` });
+    openLink.addEventListener("click", () => { openLink.href = pane.pageUrl(); });
+    headChildren.push(openLink);
     const log = el("div", { className: "log thread" });
     let slashKey = () => false;
     const composer = createComposer({
@@ -88,7 +90,7 @@ export function createWorkView(main, { openList }) {
     if (turn !== renders) return;
     const meter = createContextMeter();
     const opts = el("div", { className: "opts" }, [...picker.nodes, meter.node]);
-    const sheet = createMobileSheet({ button: moreBtn, url, target: `work-${f.name}`, rows: [...picker.rows, meter.row], onRename: () => titleBox.click() });
+    const sheet = createMobileSheet({ button: moreBtn, pageUrl: pane.pageUrl, target: `work-${f.name}`, rows: [...picker.rows, meter.row], onRename: () => titleBox.click() });
     const permBox = el("div", { className: "permbox" });
     const composerBox = el("div", { className: "composer" }, [permBox, composer.node, opts]);
     cols.prepend(el("div", { className: "chatcol" }, [log, composerBox]));
@@ -99,7 +101,7 @@ export function createWorkView(main, { openList }) {
       toggleSplit: () => pane.button.click(),
       setArt,
       ensurePane: pane.ensure,
-      openTab: () => window.open(url, `work-${f.name}`),
+      openTab: () => window.open(pane.pageUrl(), `work-${f.name}`),
     };
 
     const store = createStore({ work: name });

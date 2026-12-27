@@ -7,7 +7,14 @@ import { createStore } from "./store.js";
 import { reportSwipeBack } from "./swipe-report.js";
 
 const ctx = pageContext();
-if (window.parent !== window) reportSwipeBack();
+if (window.parent !== window) {
+  reportSwipeBack();
+  // 画面と成果物は別の origin で、親からは枠の中の URL を読めない
+  const tellUrl = () => window.parent.postMessage({ type: "bdev-location", url: location.href }, "*");
+  tellUrl();
+  window.addEventListener("pageshow", tellUrl);
+  window.addEventListener("hashchange", tellUrl);
+}
 
 function addStyles() {
   for (const name of ["thread.css", "comments.css", "neo/comments.css"]) {

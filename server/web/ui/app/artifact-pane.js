@@ -1,3 +1,4 @@
+import { artifactBase } from "../api.js";
 import { el } from "../dom.js";
 import { createGrip } from "./grip.js";
 
@@ -8,6 +9,12 @@ const MIN_CHAT = 360;
 
 let splitOpen = false;
 try { splitOpen = localStorage.getItem(SPLIT_KEY) === "1"; } catch {}
+
+window.addEventListener("message", (e) => {
+  const frame = document.querySelector("iframe.pane");
+  if (!frame || e.source !== frame.contentWindow || e.data?.type !== "bdev-location") return;
+  if (String(e.data.url).startsWith(`${artifactBase}/`)) frame.dataset.url = e.data.url;
+});
 
 // 会話の横に並べる成果物の枠
 export function createArtifactPane(cols, url) {
@@ -46,5 +53,6 @@ export function createArtifactPane(cols, url) {
     } catch {}
     showPane(splitOpen);
   };
-  return { button, mount, ensure: () => { if (!cols.querySelector(".pane")) showPane(true); } };
+  const pageUrl = () => cols.querySelector(".pane")?.dataset.url || url;
+  return { button, mount, pageUrl, ensure: () => { if (!cols.querySelector(".pane")) showPane(true); } };
 }
