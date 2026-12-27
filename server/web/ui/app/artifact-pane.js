@@ -11,10 +11,21 @@ const MIN_CHAT = 360;
 let splitOpen = false;
 try { splitOpen = localStorage.getItem(SPLIT_KEY) === "1"; } catch {}
 
+// 再読み込みで同じページを開くための控え。このタブの間だけ持つ
+const pageKey = (home) => `bdev-pane-url:${home}`;
+function savedPage(home) {
+  try {
+    const saved = sessionStorage.getItem(pageKey(home));
+    return saved?.startsWith(`${artifactBase}/`) ? saved : home;
+  } catch { return home; }
+}
+
 window.addEventListener("message", (e) => {
   const frame = document.querySelector("iframe.pane");
   if (!frame || e.source !== frame.contentWindow || e.data?.type !== "bdev-location") return;
-  if (String(e.data.url).startsWith(`${artifactBase}/`)) frame.dataset.url = e.data.url;
+  if (!String(e.data.url).startsWith(`${artifactBase}/`)) return;
+  frame.dataset.url = e.data.url;
+  try { sessionStorage.setItem(pageKey(frame.dataset.home), e.data.url); } catch {}
 });
 
 // 会話の横に並べる成果物の枠
@@ -53,7 +64,11 @@ export function createArtifactPane(cols, url) {
     cols.querySelector(".pane")?.remove();
     paneGrip.remove();
     document.body.classList.remove("resizing");
-    if (open) cols.append(paneGrip, el("iframe", { className: "pane", src: url, title: "成果物" }));
+    if (open) {
+      const frame = el("iframe", { className: "pane", src: savedPage(url), title: "成果物" });
+      frame.dataset.home = url;
+      cols.append(paneGrip, frame);
+    }
     button.textContent = open ? "横を閉じる" : "横に開く";
     foldButton.hidden = !open;
     setFolded(open && storedFold());
@@ -61,6 +76,8 @@ export function createArtifactPane(cols, url) {
   button.addEventListener("click", () => {
     splitOpen = !cols.querySelector(".pane");
     try { localStorage.setItem(SPLIT_KEY, splitOpen ? "1" : ""); } catch {}
+    // 横を閉じたら手順書に戻す。消えたページを控えたままにしないための逃げ道でもある
+    if (!splitOpen) try { sessionStorage.removeItem(pageKey(url)); } catch {}
     showPane(splitOpen);
   });
   // 保存した幅は cols の実際の幅で丸めるので、cols を画面に置いてから呼ぶ

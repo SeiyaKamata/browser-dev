@@ -18,11 +18,14 @@ import { attachSlashMenu } from "./slash-menu.js";
 import { createTitle } from "./title-edit.js";
 
 const PAGE = 30;
+// スマホで成果物を開いたまま再読み込みしたときに、同じ画面に戻すための控え
+const ART_KEY = "bdev-art-open";
 
 export function createWorkView(main, { openList }) {
   let current = null;
   let actions = null;
   let renders = 0;
+  let restored = false;
 
   function stop() {
     stopSpeaking();
@@ -68,6 +71,7 @@ export function createWorkView(main, { openList }) {
       document.body.classList.toggle("m-art", on);
       segChat.classList.toggle("on", !on);
       segArt.classList.toggle("on", on);
+      try { sessionStorage.setItem(ART_KEY, on ? name : ""); } catch {}
     };
     segChat.addEventListener("click", () => setArt(false));
     segArt.addEventListener("click", () => setArt(true));
@@ -106,6 +110,12 @@ export function createWorkView(main, { openList }) {
     cols.prepend(el("div", { className: "chatcol" }, [log, composerBox]));
     main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, sheet);
     pane.mount();
+    if (!restored) {
+      restored = true;
+      let saved = "";
+      try { saved = sessionStorage.getItem(ART_KEY) || ""; } catch {}
+      if (saved === name) setArt(true);
+    }
     actions = {
       focus: () => { pane.showChat(); area.focus(); },
       toggleChat: pane.toggleChat,
