@@ -65,7 +65,8 @@
   .h .hb.other { background:var(--pre); color:var(--mute); }
   .h .hd { border-top:1px solid var(--line); padding:6px 10px 8px; }
   .h .hd pre { max-height:14em; margin:6px 0 0; }
-  .tstate { color:var(--mute); font-size:12px; margin:6px 0 0; min-height:1.4em; }
+  .tstate { color:var(--mute); font-size:12px; margin:6px 0 0; }
+  .tstate:empty { display:none; }
   #out { white-space:pre-wrap; }
   [hidden] { display:none !important; }
   body.framed { max-width:none; height:100vh; margin:0; display:flex; flex-direction:column; overflow:hidden; }
@@ -126,7 +127,7 @@
 <div id="termarea" hidden>
   <div class="tabs" id="tabs"><button id="newshell" type="button" class="ghost small" title="新しい端末を開く" hidden>＋ 新しい端末</button></div>
   <div class="panes" id="panes"></div>
-  <p class="tstate"><span id="termstate"></span> <button id="termkill" type="button" class="danger small" hidden>終了させる</button></p>
+  <p class="tstate" id="termstate"></p>
 </div>
 
 <div id="outwrap" hidden>
@@ -222,7 +223,6 @@ document.body.classList.add(SHELL ? "shell" : "task");
   var newshell = document.getElementById("newshell");
   var panesEl = document.getElementById("panes");
   var termstate = document.getElementById("termstate");
-  var termkill = document.getElementById("termkill");
   var sessions = [];
   var active = null;
   var MAX = 8;
@@ -237,9 +237,7 @@ document.body.classList.add(SHELL ? "shell" : "task");
       x.pane.style.display = on ? "block" : "none";
       x.tab.className = "tab" + (on ? " on" : "") + (x.exited ? " done" : "");
     });
-    termstate.textContent = s ? s.status : "";
-    termkill.hidden = !s || s.exited;
-    termkill.disabled = false;
+    termstate.textContent = "";
     if (s && s.term) { s.term.fit(); s.term.focus(); }
   }
 
@@ -264,7 +262,7 @@ document.body.classList.add(SHELL ? "shell" : "task");
   function newSession(label) {
     var pane = el("div", { className: "pane" });
     panesEl.append(pane);
-    var s = { sid: null, label: label, pane: pane, term: null, es: null, exited: false, status: "準備しています", chain: Promise.resolve() };
+    var s = { sid: null, label: label, pane: pane, term: null, es: null, exited: false, chain: Promise.resolve() };
     var x = el("span", { className: "x", textContent: "×", title: "閉じる。動いている端末は終了させます" });
     s.tab = el("div", { className: "tab" }, [el("span", { className: "dot" }), el("span", { className: "t", textContent: label, title: label }), x]);
     s.tab.addEventListener("click", function () { activate(s); });
@@ -288,14 +286,11 @@ document.body.classList.add(SHELL ? "shell" : "task");
   function connect(s, sid) {
     s.sid = sid;
     s.es = new EventSource("/api/pty/" + sid + "/stream");
-    s.status = "実行中。入力はこの画面に直接してください";
-    if (active === s) activate(s);
     s.es.onmessage = function (e) { s.term.write(bytes(e.data)); };
     s.es.addEventListener("exit", function (e) {
       s.es.close();
       s.exited = true;
-      s.status = "終了しました exit=" + e.data;
-      s.term.write("\r\n\x1b[2m[" + s.status + "]\x1b[0m\r\n");
+      s.term.write("\r\n\x1b[2m[終了しました exit=" + e.data + "]\x1b[0m\r\n");
       if (active === s) activate(s); else s.tab.className = "tab done";
       refreshChrome();
       lastSig = null;
@@ -311,7 +306,6 @@ document.body.classList.add(SHELL ? "shell" : "task");
 
   function fail(s, text) {
     s.exited = true;
-    s.status = text;
     s.term.write("\r\n\x1b[31m" + text + "\x1b[0m\r\n");
     if (active === s) activate(s);
     refreshChrome();
@@ -366,11 +360,6 @@ document.body.classList.add(SHELL ? "shell" : "task");
   cmdadd.onclick = addCommand;
   cmdtext.onkeydown = function (e) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addCommand(); }
-  };
-  termkill.onclick = function () {
-    if (!active || active.exited) return;
-    termkill.disabled = true;
-    api("/api/pty/" + active.sid + "/kill", {});
   };
   window.addEventListener("resize", function () { if (active && active.term) active.term.fit(); });
 
