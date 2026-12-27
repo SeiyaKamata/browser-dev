@@ -9,6 +9,7 @@ import { createModelPicker } from "./model-picker.js";
 import { drawPermission } from "./permission-card.js";
 import { createRequests } from "./requests.js";
 import { askRewind } from "../rewind.js";
+import { stopSpeaking } from "../speak.js";
 import { createStore } from "../store.js";
 import { firstShown, pendingNodes, renderThread, tickWorking, workingNode } from "../thread.js";
 import { state } from "./model.js";
@@ -23,6 +24,7 @@ export function createWorkView(main, { openList }) {
   let renders = 0;
 
   function stop() {
+    stopSpeaking();
     if (current) {
       current.store.stop();
       current.requests.stop();

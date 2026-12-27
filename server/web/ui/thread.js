@@ -1,5 +1,6 @@
 import { el } from "./dom.js";
 import { linkify, renderMarkdown } from "./markdown.js";
+import { speakButton } from "./speak.js";
 
 const USER_STATUSES = new Set(["open", "answered", "cancelled"]);
 
@@ -55,7 +56,7 @@ function rewindButton(m, store) {
 
 function actRow(m, latest, claude, button, extra) {
   const text = formatTime(m.created);
-  const children = [copyButton(m.text), text && el("time", { className: "mtime", dateTime: m.created, textContent: text }), extra, button].filter(Boolean);
+  const children = [copyButton(m.text), claude && speakButton(m), text && el("time", { className: "mtime", dateTime: m.created, textContent: text }), extra, button].filter(Boolean);
   return el("div", { className: ["msgact", claude && "claude", latest && "latest"].filter(Boolean).join(" ") }, children);
 }
 
