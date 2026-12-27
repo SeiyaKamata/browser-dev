@@ -4,6 +4,7 @@ import { createComposer } from "../composer.js";
 import { createArtifactPane } from "./artifact-pane.js";
 import { createAutopilot } from "./autopilot.js";
 import { createContextMeter } from "./context-meter.js";
+import { createJumpButton } from "./jump.js";
 import { createMobileSheet } from "./mobile-sheet.js";
 import { createModelPicker } from "./model-picker.js";
 import { drawPermission } from "./permission-card.js";
@@ -100,6 +101,8 @@ export function createWorkView(main, { openList }) {
     sheet.querySelector(".mpanel").append(autopilot.row);
     const permBox = el("div", { className: "permbox" });
     const composerBox = el("div", { className: "composer" }, [permBox, autopilot.bar, composer.node, opts]);
+    const jump = createJumpButton(log);
+    composerBox.append(jump.node);
     cols.prepend(el("div", { className: "chatcol" }, [log, composerBox]));
     main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, sheet);
     pane.mount();
@@ -143,6 +146,7 @@ export function createWorkView(main, { openList }) {
       if (focused && focused !== document.activeElement && log.contains(focused)) focused.focus({ preventScroll: true });
       log.scrollTop = stick ? log.scrollHeight : keepTop;
       composer.setBusy(store.processing.size > 0);
+      jump.update();
       meter.draw(store.activity);
     };
     store.onRewind = async (m) => {

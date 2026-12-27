@@ -205,3 +205,6 @@ dialog.rewinddlg .dlgbtns { flex-wrap: wrap; margin-top: 16px; }
 body.kb .chatcol, body.kb .pane, body.kb #side, body.kb #rail { margin-bottom: var(--kb-cover); }
 /* 選択欄の上では touchmove の打ち消しが効かないので、指の動き自体を受けない */
 body.kb .composer .opts, body.kb .composer .opts * { touch-action: none; -webkit-user-select: none; user-select: none; }
+:root:root .composer > .jumplatest { position: absolute; bottom: 100%; left: 50%; z-index: 2; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin: 0 0 8px; padding: 0; translate: -50% 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: pointer; }
+:root:root .composer > .jumplatest[hidden] { display: none; }
+.jumplatest svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
