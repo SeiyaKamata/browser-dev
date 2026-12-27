@@ -132,6 +132,15 @@ class Session:
         except OSError:
             raise PtyError(410, "exited")
 
+    def busy(self):
+        if self.exited:
+            return False
+        # シェルの下にプロセスがあれば、& で裏に回したものも含めて動いているとみなす。調べられないときも同じ
+        try:
+            return subprocess.run(["pgrep", "-P", str(self.proc.pid)], stdout=subprocess.DEVNULL, timeout=2).returncode != 1
+        except (OSError, subprocess.TimeoutExpired):
+            return True
+
     def kill(self):
         if self.exited:
             return

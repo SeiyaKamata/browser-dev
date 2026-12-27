@@ -608,6 +608,12 @@ class Stage2Test(unittest.TestCase):
         self.assertEqual(self.srv.req("GET", "/api/pty/shells", host="artifacts")[0], 403)
         self.assertEqual(s, 200)
         sid = r["session"]
+        busy = lambda: self.srv.req("GET", f"/api/pty/{sid}/busy")[1]["busy"]
+        self.assertTrue(wait(lambda: not busy()))
+        self.assertEqual(self.srv.req("GET", f"/api/pty/{sid}/busy", host="artifacts")[0], 403)
+        self.srv.req("POST", f"/api/pty/{sid}/input", {"data": "sleep 3\n"})
+        self.assertTrue(wait(busy))
+        self.assertTrue(wait(lambda: not busy()))
         s, _ = self.srv.req("POST", f"/api/pty/{sid}/input", {"data": "echo shell-$((20+22))\n"})
         self.assertEqual(s, 200)
         c = http.client.HTTPConnection("127.0.0.1", 18773, timeout=20)

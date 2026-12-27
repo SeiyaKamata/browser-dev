@@ -149,7 +149,7 @@
 <dialog id="closedlg">
   <form method="dialog">
     <h3>端末を閉じますか</h3>
-    <p>この端末で動いているものは終了します。</p>
+    <p>コマンドが動いています。閉じると終了します。</p>
     <div class="dlgbtns"><button value="" class="ghost">やめる</button><button value="close" class="kill">終了して閉じる</button></div>
   </form>
 </dialog>
@@ -315,7 +315,11 @@ document.body.classList.add(SHELL ? "shell" : "task");
         if (!s.exited && s.sid) api("/api/pty/" + s.sid + "/kill", {});
         removeSession(s);
       }
-      if (!s.exited && s.sid) askClose(close); else close();
+      if (s.exited || !s.sid) { close(); return; }
+      // 何も動いていなければ聞かずに閉じる。調べられないときは聞く
+      api("/api/pty/" + s.sid + "/busy").then(function (r) {
+        if (r.ok && r.body.busy === false) close(); else askClose(close);
+      }, function () { askClose(close); });
     });
     tabsEl.insertBefore(s.tab, newshell);
     sessions.push(s);

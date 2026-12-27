@@ -9,6 +9,7 @@ import terminal
 
 PTY_POST = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/(input|resize|kill)$")
 PTY_STREAM = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/stream$")
+PTY_BUSY = re.compile(r"^/api/pty/([A-Za-z0-9_-]{1,64})/busy$")
 PRESET_ORIGIN = "画面"
 
 
@@ -18,6 +19,13 @@ class QueueRoutes:
         if stream:
             self.stream_pty(stream.group(1))
             return True
+        busy = PTY_BUSY.match(path)
+        if busy:
+            try:
+                session = self.sessions.get(busy.group(1))
+            except terminal.PtyError as e:
+                return self.send_json(e.status, {"error": e.message}) or True
+            return self.send_json(200, {"busy": session.busy()}) or True
         if path == "/api/pty/shells":
             return self.send_json(200, {"items": self.sessions.shells()}) or True
 
