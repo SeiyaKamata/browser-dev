@@ -40,7 +40,7 @@
   :root:root #side input[type=search] { height: 40px; font-size: 16px; }
 
   :root:root .mhead { height: 48px; padding: 0 8px; gap: 4px; }
-  :root:root .mhead .open, :root:root .mhead .split { display: none; }
+  :root:root .mhead .open, :root:root .mhead .split, :root:root .mhead .foldchat { display: none; }
   :root:root .mhead .mmore { display: inline-flex; flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; align-items: center; font-size: 22px; }
   :root:root .mhead .mback { display: inline-flex; width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 22px; }
 

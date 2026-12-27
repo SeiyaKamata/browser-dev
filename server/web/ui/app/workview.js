@@ -73,7 +73,7 @@ export function createWorkView(main, { openList }) {
     segArt.addEventListener("click", () => setArt(true));
     const moreBtn = el("button", { className: "mmore", type: "button", textContent: "⋯", title: "そのほかの操作", ariaLabel: "そのほかの操作" });
     const headChildren = [backBtn, titleBox, el("div", { className: "mseg" }, [segChat, segArt]), moreBtn];
-    headChildren.push(pane.button);
+    headChildren.push(pane.button, pane.foldButton);
     const openLink = el("a", { className: "open", textContent: "別タブで開く", href: url, target: `work-${f.name}` });
     openLink.addEventListener("click", () => { openLink.href = pane.pageUrl(); });
     headChildren.push(openLink);
@@ -107,7 +107,8 @@ export function createWorkView(main, { openList }) {
     main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, sheet);
     pane.mount();
     actions = {
-      focus: () => area.focus(),
+      focus: () => { pane.showChat(); area.focus(); },
+      toggleChat: pane.toggleChat,
       toggleSplit: () => pane.button.click(),
       setArt,
       ensurePane: pane.ensure,
@@ -129,7 +130,11 @@ export function createWorkView(main, { openList }) {
     const requests = createRequests(name, () => draw(), () => { if (pinned) log.scrollTop = log.scrollHeight; });
     const c = { store, name, requests, autopilot };
     current = c;
-    c.drawPerms = () => drawPermission(permBox, name, state.permissions.get(name) || []);
+    c.drawPerms = () => {
+      const asked = state.permissions.get(name) || [];
+      if (asked.length) pane.showChat();
+      drawPermission(permBox, name, asked);
+    };
     c.drawPerms();
 
     let unread = unreadFrom;

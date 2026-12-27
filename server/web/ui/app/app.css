@@ -208,3 +208,8 @@ body.kb .composer .opts, body.kb .composer .opts * { touch-action: none; -webkit
 :root:root .composer > .jumplatest { position: absolute; bottom: 100%; left: 50%; z-index: 2; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin: 0 0 8px; padding: 0; translate: -50% 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: pointer; }
 :root:root .composer > .jumplatest[hidden] { display: none; }
 .jumplatest svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:root:root .mhead .foldchat[hidden] { display: none; }
+@media (min-width: 721px) {
+  .cols.nochat .chatcol, .cols.nochat .grip { display: none; }
+  .cols.nochat .pane { flex: 1; width: auto; max-width: none; border-left: 0; }
+}

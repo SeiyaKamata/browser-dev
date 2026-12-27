@@ -26,6 +26,7 @@ export function createShortcuts({ selected, go, view }) {
   const LEADER_ACTIONS = {
     s: () => setSideHidden(!document.body.classList.contains("side-hidden")),
     f: () => view.actions()?.toggleSplit?.(),
+    c: () => view.actions()?.toggleChat?.(),
     t: () => toggleTerminal(),
     " ": jumpBack,
     i: () => view.actions()?.focus(),

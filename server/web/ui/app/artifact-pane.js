@@ -4,6 +4,7 @@ import { createGrip } from "./grip.js";
 
 const SPLIT_KEY = "bdev-split-open";
 const PANE_KEY = "bdev-pane-width";
+const FOLD_KEY = "bdev-chat-folded";
 const MIN_PANE = 280;
 const MIN_CHAT = 360;
 
@@ -19,6 +20,21 @@ window.addEventListener("message", (e) => {
 // 会話の横に並べる成果物の枠
 export function createArtifactPane(cols, url) {
   const button = el("button", { className: "split", title: "成果物を会話の横に表示する" });
+  const foldButton = el("button", { className: "foldchat", type: "button", title: "会話を畳んで、成果物を広く見る" });
+  const setFolded = (folded) => {
+    cols.classList.toggle("nochat", folded);
+    foldButton.textContent = folded ? "会話を出す" : "会話を畳む";
+  };
+  const storedFold = () => {
+    try { return localStorage.getItem(FOLD_KEY) === "1"; } catch { return false; }
+  };
+  const toggleChat = () => {
+    if (!cols.querySelector(".pane")) return;
+    const folded = !cols.classList.contains("nochat");
+    try { localStorage.setItem(FOLD_KEY, folded ? "1" : ""); } catch {}
+    setFolded(folded);
+  };
+  foldButton.addEventListener("click", toggleChat);
   const setPaneWidth = (px) => {
     cols.classList.toggle("sized", px != null);
     if (px == null) return;
@@ -39,6 +55,8 @@ export function createArtifactPane(cols, url) {
     document.body.classList.remove("resizing");
     if (open) cols.append(paneGrip, el("iframe", { className: "pane", src: url, title: "成果物" }));
     button.textContent = open ? "横を閉じる" : "横に開く";
+    foldButton.hidden = !open;
+    setFolded(open && storedFold());
   };
   button.addEventListener("click", () => {
     splitOpen = !cols.querySelector(".pane");
@@ -54,5 +72,6 @@ export function createArtifactPane(cols, url) {
     showPane(splitOpen);
   };
   const pageUrl = () => cols.querySelector(".pane")?.dataset.url || url;
-  return { button, mount, pageUrl, ensure: () => { if (!cols.querySelector(".pane")) showPane(true); } };
+  // 許可の確認のように、見落とせないものが出たときは、記憶を変えずに会話を出す
+  return { button, foldButton, toggleChat, showChat: () => setFolded(false), mount, pageUrl, ensure: () => { if (!cols.querySelector(".pane")) showPane(true); } };
 }
