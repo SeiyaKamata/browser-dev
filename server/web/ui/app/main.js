@@ -8,6 +8,7 @@ import { createSidebar } from "./sidebar.js";
 import { createSwipe } from "./swipe.js";
 import { adoptNewWorks, markRead, readAt, watchReads } from "./unread.js";
 import { createWorkView } from "./workview.js";
+import { followKeyboard } from "./keyboard.js";
 
 const side = document.getElementById("side");
 const rail = document.getElementById("rail");
@@ -25,6 +26,7 @@ const sidebar = createSidebar(side, rail, {
   setSideHidden,
 });
 createSideGrip(side);
+followKeyboard();
 const shortcuts = createShortcuts({ selected: selectedName, go, view });
 const swipe = createSwipe({ main, view, selected: selectedName, setDrawer });
 
