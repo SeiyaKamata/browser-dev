@@ -105,16 +105,26 @@ function groupByPrompt(list) {
   return list.filter((m) => !placed.has(m)).flatMap((m) => [m, ...(answers.get(m.created) || [])]);
 }
 
-export const renderThread = (list, store, working = null, unreadFrom = "", extras = []) => {
+// 未読の区切り線は、件数を超えても表示に含める
+export function firstShown(list, unreadFrom, limit) {
+  const ordered = groupByPrompt(list);
+  const start = Math.max(0, ordered.length - limit);
+  const unread = unreadFrom ? ordered.findIndex((m) => !USER_STATUSES.has(m.status) && m.created > unreadFrom) : -1;
+  return unread < 0 ? start : Math.min(start, unread);
+}
+
+export const renderThread = (list, store, working = null, unreadFrom = "", extras = [], from = 0) => {
   const ordered = groupByPrompt(list);
   const lastClaude = ordered.findLastIndex((m) => !USER_STATUSES.has(m.status));
   const nodes = [];
-  const inline = extras.filter((x) => !x.pending);
+  const since = from > 0 && ordered[from] ? Date.parse(ordered[from].created) : -Infinity;
+  const inline = extras.filter((x) => !x.pending && x.at >= since);
   let nextExtra = 0;
   let placed = false;
   const lastProcessing = ordered.findLast((m) => USER_STATUSES.has(m.status) && store.processing.has(m.created))?.created;
   let lineDrawn = false;
   ordered.forEach((m, i) => {
+    if (i < from) return;
     const at = Date.parse(m.created);
     while (nextExtra < inline.length && inline[nextExtra].at <= at) nodes.push(inline[nextExtra++].node);
     if (unreadFrom && !lineDrawn && !USER_STATUSES.has(m.status) && m.created > unreadFrom) {

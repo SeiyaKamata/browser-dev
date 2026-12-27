@@ -8,10 +8,12 @@ import { createModelPicker } from "./model-picker.js";
 import { drawPermission } from "./permission-card.js";
 import { createRequests } from "./requests.js";
 import { createStore } from "../store.js";
-import { pendingNodes, renderThread, tickWorking, workingNode } from "../thread.js";
+import { firstShown, pendingNodes, renderThread, tickWorking, workingNode } from "../thread.js";
 import { state } from "./model.js";
 import { attachSlashMenu } from "./slash-menu.js";
 import { createTitle } from "./title-edit.js";
+
+const PAGE = 30;
 
 export function createWorkView(main, { openList }) {
   let current = null;
@@ -101,7 +103,16 @@ export function createWorkView(main, { openList }) {
 
     const store = createStore({ work: name });
     let pinned = true;
-    log.addEventListener("scroll", () => { pinned = log.scrollTop + log.clientHeight >= log.scrollHeight - 8; });
+    // 末尾からの件数で数えると、返事が届くたびに読んでいる先頭が消えるので、隠す件数を固定する
+    let hidden = null;
+    log.addEventListener("scroll", () => {
+      pinned = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+      if (!hidden || log.scrollTop > 200) return;
+      const fromBottom = log.scrollHeight - log.scrollTop;
+      hidden = Math.max(0, hidden - PAGE);
+      draw();
+      log.scrollTop = log.scrollHeight - fromBottom;
+    });
     const requests = createRequests(name, () => draw(), () => { if (pinned) log.scrollTop = log.scrollHeight; });
     const c = { store, name, requests };
     current = c;
@@ -114,8 +125,9 @@ export function createWorkView(main, { openList }) {
       const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
       const keepTop = log.scrollTop;
       const focused = document.activeElement;
+      if (hidden === null && mine.length) hidden = firstShown(mine, unread, PAGE);
       log.replaceChildren(
-        ...renderThread(mine, store, workingNode(store), unread, requests.nodes()),
+        ...renderThread(mine, store, workingNode(store), unread, requests.nodes(), hidden || 0),
         ...pendingNodes(composer.pending),
       );
       if (focused && focused !== document.activeElement && log.contains(focused)) focused.focus({ preventScroll: true });
