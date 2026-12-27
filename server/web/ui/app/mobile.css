@@ -1,5 +1,7 @@
 /* スマホ向けの表示。幅 720px 以下で、一覧、会話、成果物を 1 画面ずつ出す */
-.mhead .mback, .mhead .mseg, .mhead .mmore, .msheet, .reqcard .rfull { display: none; }
+/* 見出しのボタンの共通の指定にも display があり、同じ強さにしないと PC に出る */
+:root:root .mhead .mback, :root:root .mhead .mmore { display: none; }
+.mhead .mseg, .msheet, .reqcard .rfull { display: none; }
 
 @media (max-width: 720px) {
   :root:root html, :root:root body { height: 100dvh; }
