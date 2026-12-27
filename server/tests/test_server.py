@@ -497,7 +497,7 @@ class Stage2Test(unittest.TestCase):
     def test_new_work_creates_folder_with_work_jsonc(self):
         s, r = self.srv.req("POST", "/api/works/new", {"title": "PR 1180 のレビュー/確認", "repo": "my_repo"})
         self.assertEqual(s, 200)
-        self.assertRegex(r["name"], r"^\d{8}_\d{4}_myrepo_PR1180のレビュー確認$")
+        self.assertRegex(r["name"], r"^\d{8}_\d{4}_PR1180のレビュー確認$")
         meta = open(os.path.join(self.root, r["name"], "work.jsonc"), encoding="utf-8").read()
         self.assertIn("PR1180のレビュー確認", meta)
         s2, r2 = self.srv.req("POST", "/api/works/new", {"title": "PR 1180 のレビュー/確認", "repo": "my_repo"})
@@ -508,6 +508,7 @@ class Stage2Test(unittest.TestCase):
 
     def test_title_can_be_renamed_keeping_other_keys(self):
         _, r = self.srv.req("POST", "/api/works/new", {"title": "旧題名"})
+        self.assertRegex(r["name"], r"^\d{8}_\d{4}_旧題名$")
         url = "/api/works/" + urllib.parse.quote(r["name"]) + "/title"
         s, res = self.srv.req("POST", url, {"title": "  新しい 題名  "})
         self.assertEqual((s, res["title"]), (200, "新しい 題名"))

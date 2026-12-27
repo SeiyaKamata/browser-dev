@@ -71,11 +71,11 @@ def read_template(path):
 
 def create_work(title, repo, template=None):
     title = NAME_BAD.sub("", title.replace(" ", "").replace("\u3000", ""))[:35]
-    repo = NAME_BAD.sub("", repo).replace("_", "")[:20] or "misc"
+    repo = NAME_BAD.sub("", repo)[:20] or "misc"
     if not title:
         return None
     stamp = time.strftime("%Y%m%d_%H%M")
-    name = f"{stamp}_{repo}_{title}"
+    name = f"{stamp}_{title}"
     folder = os.path.join(CFG.work_root, name)
     n = 1
     while os.path.exists(folder):
