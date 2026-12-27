@@ -28,6 +28,8 @@
   :root:root body .cols.tabbing .pane { display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-left: 0; }
 
   /* 16px より小さい入力欄を選ぶと、iPhone が画面を拡大する */
+  /* 中央に置くと、キーボードが出るときに iPhone が窓を見える所へ動かして揺れる。初めから上に置く */
+  :root:root dialog.newwork { margin: calc(56px + env(safe-area-inset-top)) auto auto; }
   :root:root dialog.newwork input { height: 40px; font-size: 16px; }
   :root:root dialog.newwork .k-btn { height: 40px; }
 
