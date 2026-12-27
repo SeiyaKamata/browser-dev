@@ -134,7 +134,10 @@
   };
 
   MiniTerm.prototype._send = function (s) {
-    if (!this.dead) this._onData(s);
+    if (this.dead) return;
+    this.pinned = true;
+    this.view.scrollTop = this.view.scrollHeight;
+    this._onData(s);
   };
 
   MiniTerm.prototype._measure = function () {
@@ -581,6 +584,8 @@
     var rows = [];
     for (var y = 0; y < this.rows; y++) rows.push(this._rowEl(this.grid[y], y === this.y && this.cursorVisible ? this.x : -1, false));
     this.gridEl.replaceChildren.apply(this.gridEl, rows);
+    // ブラウザは入力欄が見える所まで送るので、カーソルの行に置かないと先頭へ戻される
+    this.input.style.top = (this.gridEl.offsetTop + this.y * this.rh) + "px";
     if (stick) v.scrollTop = v.scrollHeight;
   };
 
