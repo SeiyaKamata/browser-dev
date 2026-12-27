@@ -22,7 +22,7 @@
   flex: none; height: 26px; padding: 0 8px; border: 0; border-radius: 6px;
   background: transparent; color: var(--n-muted); font-size: 12px;
 }
-:root:root #side .top .row button:first-child { margin-right: auto; }
+:root:root #side .top .row .fold { margin-left: auto; }
 :root:root #side .top .row button:hover { background: var(--n-hover); color: var(--n-fg); }
 
 :root:root .usage { gap: 6px; padding: 4px 10px 12px; border: 0; background: transparent; }

@@ -265,8 +265,6 @@ export function createSidebar(host, rail, actions) {
       if (e.isComposing || composing) return;
       applySearch();
     });
-    const reload = el("button", { textContent: "再読み込み" });
-    reload.addEventListener("click", () => actions.reload());
     const fold = el("button", { className: "fold", textContent: "◀ 閉じる", title: "サイドバーを閉じる" });
     fold.addEventListener("click", () => actions.setSideHidden(true));
     const term = el("button", { className: "navbtn", title: "ターミナルの開閉。space と t" }, [svgIcon(...TERM_ICON), el("span", { textContent: "ターミナル" })]);
@@ -274,7 +272,7 @@ export function createSidebar(host, rail, actions) {
     const addWork = el("button", { className: "navbtn", title: "作業のフォルダを作る" }, [svgIcon(...PLUS_ICON), el("span", { textContent: "新しい作業" })]);
     addWork.addEventListener("click", () => askNewWork(async (name) => { await actions.reload(); actions.open(name); }));
     host.replaceChildren(
-      el("div", { className: "top" }, [el("div", { className: "row" }, [reload, fold]), el("div", { id: "usage", className: "usage" }, [meter("5時間", state.usage && state.usage.five_hour), meter("7日", state.usage && state.usage.seven_day)]), term, addWork, search]),
+      el("div", { className: "top" }, [el("div", { className: "row" }, [fold]), el("div", { id: "usage", className: "usage" }, [meter("5時間", state.usage && state.usage.five_hour), meter("7日", state.usage && state.usage.seven_day)]), term, addWork, search]),
       el("div", { id: "list" }, groups),
     );
     drawRail(items);
