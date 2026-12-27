@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import autopilot
 import rewind
 import timeline
 import prs
@@ -77,6 +78,8 @@ class Routes(QueueRoutes, PrRoutes, WorkRoutes):
     def api_get(self, path):
         if path == "/api/events":
             return self.stream_events()
+        if autopilot.handle(self, path):
+            return
         m = WORK_API.match(path)
         if m and m.group(2) == "comments":
             folder = self.folder_of(m.group(1))
@@ -191,6 +194,8 @@ class Routes(QueueRoutes, PrRoutes, WorkRoutes):
             return
         if path == "/api/prs/action":
             return self.prs_action(body)
+        if autopilot.handle(self, path, body):
+            return
         m = WORK_PRS_OP.match(path)
         if m:
             return self.work_prs_post(m, body)

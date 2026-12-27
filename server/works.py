@@ -5,6 +5,7 @@ import os
 import threading
 import time
 
+import autopilot
 import rewind
 from claude_session import Work, progress_entries, read_model, sid_running
 from comment_store import append_comment, cancel_queued, pending_comments, read_comments, set_status, write_comments, write_json_atomic
@@ -43,6 +44,7 @@ class Manager:
         work = self.work(folder)
         if self.draining or work.busy:
             return
+        autopilot.tick(self, work)
         if work.alive() and read_model(folder) != work.applied_model:
             log(work.name, "モデルか effort が変わったので起動し直す", read_model(folder))
             try:

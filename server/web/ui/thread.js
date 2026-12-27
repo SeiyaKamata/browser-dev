@@ -60,15 +60,16 @@ function actRow(m, latest, claude, button, extra) {
 }
 
 export function messageNode(m, store, latest = false) {
+  const by = m.by ? ` by-${m.by}` : "";
   if (!USER_STATUSES.has(m.status)) {
-    const node = el("div", { className: "msg claude md hasact", tabIndex: 0 }, renderMarkdown(m.text));
+    const node = el("div", { className: `msg claude md hasact${by}`, tabIndex: 0 }, renderMarkdown(m.text));
     return el("div", { className: "mrow" }, [node, actRow(m, latest, true)]);
   }
   const cancelled = m.status === "cancelled";
   const processing = !cancelled && store.processing.has(m.created);
   const queued = !cancelled && !processing && store.queued.has(m.created);
   const classes = ["msg", "hasact", cancelled && "cancelled", processing && "processing", queued && "queued"];
-  const node = el("div", { className: classes.filter(Boolean).join(" "), tabIndex: 0 }, [el("div", { className: "mtext" }, linkify(m.text))]);
+  const node = el("div", { className: classes.filter(Boolean).join(" ") + by, tabIndex: 0 }, [el("div", { className: "mtext" }, linkify(m.text))]);
   let button = null;
   let sendNowButton = null;
   if (queued && store.canSendNow(m)) {

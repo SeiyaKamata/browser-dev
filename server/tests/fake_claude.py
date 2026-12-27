@@ -78,6 +78,13 @@ def answer(uuid, text):
 if os.environ.get("FAKE_TRANSCRIPT"):
     with open(os.path.expanduser("~/argv.log"), "a") as f:
         f.write(json.dumps({"argv": sys.argv[1:], "checkpoint": os.environ.get("CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING")}) + "\n")
+# autopilot の進行役。目的の文で返し方を変える
+if "--json-schema" in sys.argv:
+    prompt = sys.stdin.read()
+    time.sleep(3 if "SLOW" in prompt else 0)
+    action = "done" if "FINISH" in prompt else "ask" if "ASKME" in prompt else "send"
+    print(json.dumps({"is_error": False, "structured_output": {"action": action, "text": "次の指示" if action == "send" else "理由"}}, ensure_ascii=False))
+    sys.exit(0)
 if "--rewind-files" in sys.argv:
     sys.exit(1 if os.path.exists(os.path.expanduser("~/rewind-fails")) else 0)
 

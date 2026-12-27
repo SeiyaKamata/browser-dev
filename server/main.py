@@ -14,6 +14,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 
+import autopilot
 import command_queue
 import prs
 import terminal
@@ -109,11 +110,13 @@ def main():
     works.CFG.claude_cmd = args.claude.split()
     token = load_token(args.token_file) if args.token_file else secrets.token_urlsafe(32)
     manager = works.Manager()
+    command_requests = command_queue.Queue(args.queue_root, args.notify)
+    autopilot.configure(command_requests)
     command_queue.WORK_ROOT = Path(work_root)
     command_queue.CM_PY = BASE / "comments_cli.py"
     app = {
         "port": args.port, "artifact_port": args.artifact_port or args.port + 1, "token": token, "manager": manager, "work_root": work_root, "web_dir": args.web_dir, "audit": args.audit,
-        "settings": str(Path(args.state_dir) / "settings.json"), "queue": command_queue.Queue(args.queue_root, args.notify), "sessions": terminal.Manager(), "presets": load_presets(args.presets),
+        "settings": str(Path(args.state_dir) / "settings.json"), "queue": command_requests, "sessions": terminal.Manager(), "presets": load_presets(args.presets),
         "prs": prs.Watcher(Path(args.state_dir) / "prs.json", manager.stopping, args.prs_interval, args.prs_query),
     }
     def notify_work(task, text):

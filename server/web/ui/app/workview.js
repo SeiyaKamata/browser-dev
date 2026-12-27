@@ -2,6 +2,7 @@ import { CHAT, api, timelineUrl } from "../api.js";
 import { el } from "../dom.js";
 import { createComposer } from "../composer.js";
 import { createArtifactPane } from "./artifact-pane.js";
+import { createAutopilot } from "./autopilot.js";
 import { createContextMeter } from "./context-meter.js";
 import { createMobileSheet } from "./mobile-sheet.js";
 import { createModelPicker } from "./model-picker.js";
@@ -25,6 +26,7 @@ export function createWorkView(main, { openList }) {
     if (current) {
       current.store.stop();
       current.requests.stop();
+      current.autopilot.stop();
       clearInterval(current.ticker);
     }
     current = null;
@@ -91,8 +93,11 @@ export function createWorkView(main, { openList }) {
     const meter = createContextMeter();
     const opts = el("div", { className: "opts" }, [...picker.nodes, meter.node]);
     const sheet = createMobileSheet({ button: moreBtn, pageUrl: pane.pageUrl, target: `work-${f.name}`, rows: [...picker.rows, meter.row], onRename: () => titleBox.click() });
+    const autopilot = createAutopilot(name);
+    headChildren.push(autopilot.button);
+    sheet.querySelector(".mpanel").append(autopilot.row);
     const permBox = el("div", { className: "permbox" });
-    const composerBox = el("div", { className: "composer" }, [permBox, composer.node, opts]);
+    const composerBox = el("div", { className: "composer" }, [permBox, autopilot.bar, composer.node, opts]);
     cols.prepend(el("div", { className: "chatcol" }, [log, composerBox]));
     main.replaceChildren(el("div", { className: "mhead" }, headChildren), cols, sheet);
     pane.mount();
@@ -117,7 +122,7 @@ export function createWorkView(main, { openList }) {
       log.scrollTop = log.scrollHeight - fromBottom;
     });
     const requests = createRequests(name, () => draw(), () => { if (pinned) log.scrollTop = log.scrollHeight; });
-    const c = { store, name, requests };
+    const c = { store, name, requests, autopilot };
     current = c;
     c.drawPerms = () => drawPermission(permBox, name, state.permissions.get(name) || []);
     c.drawPerms();
