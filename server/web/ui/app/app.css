@@ -70,7 +70,7 @@ input[type=search] {
 .ghead { display: flex; justify-content: space-between; user-select: none; }
 .ghead.folding { cursor: pointer; }
 .glist { display: flex; flex-direction: column; }
-.ghead.dropping, .glist.dropping { outline: 2px dashed var(--accent); outline-offset: -3px; }
+.ghead.dropping, .glist.dropping { outline: 2px dashed var(--accent); outline-offset: -2px; }
 
 .card { position: relative; display: grid; align-items: center; cursor: pointer; }
 .card:hover { border-color: var(--accent); }
