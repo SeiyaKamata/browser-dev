@@ -72,6 +72,9 @@ function ringsNode() {
   return svg;
 }
 
+// 進行中は番号で飛ぶので、作業を作っても番号がずれないように古い順にする。items は新しい順で届く
+const inOrder = (list, label) => (label === "進行中" ? [...list].reverse() : list);
+
 const PLUS_ICON = ["M12 5v14", "M5 12h14"];
 
 function askNewWork(onCreated) {
@@ -188,7 +191,7 @@ export function createSidebar(host, rail, actions) {
   function drawRail(items) {
     const open = railButton("サイドバーを開く", [el("span", { textContent: "☰" })], () => actions.setSideHidden(false));
     const term = railButton("ターミナルの開閉。space と t", [svgIcon(...TERM_ICON)], () => toggleTerminal());
-    const works = items.filter((f) => f.column === "進行中").map((f) => {
+    const works = inOrder(items.filter((f) => f.column === "進行中"), "進行中").map((f) => {
       const btn = railButton(f.title || f.name, [workIcon(f.name)], () => actions.open(f.name), actions.selected() === f.name);
       btn.dataset.name = f.name;
       btn.append(Object.assign(el("span", { className: "badge" }), { hidden: true }));
@@ -229,7 +232,7 @@ export function createSidebar(host, rail, actions) {
       const [label, stages] = group;
       const folding = label in state.shown;
       const open = !folding || state.shown[label] || Boolean(q);
-      const members = items.filter((f) => stages.includes(f.column));
+      const members = inOrder(items.filter((f) => stages.includes(f.column)), label);
       const unread = folding && !open ? members.filter((f) => isUnread(f.name)).length : 0;
       const head = el("div", { className: `ghead${folding ? " folding" : ""}` }, [
         el("span", {}, [`${folding ? (open ? "▾ " : "▸ ") : ""}${label}`, ...(unread ? [el("span", { className: "gunread", textContent: `未読 ${unread}` })] : [])]),
