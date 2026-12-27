@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import rewind
 import timeline
 import prs
 import works
@@ -81,7 +82,7 @@ class Routes(QueueRoutes, PrRoutes, WorkRoutes):
             folder = self.folder_of(m.group(1))
             if not folder:
                 return
-            return self.send_json(200, {"comments": works.read_comments(folder)})
+            return self.send_json(200, {"comments": rewind.for_screen(folder, works.read_comments(folder))})
         m = WORK_PRS.match(path)
         if m:
             return self.work_prs_get(m)

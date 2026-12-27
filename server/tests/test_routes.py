@@ -32,6 +32,7 @@ def requests(work):
         base = f"/api/works/{name}"
         posts += [(f"{base}/comments", {}), (f"{base}/cancel", {}), (f"{base}/cancel", {"created": "none"}), (f"{base}/send-now", {}), (f"{base}/send-now", {"created": "none"}),
                   (f"{base}/permission", {}), (f"{base}/permission", {"id": "none", "allow": True}), (f"{base}/interrupt", {}),
+                  (f"{base}/rewind", {}), (f"{base}/rewind", {"created": "none", "files": False}),
                   (f"{base}/model", {}), (f"{base}/model", {"model": "haiku", "effort": "low"}), (f"{base}/title", {}), (f"{base}/title", {"title": "改名"}),
                   (f"{base}/reviewers", {}), (f"{base}/reviewers", {"reviewers": []}), (f"{base}/attach", {"ext": "x", "data": "!"}), (f"{base}/attach", {"ext": "exe", "data": PNG}),
                   (f"{base}/attach", {"ext": "png", "data": PNG}), (f"{base}/timeline", {}), (f"{base}/timeline", {"ops": [{"op": "add", "title": "t"}]}),

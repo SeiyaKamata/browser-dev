@@ -1,4 +1,5 @@
 import json, os, sys, threading, time
+import uuid as uuidlib
 
 interrupted = threading.Event()
 decisions = {}
@@ -7,7 +8,25 @@ active = {"sleep": False}
 out_lock = threading.Lock()
 
 
+def flag(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
+
+
+# 試験が HOME を差し替えたときだけ、本物と同じ場所に記録を残す
+def remember(event):
+    if not os.environ.get("FAKE_TRANSCRIPT"):
+        return
+    folder = os.path.expanduser("~/.claude/projects/fake")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, (flag("--resume") or flag("--session-id")) + ".jsonl"), "a") as f:
+        f.write(json.dumps(event, ensure_ascii=False) + "\n")
+
+
 def emit(event):
+    if event.get("type") == "assistant":
+        event = {**event, "uuid": str(uuidlib.uuid4())}
+    if event.get("type") in ("user", "assistant") or event.get("subtype") == "compact_boundary":
+        remember(event)
     with out_lock:
         print(json.dumps(event, ensure_ascii=False), flush=True)
 
@@ -36,6 +55,8 @@ def answer(uuid, text):
         for step in ("/x/a.py", "/x/b.py", "/x/c.py"):
             emit({"type": "assistant", "message": {"content": [{"type": "text", "text": "設定を読みます"}, {"type": "tool_use", "name": "Read", "input": {"file_path": step, "description": "設定ファイルを読む " + step}}], "usage": {"input_tokens": 10}}})
             time.sleep(1.5)
+    if text.startswith("COMPACT"):
+        emit({"type": "system", "subtype": "compact_boundary", "compact_metadata": {"trigger": "manual"}})
     if text.startswith("CRASH"):
         os._exit(3)
     if text.startswith("PERM"):
@@ -53,6 +74,12 @@ def answer(uuid, text):
         time.sleep(2)
         emit({"type": "result", "is_error": False, "result": "続きが終わりました", "origin": {}})
 
+
+if os.environ.get("FAKE_TRANSCRIPT"):
+    with open(os.path.expanduser("~/argv.log"), "a") as f:
+        f.write(json.dumps({"argv": sys.argv[1:], "checkpoint": os.environ.get("CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING")}) + "\n")
+if "--rewind-files" in sys.argv:
+    sys.exit(1 if os.path.exists(os.path.expanduser("~/rewind-fails")) else 0)
 
 emit({"type": "system", "subtype": "init", "skills": ["a", "b"]})
 for line in sys.stdin:

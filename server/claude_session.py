@@ -9,6 +9,7 @@ import threading
 import time
 import uuid
 
+import rewind
 from comment_store import cancel_queued, pending_comments, reply, set_status, thread_of, write_json_atomic
 from runtime import BIN_DIR, CFG, CHAT_THREAD, EFFORTS, HUB, MODELS, MODEL_FILE, PLUGIN_DIR, SETTINGS, log
 
@@ -82,6 +83,9 @@ class Work:
         self.injected = {}
         self.absorbed = set()
         self.auto = False
+        self.sid = ""
+        self.fresh = False
+        self.last_uuid = None
 
     def settings(self):
         try:
@@ -220,6 +224,10 @@ class Work:
         if others and not self.alive():
             raise RuntimeError(f"同じセッション番号の別のプロセスが動いています: {others}")
         cfg = self.settings()
+        self.sid = sid
+        self.fresh = not transcript_exists(sid)
+        self.last_uuid = None
+        resume_at = rewind.load(self.folder).get("resume_at") if not self.fresh else None
         args = list(CFG.claude_cmd) + [
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--replay-user-messages",
@@ -229,13 +237,15 @@ class Work:
             "--permission-prompt-tool", "stdio",
             "--allowedTools", " ".join(filter(None, [cfg.get("allowed_tools", ""), "Bash(bdev-request *)"])),
         ] + list(cfg.get("args", []))
+        if resume_at:
+            args += ["--resume-session-at", resume_at]
         self.applied_model = read_model(self.folder)
         if self.applied_model[0]:
             args += ["--model", self.applied_model[0]]
         if self.applied_model[1]:
             args += ["--effort", self.applied_model[1]]
         env = dict(os.environ)
-        env.update(CLAUDE_WORK_DIR=self.folder, CLAUDE_WORK_ROOT=CFG.work_root, PATH=os.pathsep.join([str(BIN_DIR), env.get("PATH", "")]))
+        env.update(rewind.CHECKPOINT_ENV, CLAUDE_WORK_DIR=self.folder, CLAUDE_WORK_ROOT=CFG.work_root, PATH=os.pathsep.join([str(BIN_DIR), env.get("PATH", "")]))
         errlog = open(os.path.join(self.folder, ".headless.log"), "ab")
         self.proc = subprocess.Popen(
             args, cwd=CFG.cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errlog,
@@ -299,6 +309,14 @@ class Work:
     def track_usage(self, event):
         kind = event.get("type")
         root = CFG.work_root
+        if not event.get("parent_tool_use_id"):
+            if kind == "system" and event.get("subtype") == "compact_boundary":
+                self.last_uuid = None
+                rewind.compacted(self.folder)
+            elif kind == "assistant" and event.get("uuid"):
+                self.last_uuid = event["uuid"]
+            elif kind == "result" and self.last_uuid:
+                rewind.update(self.folder, sid=self.sid, last=self.last_uuid)
         if kind == "system" and event.get("subtype") == "init" and event.get("skills"):
             write_json_atomic(os.path.join(root, ".skills.json"), {"skills": sorted(event["skills"]), "updated": time.time()})
         elif kind == "rate_limit_event":
@@ -370,7 +388,7 @@ class Work:
         self.auto = False
         self.publish_state()
 
-    def turn(self, text, thread=CHAT_THREAD):
+    def turn(self, text, thread=CHAT_THREAD, created=None):
         while True:
             try:
                 self.events.get_nowait()
@@ -378,6 +396,11 @@ class Work:
                 break
         mine = str(uuid.uuid4())
         self.sent[mine] = thread
+        first, self.fresh = self.fresh, False
+        try:
+            rewind.record(self.folder, created, self.sid, mine, first)
+        except (OSError, ValueError) as e:
+            log(self.name, "戻り先の記録に失敗", e)
         message = {"type": "user", "uuid": mine, "message": {"role": "user", "content": [{"type": "text", "text": text}]}}
         with self.stdin_lock:
             self.proc.stdin.write(json.dumps(message, ensure_ascii=False) + "\n")
@@ -405,6 +428,9 @@ class Work:
             kind = event.get("type")
             if kind == "user" and event.get("uuid") == mine:
                 accepted = True
+                # 1 通届くと、戻した状態が claude の記録に残る
+                if rewind.load(self.folder).get("resume_at"):
+                    rewind.update(self.folder, resume_at=None)
             elif kind == "assistant" and accepted and not event.get("parent_tool_use_id"):
                 blocks = (event.get("message") or {}).get("content") or []
                 piece = "\n".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text").strip()
@@ -499,7 +525,7 @@ class Work:
                     self.working_since = time.time()
                     self.progress = []
                     self.publish_state()
-                    answer, threads = self.turn(turn_text(thread, [c["text"] for c in group]), thread)
+                    answer, threads = self.turn(turn_text(thread, [c["text"] for c in group]), thread, group[0].get("created"))
                     sent |= {created for uid, created in self.injected.items() if uid in self.absorbed}
                     set_status(self.folder, sent, "answered")
                     for t in threads:
@@ -511,6 +537,10 @@ class Work:
                 except Exception as e:
                     log(self.name, "失敗", e)
                     self.stop()
+                    # 指定が通らないまま残すと、以後ずっと起動に失敗する
+                    if rewind.load(self.folder).get("resume_at"):
+                        rewind.update(self.folder, resume_at=None, last=None)
+                        e = f"{e}。会話を戻せなかったので、claude は取り消した分を覚えています"
                     set_status(self.folder, sent, "answered")
                     reply(self.folder, f"画面なしの Claude が失敗しました: {e}", thread, to=group[0].get("created"))
                 self.injectable = False

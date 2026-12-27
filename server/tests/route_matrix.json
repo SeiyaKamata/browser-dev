@@ -735,385 +735,417 @@
 "result"
 ]
 ],
-"077 artifacts POST /api/works/20260101_0000_x_task/model {}": [
+"077 artifacts POST /api/works/20260101_0000_x_task/rewind {}": [
 403,
 "ui only"
 ],
-"077 app POST /api/works/20260101_0000_x_task/model {}": [
+"077 app POST /api/works/20260101_0000_x_task/rewind {}": [
+400,
+"created and files required"
+],
+"078 artifacts POST /api/works/20260101_0000_x_task/rewind {\"created\": \"none\", \"files\": false}": [
+403,
+"ui only"
+],
+"078 app POST /api/works/20260101_0000_x_task/rewind {\"created\": \"none\", \"files\": false}": [
+409,
+"このメッセージには戻れません"
+],
+"079 artifacts POST /api/works/20260101_0000_x_task/model {}": [
+403,
+"ui only"
+],
+"079 app POST /api/works/20260101_0000_x_task/model {}": [
 200,
 [
 "effort",
 "model"
 ]
 ],
-"078 artifacts POST /api/works/20260101_0000_x_task/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
+"080 artifacts POST /api/works/20260101_0000_x_task/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
 403,
 "ui only"
 ],
-"078 app POST /api/works/20260101_0000_x_task/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
+"080 app POST /api/works/20260101_0000_x_task/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
 200,
 [
 "effort",
 "model"
 ]
 ],
-"079 artifacts POST /api/works/20260101_0000_x_task/title {}": [
+"081 artifacts POST /api/works/20260101_0000_x_task/title {}": [
 403,
 "ui only"
 ],
-"079 app POST /api/works/20260101_0000_x_task/title {}": [
+"081 app POST /api/works/20260101_0000_x_task/title {}": [
 400,
 "title required"
 ],
-"080 artifacts POST /api/works/20260101_0000_x_task/title {\"title\": \"改名\"}": [
+"082 artifacts POST /api/works/20260101_0000_x_task/title {\"title\": \"改名\"}": [
 403,
 "ui only"
 ],
-"080 app POST /api/works/20260101_0000_x_task/title {\"title\": \"改名\"}": [
+"082 app POST /api/works/20260101_0000_x_task/title {\"title\": \"改名\"}": [
 200,
 [
 "title"
 ]
 ],
-"081 artifacts POST /api/works/20260101_0000_x_task/reviewers {}": [
+"083 artifacts POST /api/works/20260101_0000_x_task/reviewers {}": [
 400,
 "reviewers required"
 ],
-"081 app POST /api/works/20260101_0000_x_task/reviewers {}": [
+"083 app POST /api/works/20260101_0000_x_task/reviewers {}": [
 400,
 "reviewers required"
 ],
-"082 artifacts POST /api/works/20260101_0000_x_task/reviewers {\"reviewers\": []}": [
+"084 artifacts POST /api/works/20260101_0000_x_task/reviewers {\"reviewers\": []}": [
 200,
 [
 "reviewers"
 ]
 ],
-"082 app POST /api/works/20260101_0000_x_task/reviewers {\"reviewers\": []}": [
+"084 app POST /api/works/20260101_0000_x_task/reviewers {\"reviewers\": []}": [
 200,
 [
 "reviewers"
 ]
 ],
-"083 artifacts POST /api/works/20260101_0000_x_task/attach {\"ext\": \"x\", \"data\": \"!\"}": [
+"085 artifacts POST /api/works/20260101_0000_x_task/attach {\"ext\": \"x\", \"data\": \"!\"}": [
 400,
 "bad data"
 ],
-"083 app POST /api/works/20260101_0000_x_task/attach {\"ext\": \"x\", \"data\": \"!\"}": [
+"085 app POST /api/works/20260101_0000_x_task/attach {\"ext\": \"x\", \"data\": \"!\"}": [
 400,
 "bad data"
 ],
-"084 artifacts POST /api/works/20260101_0000_x_task/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
+"086 artifacts POST /api/works/20260101_0000_x_task/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
 400,
 "bad image"
 ],
-"084 app POST /api/works/20260101_0000_x_task/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
+"086 app POST /api/works/20260101_0000_x_task/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
 400,
 "bad image"
 ],
-"085 artifacts POST /api/works/20260101_0000_x_task/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
+"087 artifacts POST /api/works/20260101_0000_x_task/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
 200,
 [
 "path"
 ]
 ],
-"085 app POST /api/works/20260101_0000_x_task/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
+"087 app POST /api/works/20260101_0000_x_task/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
 200,
 [
 "path"
 ]
 ],
-"086 artifacts POST /api/works/20260101_0000_x_task/timeline {}": [
+"088 artifacts POST /api/works/20260101_0000_x_task/timeline {}": [
 400,
 "ops は 1 件から 100 件の配列です"
 ],
-"086 app POST /api/works/20260101_0000_x_task/timeline {}": [
+"088 app POST /api/works/20260101_0000_x_task/timeline {}": [
 400,
 "ops は 1 件から 100 件の配列です"
 ],
-"087 artifacts POST /api/works/20260101_0000_x_task/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
+"089 artifacts POST /api/works/20260101_0000_x_task/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
 200,
 [
 "results",
 "rev"
 ]
 ],
-"087 app POST /api/works/20260101_0000_x_task/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
+"089 app POST /api/works/20260101_0000_x_task/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
 200,
 [
 "results",
 "rev"
 ]
 ],
-"088 artifacts POST /api/works/20260101_0000_x_task/archive {}": [
+"090 artifacts POST /api/works/20260101_0000_x_task/archive {}": [
 400,
 "names は html のファイル名の配列です"
 ],
-"088 app POST /api/works/20260101_0000_x_task/archive {}": [
+"090 app POST /api/works/20260101_0000_x_task/archive {}": [
 400,
 "names は html のファイル名の配列です"
 ],
-"089 artifacts POST /api/works/20260101_0000_x_task/prs/watch {}": [
+"091 artifacts POST /api/works/20260101_0000_x_task/prs/watch {}": [
 400,
 "bad request"
 ],
-"089 app POST /api/works/20260101_0000_x_task/prs/watch {}": [
+"091 app POST /api/works/20260101_0000_x_task/prs/watch {}": [
 400,
 "bad request"
 ],
-"090 artifacts POST /api/works/20260101_0000_x_task/prs/add {}": [
+"092 artifacts POST /api/works/20260101_0000_x_task/prs/add {}": [
 400,
 "bad request"
 ],
-"090 app POST /api/works/20260101_0000_x_task/prs/add {}": [
+"092 app POST /api/works/20260101_0000_x_task/prs/add {}": [
 400,
 "bad request"
 ],
-"091 artifacts POST /api/works/20260101_0000_x_task/prs/act {}": [
+"093 artifacts POST /api/works/20260101_0000_x_task/prs/act {}": [
 400,
 "bad request"
 ],
-"091 app POST /api/works/20260101_0000_x_task/prs/act {}": [
+"093 app POST /api/works/20260101_0000_x_task/prs/act {}": [
 400,
 "bad request"
 ],
-"092 artifacts POST /api/works/20260101_0000_x_task/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
+"094 artifacts POST /api/works/20260101_0000_x_task/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
 400,
 "bad request"
 ],
-"092 app POST /api/works/20260101_0000_x_task/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
+"094 app POST /api/works/20260101_0000_x_task/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
 400,
 "bad request"
 ],
-"093 artifacts POST /api/works/20260101_0000_x_task/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
+"095 artifacts POST /api/works/20260101_0000_x_task/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
 400,
 "bad request"
 ],
-"093 app POST /api/works/20260101_0000_x_task/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
+"095 app POST /api/works/20260101_0000_x_task/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
 400,
 "bad request"
 ],
-"094 artifacts POST /api/works/20260101_0000_x_task/nope {}": [
+"096 artifacts POST /api/works/20260101_0000_x_task/nope {}": [
 403,
 "ui only"
 ],
-"094 app POST /api/works/20260101_0000_x_task/nope {}": [
+"096 app POST /api/works/20260101_0000_x_task/nope {}": [
 404,
 "not found"
 ],
-"095 artifacts POST /api/works/20990101_0000_x_none/comments {}": [
+"097 artifacts POST /api/works/20990101_0000_x_none/comments {}": [
 404,
 "unknown work"
 ],
-"095 app POST /api/works/20990101_0000_x_none/comments {}": [
+"097 app POST /api/works/20990101_0000_x_none/comments {}": [
 404,
 "unknown work"
 ],
-"096 artifacts POST /api/works/20990101_0000_x_none/cancel {}": [
+"098 artifacts POST /api/works/20990101_0000_x_none/cancel {}": [
 404,
 "unknown work"
 ],
-"096 app POST /api/works/20990101_0000_x_none/cancel {}": [
+"098 app POST /api/works/20990101_0000_x_none/cancel {}": [
 404,
 "unknown work"
 ],
-"097 artifacts POST /api/works/20990101_0000_x_none/cancel {\"created\": \"none\"}": [
+"099 artifacts POST /api/works/20990101_0000_x_none/cancel {\"created\": \"none\"}": [
 404,
 "unknown work"
 ],
-"097 app POST /api/works/20990101_0000_x_none/cancel {\"created\": \"none\"}": [
+"099 app POST /api/works/20990101_0000_x_none/cancel {\"created\": \"none\"}": [
 404,
 "unknown work"
 ],
-"098 artifacts POST /api/works/20990101_0000_x_none/send-now {}": [
+"100 artifacts POST /api/works/20990101_0000_x_none/send-now {}": [
 404,
 "unknown work"
 ],
-"098 app POST /api/works/20990101_0000_x_none/send-now {}": [
+"100 app POST /api/works/20990101_0000_x_none/send-now {}": [
 404,
 "unknown work"
 ],
-"099 artifacts POST /api/works/20990101_0000_x_none/send-now {\"created\": \"none\"}": [
+"101 artifacts POST /api/works/20990101_0000_x_none/send-now {\"created\": \"none\"}": [
 404,
 "unknown work"
 ],
-"099 app POST /api/works/20990101_0000_x_none/send-now {\"created\": \"none\"}": [
+"101 app POST /api/works/20990101_0000_x_none/send-now {\"created\": \"none\"}": [
 404,
 "unknown work"
 ],
-"100 artifacts POST /api/works/20990101_0000_x_none/permission {}": [
+"102 artifacts POST /api/works/20990101_0000_x_none/permission {}": [
 404,
 "unknown work"
 ],
-"100 app POST /api/works/20990101_0000_x_none/permission {}": [
+"102 app POST /api/works/20990101_0000_x_none/permission {}": [
 404,
 "unknown work"
 ],
-"101 artifacts POST /api/works/20990101_0000_x_none/permission {\"id\": \"none\", \"allow\": true}": [
+"103 artifacts POST /api/works/20990101_0000_x_none/permission {\"id\": \"none\", \"allow\": true}": [
 404,
 "unknown work"
 ],
-"101 app POST /api/works/20990101_0000_x_none/permission {\"id\": \"none\", \"allow\": true}": [
+"103 app POST /api/works/20990101_0000_x_none/permission {\"id\": \"none\", \"allow\": true}": [
 404,
 "unknown work"
 ],
-"102 artifacts POST /api/works/20990101_0000_x_none/interrupt {}": [
+"104 artifacts POST /api/works/20990101_0000_x_none/interrupt {}": [
 404,
 "unknown work"
 ],
-"102 app POST /api/works/20990101_0000_x_none/interrupt {}": [
+"104 app POST /api/works/20990101_0000_x_none/interrupt {}": [
 404,
 "unknown work"
 ],
-"103 artifacts POST /api/works/20990101_0000_x_none/model {}": [
+"105 artifacts POST /api/works/20990101_0000_x_none/rewind {}": [
 404,
 "unknown work"
 ],
-"103 app POST /api/works/20990101_0000_x_none/model {}": [
+"105 app POST /api/works/20990101_0000_x_none/rewind {}": [
 404,
 "unknown work"
 ],
-"104 artifacts POST /api/works/20990101_0000_x_none/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
+"106 artifacts POST /api/works/20990101_0000_x_none/rewind {\"created\": \"none\", \"files\": false}": [
 404,
 "unknown work"
 ],
-"104 app POST /api/works/20990101_0000_x_none/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
+"106 app POST /api/works/20990101_0000_x_none/rewind {\"created\": \"none\", \"files\": false}": [
 404,
 "unknown work"
 ],
-"105 artifacts POST /api/works/20990101_0000_x_none/title {}": [
+"107 artifacts POST /api/works/20990101_0000_x_none/model {}": [
 404,
 "unknown work"
 ],
-"105 app POST /api/works/20990101_0000_x_none/title {}": [
+"107 app POST /api/works/20990101_0000_x_none/model {}": [
 404,
 "unknown work"
 ],
-"106 artifacts POST /api/works/20990101_0000_x_none/title {\"title\": \"改名\"}": [
+"108 artifacts POST /api/works/20990101_0000_x_none/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
 404,
 "unknown work"
 ],
-"106 app POST /api/works/20990101_0000_x_none/title {\"title\": \"改名\"}": [
+"108 app POST /api/works/20990101_0000_x_none/model {\"model\": \"haiku\", \"effort\": \"low\"}": [
 404,
 "unknown work"
 ],
-"107 artifacts POST /api/works/20990101_0000_x_none/reviewers {}": [
+"109 artifacts POST /api/works/20990101_0000_x_none/title {}": [
 404,
 "unknown work"
 ],
-"107 app POST /api/works/20990101_0000_x_none/reviewers {}": [
+"109 app POST /api/works/20990101_0000_x_none/title {}": [
 404,
 "unknown work"
 ],
-"108 artifacts POST /api/works/20990101_0000_x_none/reviewers {\"reviewers\": []}": [
+"110 artifacts POST /api/works/20990101_0000_x_none/title {\"title\": \"改名\"}": [
 404,
 "unknown work"
 ],
-"108 app POST /api/works/20990101_0000_x_none/reviewers {\"reviewers\": []}": [
+"110 app POST /api/works/20990101_0000_x_none/title {\"title\": \"改名\"}": [
 404,
 "unknown work"
 ],
-"109 artifacts POST /api/works/20990101_0000_x_none/attach {\"ext\": \"x\", \"data\": \"!\"}": [
+"111 artifacts POST /api/works/20990101_0000_x_none/reviewers {}": [
 404,
 "unknown work"
 ],
-"109 app POST /api/works/20990101_0000_x_none/attach {\"ext\": \"x\", \"data\": \"!\"}": [
+"111 app POST /api/works/20990101_0000_x_none/reviewers {}": [
 404,
 "unknown work"
 ],
-"110 artifacts POST /api/works/20990101_0000_x_none/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
+"112 artifacts POST /api/works/20990101_0000_x_none/reviewers {\"reviewers\": []}": [
 404,
 "unknown work"
 ],
-"110 app POST /api/works/20990101_0000_x_none/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
+"112 app POST /api/works/20990101_0000_x_none/reviewers {\"reviewers\": []}": [
 404,
 "unknown work"
 ],
-"111 artifacts POST /api/works/20990101_0000_x_none/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
+"113 artifacts POST /api/works/20990101_0000_x_none/attach {\"ext\": \"x\", \"data\": \"!\"}": [
 404,
 "unknown work"
 ],
-"111 app POST /api/works/20990101_0000_x_none/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
+"113 app POST /api/works/20990101_0000_x_none/attach {\"ext\": \"x\", \"data\": \"!\"}": [
 404,
 "unknown work"
 ],
-"112 artifacts POST /api/works/20990101_0000_x_none/timeline {}": [
+"114 artifacts POST /api/works/20990101_0000_x_none/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
 404,
 "unknown work"
 ],
-"112 app POST /api/works/20990101_0000_x_none/timeline {}": [
+"114 app POST /api/works/20990101_0000_x_none/attach {\"ext\": \"exe\", \"data\": \"iVBORw0KGgo=\"}": [
 404,
 "unknown work"
 ],
-"113 artifacts POST /api/works/20990101_0000_x_none/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
+"115 artifacts POST /api/works/20990101_0000_x_none/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
 404,
 "unknown work"
 ],
-"113 app POST /api/works/20990101_0000_x_none/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
+"115 app POST /api/works/20990101_0000_x_none/attach {\"ext\": \"png\", \"data\": \"iVBORw0KGgo=\"}": [
 404,
 "unknown work"
 ],
-"114 artifacts POST /api/works/20990101_0000_x_none/archive {}": [
+"116 artifacts POST /api/works/20990101_0000_x_none/timeline {}": [
 404,
 "unknown work"
 ],
-"114 app POST /api/works/20990101_0000_x_none/archive {}": [
+"116 app POST /api/works/20990101_0000_x_none/timeline {}": [
 404,
 "unknown work"
 ],
-"115 artifacts POST /api/works/20990101_0000_x_none/prs/watch {}": [
+"117 artifacts POST /api/works/20990101_0000_x_none/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
 404,
 "unknown work"
 ],
-"115 app POST /api/works/20990101_0000_x_none/prs/watch {}": [
+"117 app POST /api/works/20990101_0000_x_none/timeline {\"ops\": [{\"op\": \"add\", \"title\": \"t\"}]}": [
 404,
 "unknown work"
 ],
-"116 artifacts POST /api/works/20990101_0000_x_none/prs/add {}": [
+"118 artifacts POST /api/works/20990101_0000_x_none/archive {}": [
 404,
 "unknown work"
 ],
-"116 app POST /api/works/20990101_0000_x_none/prs/add {}": [
+"118 app POST /api/works/20990101_0000_x_none/archive {}": [
 404,
 "unknown work"
 ],
-"117 artifacts POST /api/works/20990101_0000_x_none/prs/act {}": [
+"119 artifacts POST /api/works/20990101_0000_x_none/prs/watch {}": [
 404,
 "unknown work"
 ],
-"117 app POST /api/works/20990101_0000_x_none/prs/act {}": [
+"119 app POST /api/works/20990101_0000_x_none/prs/watch {}": [
 404,
 "unknown work"
 ],
-"118 artifacts POST /api/works/20990101_0000_x_none/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
+"120 artifacts POST /api/works/20990101_0000_x_none/prs/add {}": [
 404,
 "unknown work"
 ],
-"118 app POST /api/works/20990101_0000_x_none/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
+"120 app POST /api/works/20990101_0000_x_none/prs/add {}": [
 404,
 "unknown work"
 ],
-"119 artifacts POST /api/works/20990101_0000_x_none/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
+"121 artifacts POST /api/works/20990101_0000_x_none/prs/act {}": [
 404,
 "unknown work"
 ],
-"119 app POST /api/works/20990101_0000_x_none/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
+"121 app POST /api/works/20990101_0000_x_none/prs/act {}": [
 404,
 "unknown work"
 ],
-"120 artifacts POST /api/works/20990101_0000_x_none/nope {}": [
+"122 artifacts POST /api/works/20990101_0000_x_none/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
+404,
+"unknown work"
+],
+"122 app POST /api/works/20990101_0000_x_none/prs/act {\"repo\": \"o/r\", \"number\": 1, \"action\": \"x\"}": [
+404,
+"unknown work"
+],
+"123 artifacts POST /api/works/20990101_0000_x_none/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
+404,
+"unknown work"
+],
+"123 app POST /api/works/20990101_0000_x_none/prs/watch {\"repo\": \"o/r\", \"number\": 1}": [
+404,
+"unknown work"
+],
+"124 artifacts POST /api/works/20990101_0000_x_none/nope {}": [
 403,
 "ui only"
 ],
-"120 app POST /api/works/20990101_0000_x_none/nope {}": [
+"124 app POST /api/works/20990101_0000_x_none/nope {}": [
 404,
 "not found"
 ],
-"121 artifacts POST /api/drain {}": [
+"125 artifacts POST /api/drain {}": [
 403,
 "ui only"
 ],
-"121 app POST /api/drain {}": [
+"125 app POST /api/drain {}": [
 200,
 [
 "busy",

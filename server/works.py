@@ -5,6 +5,7 @@ import os
 import threading
 import time
 
+import rewind
 from claude_session import Work, progress_entries, read_model, sid_running
 from comment_store import append_comment, cancel_queued, pending_comments, read_comments, set_status, write_comments, write_json_atomic
 from runtime import CFG, CHAT_THREAD, EFFORTS, HUB, MODELS, MODEL_FILE, log
@@ -63,6 +64,18 @@ class Manager:
         elif work.alive() and work.bg_count <= 0 and time.time() - work.last_active > CFG.idle_stop:
             log(work.name, "使われていないので止める")
             work.stop()
+
+    def rewind(self, folder, created, files):
+        work = self.work(folder)
+        with self.lock:
+            if self.draining or work.busy or work.running() or work.background():
+                raise rewind.RewindError(409, "作業中は戻せません")
+            work.busy = True
+        try:
+            return rewind.rewind(work, created, files)
+        finally:
+            work.busy = False
+            work.publish_state()
 
     def kick(self, name):
         folder = self.resolve(name)

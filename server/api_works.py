@@ -7,10 +7,11 @@ import threading
 import time
 
 import archive
+import rewind
 import timeline
 import works
 
-WORK_API = re.compile(r"^/api/works/([^/]+)/(comments|interrupt|cancel|send-now|permission)$")
+WORK_API = re.compile(r"^/api/works/([^/]+)/(comments|interrupt|cancel|send-now|permission|rewind)$")
 WORK_EXTRA = re.compile(r"^/api/works/([^/]+)/(model|title|reviewers|attach|timeline|archive)(?:/([A-Za-z0-9_-]{1,64}))?$")
 MAX_ATTACH = 15 * 1024 * 1024
 IMAGE_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
@@ -42,6 +43,22 @@ class WorkRoutes:
             result = self.manager.work(folder).send_now(created)
             self.audit("send-now", work=m.group(1), result=result)
             return self.send_json(200 if result == "sent" else 409, {"ok": result == "sent", "result": result})
+        if m.group(2) == "rewind":
+            if self.scope != "app":
+                self.audit("reject", why="scope", path=path)
+                return self.send_json(403, {"error": "ui only"})
+            created, files = body.get("created"), body.get("files")
+            if not isinstance(created, str) or not created or not isinstance(files, bool):
+                return self.send_json(400, {"error": "created and files required"})
+            try:
+                text = self.manager.rewind(folder, created, files)
+            except rewind.RewindError as e:
+                self.audit("rewind", work=m.group(1), files=files, error=e.message)
+                return self.send_json(e.status, {"error": e.message})
+            except (OSError, ValueError) as e:
+                return self.send_json(500, {"error": f"戻せませんでした: {e}"})
+            self.audit("rewind", work=m.group(1), files=files)
+            return self.send_json(200, {"text": text})
         if m.group(2) == "permission":
             if self.scope != "app":
                 self.audit("reject", why="scope", path=path)
