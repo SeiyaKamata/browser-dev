@@ -7,6 +7,7 @@ import { createMobileSheet } from "./mobile-sheet.js";
 import { createModelPicker } from "./model-picker.js";
 import { drawPermission } from "./permission-card.js";
 import { createRequests } from "./requests.js";
+import { askRewind } from "../rewind.js";
 import { createStore } from "../store.js";
 import { firstShown, pendingNodes, renderThread, tickWorking, workingNode } from "../thread.js";
 import { state } from "./model.js";
@@ -121,7 +122,7 @@ export function createWorkView(main, { openList }) {
 
     let unread = unreadFrom;
     const draw = () => {
-      const mine = store.comments.filter((m) => m.file === CHAT.file && m.quote === CHAT.quote);
+      const mine = store.comments.filter((m) => m.file === CHAT.file && m.quote === CHAT.quote && !m.rewound);
       const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
       const keepTop = log.scrollTop;
       const focused = document.activeElement;
@@ -134,6 +135,24 @@ export function createWorkView(main, { openList }) {
       log.scrollTop = stick ? log.scrollHeight : keepTop;
       composer.setBusy(store.processing.size > 0);
       meter.draw(store.activity);
+    };
+    store.onRewind = async (m) => {
+      const choice = await askRewind();
+      if (!choice) return;
+      let result;
+      try {
+        result = await store.rewind(m.created, choice === "files");
+      } catch (e) {
+        alert(`戻せませんでした: ${e.message}`);
+        return;
+      }
+      if (turn !== renders) return;
+      area.value = [result.text, area.value].filter(Boolean).join("\n");
+      fit();
+      hidden = null;
+      await store.refresh();
+      log.scrollTop = log.scrollHeight;
+      composer.focus();
     };
     store.subscribe(draw);
     c.ticker = setInterval(() => tickWorking(log), 1000);

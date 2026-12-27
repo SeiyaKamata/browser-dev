@@ -30,6 +30,7 @@ export const api = {
   addComment: (name, entry) => call("POST", `${work(name)}/comments`, entry),
   permission: (name, id, allow) => call("POST", `${work(name)}/permission`, { id, allow }),
   cancel: (name, created) => call("POST", `${work(name)}/cancel`, { created }),
+  rewind: (name, created, files) => call("POST", `${work(name)}/rewind`, { created, files }),
   sendNow: (name, created) => call("POST", `${work(name)}/send-now`, { created }),
   model: (name) => call("GET", `${work(name)}/model`),
   setTitle: (name, title) => call("POST", `${work(name)}/title`, { title }),

@@ -46,6 +46,13 @@ function copyButton(text) {
   return button;
 }
 
+function rewindButton(m, store) {
+  const button = el("button", { className: "msgcopy msgrewind", type: "button", title: "このメッセージの前まで戻す", ariaLabel: "ここまで戻す" });
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
+  button.addEventListener("click", () => store.onRewind(m));
+  return button;
+}
+
 function actRow(m, latest, claude, button, extra) {
   const text = formatTime(m.created);
   const children = [copyButton(m.text), text && el("time", { className: "mtime", dateTime: m.created, textContent: text }), extra, button].filter(Boolean);
@@ -91,7 +98,9 @@ export function messageNode(m, store, latest = false) {
       }
     });
   }
-  return el("div", { className: "mrow" }, [node, actRow(m, false, false, button, sendNowButton)]);
+  const row = actRow(m, false, false, button, sendNowButton);
+  if (m.rewindable && store.onRewind && !store.working) row.append(rewindButton(m, store));
+  return el("div", { className: "mrow" }, [node, row]);
 }
 
 function groupByPrompt(list) {

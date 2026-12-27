@@ -32,6 +32,7 @@
   :root:root dialog.newwork { margin: calc(56px + env(safe-area-inset-top)) auto auto; }
   :root:root dialog.newwork input { height: 40px; font-size: 16px; }
   :root:root dialog.newwork .k-btn { height: 40px; }
+  :root:root dialog.rewinddlg .dlgbtns { flex-direction: column-reverse; align-items: stretch; }
 
   :root:root #side .top .row { display: none; }
   :root:root .card { min-height: 52px; padding: 8px 12px; }

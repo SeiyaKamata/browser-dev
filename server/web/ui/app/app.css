@@ -199,3 +199,5 @@ body.resizing { cursor: col-resize; user-select: none; }
 body.resizing iframe { pointer-events: none; }
 
 .ghead .gunread { margin-left: 10px; }
+dialog.rewinddlg p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+dialog.rewinddlg .dlgbtns { flex-wrap: wrap; margin-top: 16px; }

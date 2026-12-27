@@ -59,6 +59,7 @@ export function createStore(ctx) {
     },
     cancel: (created) => api.cancel(ctx.work, created),
     sendNow: (created) => api.sendNow(ctx.work, created),
+    rewind: (created, files) => api.rewind(ctx.work, created, files),
     async start() {
       await refresh();
       // 最初の読み込み中に stop されたら、後から購読やタイマーを始めない
