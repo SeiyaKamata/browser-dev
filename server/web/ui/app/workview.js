@@ -128,7 +128,6 @@ export function createWorkView(main, { openList }) {
     await store.start();
     if (turn !== renders) return;
     requests.refresh();
-    draw();
     log.scrollTop = log.scrollHeight;
 
     area.addEventListener("input", () => {
