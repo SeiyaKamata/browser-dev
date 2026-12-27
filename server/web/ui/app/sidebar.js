@@ -87,6 +87,13 @@ function askNewWork(onCreated) {
   const close = () => { dlg.close(); dlg.remove(); };
   cancel.addEventListener("click", close);
   dlg.addEventListener("cancel", () => dlg.remove());
+  let downOutside = false;
+  const outside = (e) => {
+    const box = dlg.getBoundingClientRect();
+    return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
+  };
+  dlg.addEventListener("pointerdown", (e) => { downOutside = e.target === dlg && outside(e); });
+  dlg.addEventListener("click", (e) => { if (downOutside && e.target === dlg && outside(e)) close(); });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (e.submitter !== make || !title.value.trim()) return;
