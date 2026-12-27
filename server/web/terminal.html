@@ -283,10 +283,15 @@ document.body.classList.add(SHELL ? "shell" : "task");
     return s;
   }
 
-  function connect(s, sid) {
+  function connect(s, sid, replay) {
     s.sid = sid;
     s.es = new EventSource("/api/pty/" + sid + "/stream");
-    s.es.onmessage = function (e) { s.term.write(bytes(e.data)); };
+    s.es.onmessage = function (e) {
+      s.term.quiet = Boolean(replay);
+      s.term.write(bytes(e.data));
+      s.term.quiet = false;
+      replay = false;
+    };
     s.es.addEventListener("exit", function (e) {
       s.es.close();
       s.exited = true;
@@ -318,6 +323,18 @@ document.body.classList.add(SHELL ? "shell" : "task");
       if (!r.ok) { fail(s, "開始できませんでした。" + (r.body.error || "")); return; }
       connect(s, r.body.session);
     }).catch(function (e) { fail(s, "開始できませんでした。" + e.message); });
+  }
+  // ページを読み込み直すたびに新しく開くと、前の端末が残って上限に達する
+  function resumeShells() {
+    api("/api/pty/shells").then(function (r) {
+      var ids = r.ok ? r.body.items : [];
+      ids.forEach(function (sid) {
+        var s = newSession("zsh");
+        connect(s, sid, true);
+        api("/api/pty/" + sid + "/resize", { cols: s.term.cols, rows: s.term.rows });
+      });
+      if (!ids.length) startShell();
+    }).catch(startShell);
   }
   newshell.onclick = startShell;
   newshell.hidden = !SHELL;
@@ -511,7 +528,7 @@ document.body.classList.add(SHELL ? "shell" : "task");
   }
 
   function start() {
-    if (SHELL) { startShell(); return; }
+    if (SHELL) { resumeShells(); return; }
     loadQueue();
     loadHistory();
     loadPresets();

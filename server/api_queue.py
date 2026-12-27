@@ -18,6 +18,8 @@ class QueueRoutes:
         if stream:
             self.stream_pty(stream.group(1))
             return True
+        if path == "/api/pty/shells":
+            return self.send_json(200, {"items": self.sessions.shells()}) or True
 
         if path in ("/api/queue", "/api/queue/log", "/api/queue/history", "/api/queue/presets"):
             if self.queue is None:

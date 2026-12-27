@@ -128,6 +128,11 @@
     this.host.textContent = "";
   };
 
+  // つなぎ直しで過去の出力を流す間は、問い合わせに答えない。答えが入力としてシェルに入るため
+  MiniTerm.prototype._reply = function (s) {
+    if (!this.dead && !this.quiet) this._onData(s);
+  };
+
   MiniTerm.prototype._send = function (s) {
     if (!this.dead) this._onData(s);
   };
@@ -453,11 +458,11 @@
         }
         break;
       case "n":
-        if (arg(0, 0) === 6) this._send("\x1b[" + (this.y + 1) + ";" + (this.x + 1) + "R");
-        else if (arg(0, 0) === 5) this._send("\x1b[0n");
+        if (arg(0, 0) === 6) this._reply("\x1b[" + (this.y + 1) + ";" + (this.x + 1) + "R");
+        else if (arg(0, 0) === 5) this._reply("\x1b[0n");
         break;
       case "c":
-        if (!priv) this._send("\x1b[?1;2c");
+        if (!priv) this._reply("\x1b[?1;2c");
         break;
       default:
     }

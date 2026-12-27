@@ -172,6 +172,10 @@ class Manager:
             self.sessions[session.id] = session
             return session
 
+    def shells(self):
+        with self.lock:
+            return [s.id for s in self.sessions.values() if s.persistent and not s.exited]
+
     def get(self, sid):
         session = self.sessions.get(sid) if isinstance(sid, str) else None
         if session is None:

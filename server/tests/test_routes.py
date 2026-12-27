@@ -19,7 +19,7 @@ PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n").decode()
 def requests(work):
     gets = ["/api/events-none", "/api/config", "/api/health", "/api/works", "/api/overview", "/api/usage", "/api/skills", "/api/board", "/api/prs",
             "/api/queue", "/api/queue/log?id=none", "/api/queue/history", "/api/queue/history?limit=x", "/api/queue/presets",
-            "/api/pty/none/stream", "/api/nope", "/nope"]
+            "/api/pty/none/stream", "/api/pty/shells", "/api/nope", "/nope"]
     for name in (work, "20990101_0000_x_none"):
         base = f"/api/works/{name}"
         gets += [base] + [f"{base}/{k}" for k in ("comments", "prs", "prs/candidates", "timeline", "reviewers", "reviewers/x", "model", "model/x", "title", "attach", "archive", "permission", "interrupt", "cancel", "send-now", "nope")]

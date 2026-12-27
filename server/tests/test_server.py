@@ -604,6 +604,8 @@ class Stage2Test(unittest.TestCase):
 
     def test_shell_session_takes_free_input(self):
         s, r = self.srv.req("POST", "/api/pty/shell", {"cols": 80, "rows": 24})
+        self.assertEqual(self.srv.req("GET", "/api/pty/shells")[1]["items"], [r["session"]])
+        self.assertEqual(self.srv.req("GET", "/api/pty/shells", host="artifacts")[0], 403)
         self.assertEqual(s, 200)
         sid = r["session"]
         s, _ = self.srv.req("POST", f"/api/pty/{sid}/input", {"data": "echo shell-$((20+22))\n"})
