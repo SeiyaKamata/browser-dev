@@ -127,6 +127,15 @@
 <div id="termarea" hidden>
   <div class="tabs" id="tabs"><button id="newshell" type="button" class="ghost small" title="新しい端末を開く" hidden>＋ 新しい端末</button></div>
   <div class="panes" id="panes"></div>
+  <div id="keys" hidden>
+    <button type="button" data-key="Escape">Esc</button>
+    <button type="button" data-key="Tab">Tab</button>
+    <button type="button" id="ctrlkey" aria-pressed="false">Ctrl</button>
+    <button type="button" data-key="ArrowLeft" aria-label="左">←</button>
+    <button type="button" data-key="ArrowUp" aria-label="上">↑</button>
+    <button type="button" data-key="ArrowDown" aria-label="下">↓</button>
+    <button type="button" data-key="ArrowRight" aria-label="右">→</button>
+  </div>
   <p class="tstate" id="termstate"></p>
 </div>
 
@@ -238,8 +247,23 @@ document.body.classList.add(SHELL ? "shell" : "task");
   function bytes(b64) { return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); }); }
   function running() { return sessions.filter(function (x) { return !x.exited; }).length; }
 
+  var keys = document.getElementById("keys");
+  var ctrlkey = document.getElementById("ctrlkey");
+  keys.hidden = !SHELL;
+  function showCtrl(on) { ctrlkey.setAttribute("aria-pressed", String(on)); }
+  // ボタンに入力先が移ると、ソフトウェアキーボードが閉じる
+  keys.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  keys.addEventListener("click", function (e) {
+    var button = e.target.closest("button");
+    if (!button || !active || !active.term || active.exited) return;
+    if (button === ctrlkey) active.term.setCtrl(!active.term.ctrl);
+    else active.term.press(button.dataset.key);
+    active.term.focus();
+  });
+
   function activate(s) {
     active = s;
+    showCtrl(Boolean(s && s.term && s.term.ctrl));
     sessions.forEach(function (x) {
       var on = x === s;
       x.pane.style.display = on ? "block" : "none";
@@ -299,6 +323,7 @@ document.body.classList.add(SHELL ? "shell" : "task");
     layout();
     activate(s);
     s.term = new MiniTerm(pane);
+    s.term.onCtrl(function (on) { if (active === s) showCtrl(on); });
     activate(s);
     refreshChrome();
     return s;

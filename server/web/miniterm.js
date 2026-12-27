@@ -79,7 +79,7 @@
     this.input.setAttribute("autocomplete", "off");
     this.input.setAttribute("spellcheck", "false");
     this.input.setAttribute("aria-label", "端末の入力");
-    this.input.style.cssText = "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none";
+    this.input.style.cssText = "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px";
     view.appendChild(this.input);
     host.appendChild(view);
     this.view = view;
@@ -100,11 +100,11 @@
     this.input.addEventListener("keydown", function (e) { self._keydown(e); });
     this.input.addEventListener("input", function (e) {
       if (e.isComposing) return;
-      if (self.input.value) self._send(self.input.value);
+      if (self.input.value) self._typed(self.input.value);
       self.input.value = "";
     });
     this.input.addEventListener("compositionend", function (e) {
-      if (e.data) self._send(e.data);
+      if (e.data) self._typed(e.data);
       self.input.value = "";
     });
     this.input.addEventListener("paste", function (e) {
@@ -118,6 +118,24 @@
     this.fit();
     this._render();
   }
+
+  // Ctrl のないキーボード向け。次に打った英字 1 文字を、Ctrl との組み合わせとして送る
+  MiniTerm.prototype.setCtrl = function (on) {
+    if (this.ctrl === on) return;
+    this.ctrl = on;
+    if (this._onCtrl) this._onCtrl(on);
+  };
+  MiniTerm.prototype.onCtrl = function (cb) { this._onCtrl = cb; };
+  MiniTerm.prototype.press = function (key) {
+    this.setCtrl(false);
+    this._keydown({ key: key, preventDefault: function () {} });
+  };
+  MiniTerm.prototype._typed = function (text) {
+    var code = text.toLowerCase().charCodeAt(0);
+    if (this.ctrl && text.length === 1 && code >= 97 && code <= 122) text = String.fromCharCode(code - 96);
+    this.setCtrl(false);
+    this._send(text);
+  };
 
   MiniTerm.prototype.onData = function (cb) { this._onData = cb; };
   MiniTerm.prototype.onResize = function (cb) { this._onResize = cb; };

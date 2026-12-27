@@ -1,4 +1,5 @@
 import { config, urlOfPath } from "./api.js";
+import { narrow } from "./viewport.js";
 
 function rewrite(value) {
   if (typeof value !== "string" || !value.startsWith("file://")) return value;
@@ -40,6 +41,20 @@ export function rewriteLegacyUrls() {
   fix(document.documentElement);
 }
 
+// ソフトウェアキーボードは画面の高さを変えないので、見えている範囲に合わせて縮める
+function followViewport(node) {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const fit = () => {
+    node.style.marginTop = narrow.matches ? `${viewport.offsetTop}px` : "";
+    node.style.height = narrow.matches ? `${viewport.height}px` : "";
+  };
+  viewport.addEventListener("resize", fit);
+  viewport.addEventListener("scroll", fit);
+  narrow.addEventListener("change", fit);
+  fit();
+}
+
 let overlay = null;
 function showOverlay() {
   if (!overlay) {
@@ -53,6 +68,7 @@ function showOverlay() {
     panel.append(close, frame);
     back.append(panel);
     document.body.append(back);
+    followViewport(panel);
     overlay = { back, frame, hide };
   }
   if (!overlay.frame.getAttribute("src")) overlay.frame.setAttribute("src", "/terminal");

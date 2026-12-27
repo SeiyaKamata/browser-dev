@@ -45,6 +45,18 @@
 :root:root body.framed.shell .pane { height: 100%; }
 :root:root body.framed.shell .pane > div { overscroll-behavior: contain; }
 
+#keys { display: none; }
+@media (max-width: 720px) {
+  :root:root body.framed.shell { padding: 0; }
+  :root:root body.framed.shell header { display: none; }
+  /* 右上の閉じるボタンの分を空ける */
+  :root:root body.framed.shell .tabs { padding: 8px 46px 0 6px; border: 0; border-radius: 0; }
+  :root:root body.framed.shell .panes { padding: 6px 8px; border: 0; border-radius: 0; }
+  :root:root body.framed.shell #keys:not([hidden]) { display: flex; gap: 4px; padding: 6px; background: var(--n-term); }
+  :root:root #keys button { flex: 1; min-width: 0; height: 36px; padding: 0; background: #2a2c33; color: #e8e9ed; font-size: 13px; touch-action: manipulation; }
+  :root:root #keys button[aria-pressed="true"] { background: var(--n-accent); color: #fff; }
+}
+
 :root:root #closedlg { width: min(340px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--n-line); border-radius: 14px; background: var(--n-card); color: var(--n-fg); box-shadow: 0 12px 48px rgba(0, 0, 0, .4); }
 :root:root #closedlg::backdrop { background: rgba(0, 0, 0, .5); }
 :root:root #closedlg h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }

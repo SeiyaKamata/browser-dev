@@ -73,3 +73,10 @@
 @media (hover: none) {
   .thread .msgact .mtime, .thread .msgact .msgcopy { opacity: 1; }
 }
+
+@media (max-width: 720px) {
+  /* 背景は縮めず塗りつぶす。キーボードの周りに後ろの画面が透けるため */
+  :root:root .bdev-term-back { align-items: flex-start; background: var(--n-term); box-shadow: 0 0 0 100vmax var(--n-term); }
+  :root:root .bdev-term-panel { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  :root:root .bdev-term-close { right: 8px; background: #2a2c33; color: #e8e9ed; border: 0; }
+}
