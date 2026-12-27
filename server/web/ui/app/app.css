@@ -125,7 +125,8 @@ body.side-hidden #rail { display: flex; }
 .bdev-term-back[hidden] { display: none; }
 .bdev-term-panel { position: relative; width: min(1100px, 96vw); height: min(800px, 92vh); background: var(--frame-bg); border-radius: 10px; box-shadow: 0 12px 48px rgba(0, 0, 0, .4); overflow: hidden; }
 .bdev-term-panel iframe { width: 100%; height: 100%; border: 0; display: block; }
-.bdev-term-close { position: absolute; top: 8px; right: 10px; z-index: 1; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .08); font-size: 18px; line-height: 1; cursor: pointer; }
+/* 右端は端末の面にそろえる。共通のボタンの余白が残ると × が中心からずれる */
+.bdev-term-close { position: absolute; top: 8px; right: 20px; padding: 0; display: flex; align-items: center; justify-content: center; z-index: 1; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .08); font-size: 18px; line-height: 1; cursor: pointer; }
 #rail { display: none; width: 52px; flex: none; flex-direction: column; align-items: center; gap: 5px; padding: 8px 0; overflow-y: auto; border-right: 1px solid var(--line); background: var(--lane); }
 #rail .rsep { width: 26px; height: 1px; background: var(--line); flex: none; }
 #rail .rbtn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; color: inherit; font-size: 13px; cursor: pointer; }

@@ -35,7 +35,7 @@
 :root:root .tab.on { background: #17181c; color: #e8e9ed; border: 0; }
 :root:root .tab .dot { width: 6px; height: 6px; }
 :root:root .panes { padding: 10px 12px; border: 1px solid var(--n-line); border-top: 0; border-radius: 0 0 12px 12px; background: #17181c; }
-:root:root #newshell { height: 24px; margin: 0 0 3px 6px; background: transparent; color: #8a8f99; }
+:root:root #newshell { align-self: flex-end; height: 24px; margin: 0 0 3px 6px; background: transparent; color: #8a8f99; }
 :root:root .tstate { font-size: 11.5px; }
 
 /* ポップアップの中は高さを配り切り、スクロールは端末の中だけにする */
