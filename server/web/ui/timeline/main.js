@@ -12,7 +12,7 @@ import { NEXT, prState, prStages } from "./stages.js";
   const title = document.getElementById("title");
   const summary = document.getElementById("summary");
   const files = document.getElementById("files");
-  title.textContent = name;
+  title.textContent = "\u00a0";
   document.title = name;
 
   let archived = [];
@@ -566,8 +566,10 @@ import { NEXT, prState, prStages } from "./stages.js";
         list = work.html;
         archived = work.archived || [];
         draw();
+        return;
       }
     } catch {}
+    title.textContent = name;
   }
   loadWork();
 })();
