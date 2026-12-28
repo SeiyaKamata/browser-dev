@@ -460,22 +460,32 @@ def cmd_build(a):
 def added_lines(whole):
     """差分の追加行を、全体のパスごとの {新しい側の行番号: 行の本文} にする。"""
     out, path, n = {}, None, 0
+    old_left = new_left = 0
     for line in whole.split("\n"):
-        m = re.match(r"^\+\+\+ b/(.+)$", line)
-        if m:
-            path, n = m.group(1), 0
+        if old_left <= 0 and new_left <= 0:
+            m = re.match(r"^\+\+\+ b/(.+)$", line)
+            if m:
+                path = m.group(1)
+                continue
+            m = re.match(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
+            if m:
+                old_left = int(m.group(1) or 1)
+                n = int(m.group(2))
+                new_left = int(m.group(3) or 1)
             continue
-        m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)", line)
-        if m:
-            n = int(m.group(1))
-            continue
-        if path is None or n == 0 or line.startswith("\\"):
+        if line.startswith("\\"):
             continue
         if line.startswith("+"):
-            out.setdefault(path, {})[n] = line[1:]
+            if path is not None:
+                out.setdefault(path, {})[n] = line[1:]
             n += 1
-        elif line.startswith(" "):
+            new_left -= 1
+        elif line.startswith("-"):
+            old_left -= 1
+        else:
             n += 1
+            old_left -= 1
+            new_left -= 1
     return out
 
 
@@ -507,13 +517,14 @@ def cmd_annotate(a):
         except FileNotFoundError:
             body = ""
         data = json.loads(body) if body.strip() else {"comments": []}
-        n_ok = 0
+        n_ok = skipped = 0
         for f in findings:
             path = full(f["path"])
             rows = added.get(path, {})
             line = int(f["line"])
             if line not in rows:
                 print("警告: %s:%d は差分の追加行ではないため、行に付かない。スキップ" % (f["path"], line), file=sys.stderr)
+                skipped += 1
                 continue
             quote = "全体 %s:%d %s" % (path, line, rows[line].strip()[:50])
             text = "【レビュー】" + f["text"].strip()
@@ -529,6 +540,8 @@ def cmd_annotate(a):
     finally:
         lock.close()
     print("%d 件のコメントを %s に足した" % (n_ok, a.comments))
+    if skipped:
+        sys.exit("%d 件の指摘は差分の追加行に当たらず、付けられなかった" % skipped)
 
 
 p = argparse.ArgumentParser()
