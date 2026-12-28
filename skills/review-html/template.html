@@ -150,7 +150,8 @@ main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .stat { font-family: var(--mono); font-size: 12px; }
 .stat .a { color: var(--add-fg); } .stat .d { color: var(--del-fg); }
 .fhead label { font-size: 12px; display: flex; gap: 5px; align-items: center; cursor: pointer; }
-.fhead button.toggle { font: inherit; font-size: 12px; background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 1px 8px; cursor: pointer; }
+.fhead button.toggle { font: inherit; font-size: 12px; background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 1px 8px; cursor: pointer; min-width: 2em; text-align: center; }
+.fhead button.toggle.icoon { color: var(--add-fg); border-color: var(--add-fg); }
 .code { overflow-x: auto; }
 table.diff { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 12px; line-height: 1.55; }
 table.diff td { padding: 0 8px; white-space: pre; vertical-align: top; }
@@ -417,6 +418,7 @@ tr.flash td { animation: flashbg 1.6s ease; }
   try { ok = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { ok = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(ok)); } catch (e) {} }
 
+  function setBtn(b, icon, label) { b.textContent = icon; b.title = label; b.setAttribute("aria-label", label); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function rich(parent, text) {
     String(text).split("`").forEach(function (seg, i) {
@@ -829,7 +831,8 @@ tr.flash td { animation: flashbg 1.6s ease; }
       head.appendChild(st);
       f.astat = el("span", "stat");
       head.appendChild(f.astat);
-      var ab = el("button", "toggle", "このファイルをすべて OK");
+      var ab = el("button", "toggle");
+      setBtn(ab, "✓", "このファイルをすべて OK");
       ab.type = "button";
       ab.addEventListener("click", function () {
         var on = !f.crows.every(isOk);
@@ -841,13 +844,15 @@ tr.flash td { animation: flashbg 1.6s ease; }
       });
       f.abtn = ab;
       if (f.crows.length) head.appendChild(ab);
-      var tg = el("button", "toggle", "たたむ");
+      var tg = el("button", "toggle");
+      setBtn(tg, "▲", "たたむ");
       tg.type = "button";
       head.appendChild(tg);
       box.appendChild(head);
       var code = fileCode(f, "all", f.side);
       box.appendChild(code);
-      var sb = el("button", "toggle", "左右に並べる");
+      var sb = el("button", "toggle");
+      setBtn(sb, "⇆", "左右に並べる");
       sb.type = "button";
       sb.addEventListener("click", function () {
         f.side = !f.side;
@@ -856,12 +861,12 @@ tr.flash td { animation: flashbg 1.6s ease; }
         nc.hidden = code.hidden;
         box.replaceChild(nc, code);
         code = nc;
-        sb.textContent = f.side ? "上下に並べる" : "左右に並べる";
+        if (f.side) setBtn(sb, "⇅", "上下に並べる"); else setBtn(sb, "⇆", "左右に並べる");
         refresh();
         if (window.commentsRefresh) window.commentsRefresh();
       });
       head.insertBefore(sb, tg);
-      function setFold(v) { code.hidden = v; tg.textContent = v ? "ひらく" : "たたむ"; }
+      function setFold(v) { code.hidden = v; if (v) setBtn(tg, "▼", "ひらく"); else setBtn(tg, "▲", "たたむ"); }
       tg.addEventListener("click", function () { setFold(!code.hidden); });
       if (f.crows.length && f.crows.every(isOk)) setFold(true);
       f.box = box;
@@ -922,7 +927,10 @@ tr.flash td { animation: flashbg 1.6s ease; }
       var full = t > 0 && c === t;
       if (f.li) { f.li.classList.toggle("done", full); f.li.querySelector(".ck").textContent = t ? (full ? "✓" : c + "/" + t) : "-"; }
       if (f.astat) f.astat.textContent = t ? "OK " + c + "/" + t : "";
-      if (f.abtn) { f.abtn.textContent = full ? "OK を外す" : "このファイルをすべて OK"; }
+      if (f.abtn) {
+        if (full) setBtn(f.abtn, "✓", "OK を外す"); else setBtn(f.abtn, "✓", "このファイルをすべて OK");
+        f.abtn.classList.toggle("icoon", full);
+      }
       f.fns.forEach(function (g) {
         if (g.crows.length) { tf++; if (g.crows.every(isOk)) of++; }
         if (g.stat) {
