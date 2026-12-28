@@ -18,11 +18,11 @@ query($q: String!) {
         number title url isDraft headRefName headRefOid updatedAt reviewDecision mergeable
         repository { nameWithOwner }
         comments { totalCount }
-        recent: comments(last: 5) { nodes { author { login } createdAt body } }
+        recent: comments(last: 30) { nodes { author { login } createdAt body } }
         reviews(last: 30) { nodes { author { login } commit { oid } } }
         reviewThreads(first: 100) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }
         latestReviews(first: 10) { nodes { state submittedAt author { login } } }
-        commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
+        commits(last: 1) { nodes { commit { committedDate statusCheckRollup { state contexts(first: 100) { nodes {
           __typename
           ... on CheckRun { name status conclusion detailsUrl startedAt completedAt }
           ... on StatusContext { context state targetUrl }
@@ -41,6 +41,7 @@ KEEP_SECONDS = 48 * 3600
 EMPTY = {"login": "", "prs": [], "fetched": None, "error": None, "actions": {}, "closed": {}}
 BOT = "coderabbitai"
 AI_COMMAND = "@coderabbitai review"
+AI_REQUEST = re.compile(r"@coderabbitai\s+(full\s+)?review", re.I)
 ACTIONS = ("ai_review", "self_review", "ready", "merge")
 PR_URL = re.compile(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)")
 
@@ -93,7 +94,7 @@ def ai_check(rollup):
     return ""
 
 
-def ai_evidence(node, rollup):
+def ai_evidence(node, rollup, head_at=""):
     head = node.get("headRefOid") or ""
     on_head = any(
         (r["author"] or {}).get("login", "").lower() == BOT and (r.get("commit") or {}).get("oid") == head
@@ -104,7 +105,9 @@ def ai_evidence(node, rollup):
         for c in (node.get("recent") or {"nodes": []})["nodes"]
         if (c["author"] or {}).get("login", "").lower() == BOT and any(m in c["body"] for m in FINISHED_MARKERS)
     ]
-    return {"on_head": on_head, "check": ai_check(rollup), "finished": finished}
+    requests = [c["createdAt"] for c in (node.get("recent") or {"nodes": []})["nodes"] if (c["author"] or {}).get("login", "").lower() != BOT and AI_REQUEST.search(c["body"])]
+    after_push = bool(head_at) and any(r > head_at and any(t >= r for t in finished) for r in requests)
+    return {"on_head": on_head, "check": ai_check(rollup), "finished": finished, "answered_after_push": after_push}
 
 
 def last_author(thread):
@@ -134,7 +137,7 @@ def summarize(node, login=""):
         "actionable": sum(1 for t in open_threads if last_author(t).lower() != login.lower()),
         "reviews": [{"by": r["author"]["login"] if r["author"] else "", "state": r["state"], "at": r["submittedAt"]} for r in reviews],
         "ci": summarize_checks(rollup),
-        "_ai": ai_evidence(node, rollup),
+        "_ai": ai_evidence(node, rollup, (commits[0]["commit"].get("committedDate") or "") if commits else ""),
     }
 
 
@@ -151,7 +154,7 @@ def attach_actions(prs, actions):
         evidence = p.pop("_ai")
         sent = mine.get("ai_review")
         sent_now = bool(sent and sent.get("sha") == p["sha"])
-        done = evidence["on_head"] or evidence["check"] == "SUCCESS" or (sent_now and any(t >= sent["at"] for t in evidence["finished"]))
+        done = evidence["on_head"] or evidence["check"] == "SUCCESS" or evidence["answered_after_push"] or (sent_now and any(t >= sent["at"] for t in evidence["finished"]))
         p["ai"] = {"reviewed": done, "sent": sent_now or evidence["check"] == "RUNNING", "sent_at": sent["at"] if sent_now else None}
         own = mine.get("self_review")
         p["self_reviewed"] = bool(own and own.get("sha") == p["sha"])

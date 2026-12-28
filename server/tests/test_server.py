@@ -870,6 +870,25 @@ class PrsTest(unittest.TestCase):
         prs.attach_actions([r], {prs.key_of(r): {"ai_review": sent}})
         self.assertEqual((r["ai"]["reviewed"], r["ai"]["sent"]), (False, True))
 
+    def test_ai_review_is_done_when_a_request_after_the_push_was_answered(self):
+        import prs
+        said = lambda login, at, body: {"author": {"login": login}, "createdAt": at, "body": body}
+        def summarize(recent, committed="2026-12-11T09:00:00Z"):
+            node = dict(self.NODE, headRefOid="sha1", recent={"nodes": recent}, reviews={"nodes": []})
+            node["commits"] = {"nodes": [{"commit": dict(node["commits"]["nodes"][0]["commit"], committedDate=committed)}]}
+            p = prs.summarize(node)
+            prs.attach_actions([p], {})
+            return p["ai"]["reviewed"]
+        asked = said("someone", "2026-12-11T09:30:00Z", "@coderabbitai review")
+        answered = said("coderabbitai", "2026-12-11T09:31:00Z", "No files to review.")
+        self.assertTrue(summarize([asked, answered]))
+        self.assertFalse(summarize([answered]))
+        self.assertFalse(summarize([asked]))
+        self.assertFalse(summarize([said("someone", "2026-12-11T08:00:00Z", "@coderabbitai review"), said("coderabbitai", "2026-12-11T08:01:00Z", "No files to review.")]))
+        self.assertFalse(summarize([asked, answered], committed=""))
+        self.assertFalse(summarize([said("coderabbitai", "2026-12-11T09:30:00Z", "No files to review. @coderabbitai review で再開できます")]))
+        self.assertFalse(summarize([said("coderabbitai", "2026-12-11T09:10:00Z", "No files to review."), asked]))
+
     def test_ai_review_is_read_from_the_check(self):
         sys.path.insert(0, SERVER)
         import prs
