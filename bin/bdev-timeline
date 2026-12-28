@@ -7,6 +7,7 @@
   bdev-timeline doing|done|blocked|todo <id> [結果]
   bdev-timeline stage <id> <impl|self|rabbit> <todo|doing|done|skip>
   bdev-timeline evidence <id> <impl|rabbit|self|create|ci|ai|fix|ready|approval|merged> <ファイル名.html> [--remove]
+  bdev-timeline watch <id> <on|off>           PR の監視を始める、やめる。変化は、この作業の会話へ届く
   bdev-timeline remove <id>
 
 --group <名前> を付けると、同じ名前で続く項目を、画面が 1 つの群にまとめる。
@@ -130,6 +131,19 @@ def main():
             current = (item.get("evidence") or {}).get(args[1], [])
             names = [n for n in current if n != args[2]] if remove else [args[2], *[n for n in current if n != args[2]]]
             ops = [{"op": "set", "id": args[0], "fields": {"evidence": {**(item.get("evidence") or {}), args[1]: names}}}]
+        elif cmd == "watch":
+            if len(args) != 2 or args[1] not in ("on", "off"):
+                fail("watch は <id> <on|off> を取ります")
+            item = next((i for i in timeline.load(folder())["items"] if i["id"] == args[0]), None)
+            found = prstages.PR_URL.search((item or {}).get("pr") or "")
+            if item is None or item.get("kind") != "pr" or not found:
+                fail(f"{args[0]} は PR の URL を持つ PR の項目ではありません")
+            if args[1] == "on":
+                state = prstages.load_state(state_dir())
+                key = f"{found.group(1).lower()}#{found.group(2)}"
+                if not any(f"{p['repo'].lower()}#{p['number']}" == key for p in (state or {}).get("prs", [])):
+                    fail("橋が取得できていない PR は監視できません。自分が author の open な PR だけです")
+            ops = [{"op": "set", "id": args[0], "fields": {"watch": args[1] == "on"}}]
         elif cmd == "remove":
             if not args:
                 fail("remove は <id> を取ります")

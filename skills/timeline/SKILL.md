@@ -61,6 +61,7 @@ bdev-timeline done i7 "結果を 1 行で"
 bdev-timeline blocked i7 "止まった理由"
 bdev-timeline set i7 pr=https://github.com/org/repo/pull/1
 bdev-timeline set i7 files=plan.html,review-pr1.html
+bdev-timeline watch i7 on
 ```
 
 `files` には、作業ディレクトリ直下の html のファイル名を書く。項目のカードに、その html へのリンクが出る。計画や diff html を作ったら、作った工程の項目に紐づける。
