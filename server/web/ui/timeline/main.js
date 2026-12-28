@@ -2,7 +2,7 @@ import { el as tag } from "../dom.js";
 import { ask } from "./ask.js";
 import { createFileList } from "./files.js";
 import { createReviewers } from "./reviewers.js";
-import { NEXT, prState, prStages } from "./stages.js";
+import { NEXT, prStages } from "./stages.js";
 
 (async () => {
   const parts = decodeURIComponent(location.pathname).split("/").filter(Boolean);
@@ -333,17 +333,31 @@ import { NEXT, prState, prStages } from "./stages.js";
     return box;
   }
 
-  const prAgo = (iso) => {
-    const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-    if (sec < 90) return "たった今";
-    if (sec < 5400) return `${Math.round(sec / 60)} 分前`;
-    if (sec < 129600) return `${Math.round(sec / 3600)} 時間前`;
-    return `${Math.round(sec / 86400)} 日前`;
-  };
   const PR_RE = /github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/;
   const prKey = (repo, number) => `${repo.toLowerCase()}#${number}`;
   const prKeyOf = (urlText) => { const m = PR_RE.exec(urlText || ""); return m ? prKey(m[1], m[2]) : ""; };
   const TRASH = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/></svg>';
+  const SVG = (d) => `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICON = {
+    eye: SVG('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
+    message: SVG('<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/>'),
+    check: SVG('<path d="M3 8.5l3 3 7-7"/>'),
+    merge: SVG('<circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="8" r="1.5"/><path d="M4.5 5v6M4.5 5c0 3.5 7 .5 7 1.5"/>'),
+    wrench: SVG('<path d="M10.5 2.5a3 3 0 0 0-3 3.8l-5 5 2.2 2.2 5-5a3 3 0 0 0 3.8-3l-2 2-1.8-.4-.4-1.8z"/>'),
+    list: SVG('<path d="M2.5 4.5l1.2 1.2 2-2M2.5 10.5l1.2 1.2 2-2M8 5h5.5M8 11h5.5"/>'),
+    diff: SVG('<path d="M5 2.5v6M2 5.5h6M8.5 12h5.5"/>'),
+    plus: SVG('<path d="M8 3v10M3 8h10"/>'),
+  };
+  const ACTION_UI = [
+    [(a) => a.act === "ai_review", "message", 4],
+    [(a) => a.act === "ready", "check", 7],
+    [(a) => a.act === "merge", "merge", 9],
+    [(a) => a.label.startsWith("CI"), "wrench", 3],
+    [(a) => a.label.startsWith("指摘対応"), "list", 5],
+    [(a) => a.label.startsWith("diff HTML"), "diff", 6],
+    [(a) => a.label.startsWith("ローカル AI"), "message", 1],
+    [(a) => a.label.startsWith("PR 作成"), "plus", 2],
+  ];
   const DOC = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8h5l3 3v9.4H4zM9 1.8v3h3M6 8h4M6 10.6h4"/></svg>';
   const prNote = (text) => { notice = text || ""; draw(); };
   const prPost = async (op, body) => {
@@ -400,7 +414,7 @@ import { NEXT, prState, prStages } from "./stages.js";
       const fetchedAt = fetched ? new Date(fetched.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")).getTime() : 0;
       prMeta = {
         stale: !fetchedAt || Date.now() - fetchedAt > 5 * 60 * 1000 || Boolean(error),
-        checked: fetchedAt ? `確認 ${prAgo(new Date(fetchedAt).toISOString())}` : "まだ確認できていません",
+        checked: fetchedAt ? `最終同期 ${new Date(fetchedAt).toLocaleTimeString("ja-JP", { hour12: false })}` : "まだ同期できていません",
         error,
       };
       prMap = new Map(prs.map((p) => [prKey(p.repo, p.number), p]));
@@ -418,12 +432,12 @@ import { NEXT, prState, prStages } from "./stages.js";
     const merged = Boolean(p && p.stub && p.merged);
     const shut = Boolean(p && p.stub && p.closed);
     const MERGED_PR = { ci: { state: "SUCCESS", pending: 0, failed: [] }, unresolved: 0, decision: "APPROVED", draft: false, merged: true, self_reviewed: true, ai: { reviewed: true } };
-    const [label, tone] = planned ? ["未作成", ""] : merged ? ["マージ済み", "ok"] : shut ? ["閉じた", ""] : live ? prState(live) : ["未取得", ""];
     const stages = live ? prStages(live, item.stages) : merged ? prStages(MERGED_PR, item.stages) : planned ? prStages(null, item.stages) : [];
     const tone2 = merged ? "done" : !live ? "todo" : stages.some((s) => s.state === "fail") ? "blocked" : stages.every((s) => s.state === "done") ? "done" : "doing";
     const handle = tag("span", { className: "grip", textContent: "⠿", title: "ドラッグで並べ替え", draggable: true });
     const found = PR_RE.exec(item.pr || "");
-    const title = planned ? tag("span", { className: "tt", textContent: item.title }) : tag("a", { className: "tt pt", href: found ? `https://github.com/${found[1]}/pull/${found[2]}` : "#", target: "_blank", rel: "noopener", textContent: ((merged || shut) && p.title) || (live && live.title) || item.title }, [tag("small", { textContent: found ? `${found[1].split("/").pop()} #${found[2]}` : "" })]);
+    const title = planned ? tag("span", { className: "tt", textContent: item.title }) : tag("a", { className: "tt pt", href: found ? `https://github.com/${found[1]}/pull/${found[2]}` : "#", target: "_blank", rel: "noopener", textContent: ((merged || shut) && p.title) || (live && live.title) || item.title });
+    if (!planned) title.prepend(tag("small", { textContent: found ? `${found[1].split("/").pop()} #${found[2]}` : "" }));
     if (found) title.addEventListener("click", (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -434,10 +448,42 @@ import { NEXT, prState, prStages } from "./stages.js";
     if (live) {
       if (live.ci.failed.length) bits.push(`CI 失敗: ${live.ci.failed.map((f) => f.name).join("、")}`);
       if (live.unresolved > 0) bits.push(live.actionable === 0 ? `未解決 ${live.unresolved}、相手の返信待ち` : `未解決 ${live.unresolved}`);
-      bits.push(`更新 ${prAgo(live.updated)}`);
     } else if (!planned && !merged && !shut) bits.push("橋がまだ取得できていません。自分が author の open な PR だけ取得できます");
-    const main = tag("div", { className: "main" }, [tag("div", { className: "trow" }, [title]), ...(bits.length ? [tag("div", { className: "tmeta", textContent: bits.join(" ・ ") })] : [])]);
-    const steps = stages.length ? tag("div", { className: "steps" }, stages.map((st) => {
+    const action = prAction(item, live, planned, stages);
+    const watching = Boolean(live && live.watching);
+    const iconButton = (className, label, icon, onClick) => {
+      const b = tag("button", { className, title: label, type: "button" });
+      b.innerHTML = icon;
+      b.addEventListener("click", onClick);
+      return b;
+    };
+    const watchState = watching ? (prMeta.stale ? " stale" : " on") : "";
+    const watchTitle = watching ? (prMeta.stale ? `監視が止まっています。${prMeta.error || "橋が GitHub を取りに行けていません。手順書の上の最終同期を見てください"}。押すと監視をやめます` : "監視中。変化があったとき、この作業の会話へ伝えています。押すと監視をやめます") : "監視を開始する。CI、コメント、判定、マージの変化を、この作業の会話へ伝えます";
+    const watchButton = live ? iconButton(`k-btn ghost icon sm watch${watchState}`, watchTitle, ICON.eye, async (e) => { const b = e.currentTarget; b.classList.remove("on", "stale"); if (!watching) b.classList.add("on"); b.disabled = true; await prPost("watch", { repo: live.repo, number: live.number, on: !watching }); loadPrs(); }) : null;
+    const removeButton = iconButton("k-btn ghost icon sm", "手順書から外す", TRASH, async () => {
+      if (!(await ask("外しますか", `「${item.title}」を、この作業の PR から外します。`, "外す"))) return;
+      send([{ op: "remove", id: item.id }]);
+    });
+    const main = tag("div", { className: "main" }, [tag("div", { className: "trow" }, [title, ...(watchButton ? [watchButton] : []), removeButton]), ...(bits.length ? [tag("div", { className: "tmeta", textContent: bits.join(" ・ ") })] : [])]);
+    const slot = action ? ACTION_UI.find(([test]) => test(action)) : null;
+    const actionButton = () => {
+      const b = iconButton("ev act", action.label, ICON[slot[1]], async (e) => {
+        e.stopPropagation();
+        if (action.act && !(await ask(...action.confirm))) return;
+        b.disabled = true;
+        if (action.chat) {
+          const ok = await sayToChat(action.chat);
+          b.title = ok ? "会話に送りました" : "送れませんでした";
+          b.classList.toggle("sent", ok);
+          b.disabled = ok;
+          return;
+        }
+        if (await prPost("act", { repo: live.repo, number: live.number, action: action.act })) loadPrs();
+        else b.disabled = false;
+      });
+      return b;
+    };
+    const steps = stages.length ? tag("div", { className: "steps" }, stages.map((st, index) => {
       const node = tag("div", { className: `st ${st.state}${st.key ? " local" : ""}` }, [tag("i"), tag("span", { textContent: st.name })]);
       const evidence = ((item.evidence || {})[st.id] || []).slice(0, 3);
       if (evidence.length) {
@@ -448,6 +494,10 @@ import { NEXT, prState, prStages } from "./stages.js";
           return a;
         }));
         node.append(links);
+      }
+      if (slot && slot[2] === index) {
+        const holder = node.querySelector(".evs") || node.appendChild(tag("span", { className: "evs" }));
+        holder.append(actionButton());
       }
       if (st.key) {
         node.title = "押すと、未着手、作業中、完了、不要の順に変わります。Shift を押しながらで、不要にします";
@@ -460,23 +510,7 @@ import { NEXT, prState, prStages } from "./stages.js";
       return node;
     })) : null;
     if (steps) steps.dataset.id = item.id;
-    const side = tag("div", { className: "side" });
-    const action = prAction(item, live, planned, stages);
-    if (action) {
-      const go = tag("button", { className: `k-btn sm primary`, textContent: action.label, title: action.chat ? "この作業の会話に、依頼を送ります" : "GitHub に反映します" });
-      go.addEventListener("click", async () => {
-        if (action.act && !(await ask(...action.confirm))) return;
-        go.disabled = true;
-        if (action.chat) {
-          const ok = await sayToChat(action.chat);
-          go.textContent = ok ? "会話に送りました" : "送れませんでした";
-          return;
-        }
-        if (await prPost("act", { repo: live.repo, number: live.number, action: action.act })) loadPrs();
-        else go.disabled = false;
-      });
-      side.append(go);
-    }
+    const side = planned ? tag("div", { className: "side" }) : null;
     if (planned) {
       const link = tag("button", { className: "k-btn sm", textContent: "URL を紐づける" });
       link.addEventListener("click", () => {
@@ -501,22 +535,8 @@ import { NEXT, prState, prStages } from "./stages.js";
       });
       side.append(link);
     }
-    const watching = Boolean(live && live.watching);
-    if (watching) side.append(prMeta.stale ? tag("span", { className: "k-chip danger", textContent: `監視が止まっています ・ ${prMeta.checked}`, title: prMeta.error || "橋が GitHub を取りに行けていません" }) : tag("span", { className: "k-chip ok", textContent: `監視中 ・ ${prMeta.checked}`, title: "橋が取りに行った最後の時刻です。数字が進んでいれば見張りは生きています" }));
-    if (live) {
-      const btn = tag("button", { className: "k-btn sm", textContent: watching ? "監視をやめる" : "監視を開始", title: watching ? "変化があったとき、この作業の会話へ伝えるのをやめる" : "CI、コメント、判定、マージの変化を、この作業の会話へ伝える" });
-      btn.addEventListener("click", async () => { btn.disabled = true; await prPost("watch", { repo: live.repo, number: live.number, on: !watching }); loadPrs(); });
-      side.append(btn);
-    }
-    const del = tag("button", { className: "k-btn ghost icon sm", title: "手順書から外す" });
-    del.innerHTML = TRASH;
-    del.addEventListener("click", async () => {
-      if (!(await ask("外しますか", `「${item.title}」を、この作業の PR から外します。`, "外す"))) return;
-      send([{ op: "remove", id: item.id }]);
-    });
-    side.append(tag("span", { className: "acts" }, [del]));
     const cardTone = merged || shut ? "done" : stages.some((s) => s.state === "fail") ? "attn" : stages.some((s) => s.state === "wait") ? "human" : live && stages.every((s) => s.state === "done" || s.state === "skip") ? "done" : live && stages.some((s) => s.state === "run") ? "run" : "";
-    const box = tag("div", { className: `it prit s-${tone2} t-${cardTone}` }, [handle, tag("span", { className: `k-chip ${tone}`, textContent: label }), main, side, ...(steps ? [steps] : [])]);
+    const box = tag("div", { className: `it prit s-${tone2} t-${cardTone}` }, [handle, main, ...(side ? [side] : []), ...(steps ? [steps] : [])]);
     attachDrag(handle, box, item);
     return box;
   }
@@ -535,7 +555,7 @@ import { NEXT, prState, prStages } from "./stages.js";
       b.addEventListener("click", () => { prOnly = v === "pr"; try { localStorage.setItem("bdev-tl-pronly", prOnly ? "1" : ""); } catch {} draw(); });
       return b;
     }));
-    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, Object.assign(tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" }), counted.length ? { style: `--p: ${Math.round((done / counted.length) * 100)}` } : {}), reviewers.render()])];
+    const nodes = [tag("div", { className: "tlhead" }, [tag("h2", { textContent: "手順書" }), view, Object.assign(tag("span", { className: "note", textContent: counted.length ? `${done} / ${counted.length} 完了` : "" }), counted.length ? { style: `--p: ${Math.round((done / counted.length) * 100)}` } : {}), reviewers.render(), tag("span", { className: `note sync${prMeta.stale ? " stale" : ""}`, textContent: prMeta.checked, title: prMeta.error || "橋が GitHub から PR の状態を取った最後の時刻です。全 PR で共通です" })])];
     if (notice) nodes.push(tag("div", { className: "warn", textContent: notice }));
     if (!doc.items.length) nodes.push(tag("div", { className: "empty", textContent: "手順書はまだありません。claude に頼むか、下の ＋ から足してください" }));
     for (const box of tl.querySelectorAll(".steps")) stepScroll.set(box.dataset.id, box.scrollLeft);

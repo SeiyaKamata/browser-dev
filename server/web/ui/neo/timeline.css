@@ -66,6 +66,11 @@
 :root:root .it .side .k-btn:not(.primary):hover { background: var(--n-hover); color: var(--n-fg); }
 :root:root .it .side .k-btn.primary, :root:root .it .approve { background: var(--n-fg); color: var(--n-bg); }
 :root:root .it .side .k-chip.ok { background: transparent; color: var(--n-ok); padding-left: 0; }
+:root:root .it.prit .watch { color: var(--n-muted); }
+:root:root .it.prit .watch.on { color: var(--n-accent); }
+:root:root .it.prit .watch.stale { color: var(--n-danger); }
+:root:root .it.prit .trow .k-btn.icon:hover { background: var(--n-hover); }
+:root:root .it.prit .trow .k-btn.icon:not(.watch):hover { color: var(--n-fg); }
 
 /* 成果物の一覧 (作業の一覧の画面と同じ部品) */
 :root:root .grid { gap: 6px; }
@@ -108,7 +113,8 @@
   :root:root .it:not(.prit) > .main { grid-column: 1; }
   :root:root .it:not(.prit) > .stat { grid-column: 2; }
   :root:root .it:not(.prit) > .side { grid-column: 1 / -1; grid-row: 2; }
-  :root:root .it.prit { grid-template-columns: auto minmax(0, 1fr); padding: 10px 12px; }
+  :root:root .it.prit { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
+  :root:root .it.prit > .side, :root:root .it.prit > .steps { grid-column: 1; }
   :root:root .it .grip { display: none; }
   :root:root .it .side { flex-wrap: wrap; }
   :root:root .it .acts { opacity: 1; }
