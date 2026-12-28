@@ -346,6 +346,17 @@ tr.flash td { outline: 2px solid var(--accent); outline-offset: -2px; }
 tr.flash td { animation: flashbg 1.6s ease; }
 @keyframes flashbg { 0%, 60% { background: rgba(255, 200, 0, .35); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .nd.open.grow, .nd.open.grow .fnn, #map.anim svg { animation: none; } }
+tr.fldh td { background: var(--hunk-bg); color: var(--fg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: pointer; padding: 5px 10px; white-space: normal; font-family: var(--sans); font-size: 12.5px; line-height: 1.6; user-select: none; }
+tr.fldh:hover td { background: var(--add-gutter); }
+tr.fldh.closed td { border-bottom-color: var(--accent); }
+tr.fldh .fld-arrow { display: inline-block; width: 1.3em; color: var(--accent); font-size: 11px; }
+tr.fldh .fld-name { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent); margin-right: 10px; }
+tr.fldh .fld-cnt { float: right; color: var(--muted); font-size: 11.5px; margin-left: 12px; white-space: nowrap; }
+tr.fldhid { display: none !important; }
+#fldbar { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; gap: 6px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); font-size: 12px; }
+#fldbar[hidden] { display: none; }
+#fldbar button { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+#fldbar button:hover { border-color: var(--accent); }
 </style>
 
 <div class="layout">
@@ -829,8 +840,6 @@ tr.flash td { animation: flashbg 1.6s ease; }
       var st = el("span", "stat");
       st.innerHTML = '<span class="a">+' + f.add + '</span> <span class="d">-' + f.del + "</span>";
       head.appendChild(st);
-      f.astat = el("span", "stat");
-      head.appendChild(f.astat);
       var ab = el("button", "toggle");
       setBtn(ab, "✓", "このファイルをすべて OK");
       ab.type = "button";
@@ -926,7 +935,6 @@ tr.flash td { animation: flashbg 1.6s ease; }
       });
       var full = t > 0 && c === t;
       if (f.li) { f.li.classList.toggle("done", full); f.li.querySelector(".ck").textContent = t ? (full ? "✓" : c + "/" + t) : "-"; }
-      if (f.astat) f.astat.textContent = t ? "OK " + c + "/" + t : "";
       if (f.abtn) {
         if (full) setBtn(f.abtn, "✓", "OK を外す"); else setBtn(f.abtn, "✓", "このファイルをすべて OK");
         f.abtn.classList.toggle("icoon", full);
@@ -1572,6 +1580,114 @@ tr.flash td { animation: flashbg 1.6s ease; }
   var hit = files.filter(function (f) { return f.fns.some(function (g) { return g.crows.length; }); })[0];
   openFile(byPath[first] && byPath[first].fns.some(function (g) { return g.crows.length; }) ? first : (hit ? hit.path : files[0].path), false);
   showFileMap();
+})();
+</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("diffdata").textContent);
+  var fnr = data.fnr || {};
+  var fgraph = (data.meta && data.meta.fgraph) || {};
+  var AUTO_FOLD_MIN_ROWS = 12;
+  var RE = /^全体 (.+?):(旧)?(\d+) /;
+
+  function noteOf(path, sym) {
+    var funcs = (fgraph[path] || {}).funcs || [];
+    for (var i = 0; i < funcs.length; i++) {
+      var f = funcs[i];
+      if ((f.sym || f.name) === sym || f.name === sym) return { name: f.name || sym, note: f.note || "" };
+    }
+    return { name: sym, note: "" };
+  }
+
+  function setClosed(h, closed) {
+    h.classList.toggle("closed", closed);
+    h.querySelector(".fld-arrow").textContent = closed ? "▶" : "▼";
+    h._rows.forEach(function (r) { r.classList.toggle("fldhid", closed); });
+  }
+
+  function span(cls, text) {
+    var e = document.createElement("span");
+    e.className = cls;
+    e.textContent = text;
+    return e;
+  }
+
+  function apply() {
+    document.querySelectorAll(".file").forEach(function (file) {
+      var table = file.querySelector("table.diff");
+      if (!table || table.dataset.fldfold) return;
+      var rows = Array.prototype.slice.call(table.querySelectorAll("tr[data-quote]"));
+      if (!rows.length) return;
+      var path = null;
+      for (var i = 0; i < rows.length && !path; i++) {
+        var mm = RE.exec(rows[i].dataset.quote);
+        if (mm) path = mm[1];
+      }
+      var ranges = fnr[path] || [];
+      table.dataset.fldfold = "1";
+      if (!ranges.length) return;
+
+      var blocks = [], cur = null;
+      rows.forEach(function (tr) {
+        var m = RE.exec(tr.dataset.quote);
+        var sym = null;
+        if (m && !m[2]) {
+          var n = +m[3];
+          for (var k = 0; k < ranges.length; k++) {
+            if (ranges[k].start <= n && n <= ranges[k].end) { sym = ranges[k].sym; break; }
+          }
+        } else if (m && m[2] && cur) {
+          sym = cur.sym;
+        }
+        if (tr.classList.contains("hunk")) sym = null;
+        if (sym && cur && cur.sym === sym && cur.last.nextElementSibling === tr) { cur.rows.push(tr); cur.last = tr; }
+        else if (sym) { cur = { sym: sym, rows: [tr], last: tr }; blocks.push(cur); }
+        else cur = null;
+      });
+
+      blocks.forEach(function (b) {
+        var info = noteOf(path, b.sym);
+        var changed = b.rows.filter(function (r) { return r.classList.contains("add") || r.classList.contains("del"); }).length;
+        var h = document.createElement("tr");
+        h.className = "fldh";
+        var td = document.createElement("td");
+        td.colSpan = 4;
+        td.appendChild(span("fld-arrow", ""));
+        td.appendChild(span("fld-name", info.name));
+        td.appendChild(span("fld-note", info.note));
+        td.appendChild(span("fld-cnt", b.rows.length + " 行 / 変更 " + changed + " 行"));
+        h.appendChild(td);
+        h._rows = b.rows;
+        b.rows[0].parentNode.insertBefore(h, b.rows[0]);
+        h.addEventListener("click", function () { setClosed(h, !h.classList.contains("closed")); });
+        setClosed(h, b.rows.length >= AUTO_FOLD_MIN_ROWS);
+      });
+    });
+    bar.hidden = !document.querySelector("tr.fldh");
+  }
+
+  function allToggle(closed) {
+    document.querySelectorAll("tr.fldh").forEach(function (h) { setClosed(h, closed); });
+  }
+
+  var bar = document.createElement("div");
+  bar.id = "fldbar";
+  bar.hidden = true;
+  [["関数をすべて閉じる", true], ["関数をすべて開く", false]].forEach(function (d) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = d[0];
+    b.addEventListener("click", function () { allToggle(d[1]); });
+    bar.appendChild(b);
+  });
+  document.body.appendChild(bar);
+
+  apply();
+  var timer = null;
+  new MutationObserver(function () {
+    clearTimeout(timer);
+    timer = setTimeout(apply, 60);
+  }).observe(document.getElementById("files"), { childList: true, subtree: true });
 })();
 </script>
 <script src="../comments.js"></script>
