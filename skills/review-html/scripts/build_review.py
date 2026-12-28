@@ -12,6 +12,8 @@
       差分で新しくなった、または変わった関数を、ファイルごとに一覧する。
 """
 import argparse
+import datetime
+import fcntl
 import json
 import os
 import re
@@ -455,8 +457,88 @@ def cmd_build(a):
     print(len(paths), "files,", len(html), "bytes ->", a.out)
 
 
+def added_lines(whole):
+    """差分の追加行を、全体のパスごとの {新しい側の行番号: 行の本文} にする。"""
+    out, path, n = {}, None, 0
+    for line in whole.split("\n"):
+        m = re.match(r"^\+\+\+ b/(.+)$", line)
+        if m:
+            path, n = m.group(1), 0
+            continue
+        m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)", line)
+        if m:
+            n = int(m.group(1))
+            continue
+        if path is None or n == 0 or line.startswith("\\"):
+            continue
+        if line.startswith("+"):
+            out.setdefault(path, {})[n] = line[1:]
+            n += 1
+        elif line.startswith(" "):
+            n += 1
+    return out
+
+
+def unused_created(comments):
+    used = {c.get("created") for c in comments}
+    t = datetime.datetime.now(datetime.timezone.utc)
+    while True:
+        created = t.strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (t.microsecond // 1000)
+        if created not in used:
+            return created
+        t += datetime.timedelta(milliseconds=1)
+
+
+def cmd_annotate(a):
+    """findings.json の指摘を、差分の行に付くコメントとして comments.jsonc に足す。人のコメントは書き換えない。"""
+    base = resolve_base(a.worktree, a.base)
+    _, whole = collect(a.worktree, base)
+    paths = files_of(whole)
+    full = expander(paths, common_prefix(paths))
+    added = added_lines(whole)
+    findings = load(a.findings)
+    folder = os.path.dirname(os.path.abspath(a.comments))
+    lock = open(os.path.join(folder, ".cm.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    try:
+        try:
+            with open(a.comments, encoding="utf-8") as fh:
+                body = fh.read()
+        except FileNotFoundError:
+            body = ""
+        data = json.loads(body) if body.strip() else {"comments": []}
+        n_ok = 0
+        for f in findings:
+            path = full(f["path"])
+            rows = added.get(path, {})
+            line = int(f["line"])
+            if line not in rows:
+                print("警告: %s:%d は差分の追加行ではないため、行に付かない。スキップ" % (f["path"], line), file=sys.stderr)
+                continue
+            quote = "全体 %s:%d %s" % (path, line, rows[line].strip()[:50])
+            text = "【レビュー】" + f["text"].strip()
+            if any(c.get("quote") == quote and c.get("text") == text for c in data["comments"]):
+                continue
+            data["comments"].append({"file": os.path.basename(a.html), "quote": quote, "text": text, "status": "done", "created": unused_created(data["comments"])})
+            n_ok += 1
+        tmp = a.comments + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+        os.replace(tmp, a.comments)
+    finally:
+        lock.close()
+    print("%d 件のコメントを %s に足した" % (n_ok, a.comments))
+
+
 p = argparse.ArgumentParser()
 sub = p.add_subparsers(dest="cmd", required=True)
+ann = sub.add_parser("annotate")
+ann.add_argument("--worktree", required=True)
+ann.add_argument("--base")
+ann.add_argument("--findings", required=True)
+ann.add_argument("--html", required=True, help="コメントを付ける HTML のファイル名")
+ann.add_argument("--comments", required=True, help="作業ディレクトリの comments.jsonc")
 for name in ("init", "build", "scan"):
     s = sub.add_parser(name)
     s.add_argument("--worktree", required=True)
@@ -469,4 +551,4 @@ for name in ("init", "build", "scan"):
         s.add_argument("--graph")
         s.add_argument("--meta")
 a = p.parse_args()
-{"init": cmd_init, "build": cmd_build, "scan": cmd_scan}[a.cmd](a)
+{"init": cmd_init, "build": cmd_build, "scan": cmd_scan, "annotate": cmd_annotate}[a.cmd](a)
