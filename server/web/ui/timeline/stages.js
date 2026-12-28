@@ -9,7 +9,7 @@ export const prState = (p) => {
   if (p.decision === "APPROVED") return ["approve 済み", "ok"];
   return ["レビュー待ち", ""];
 };
-const STAGES = ["実装", "ローカル AI レビュー", "PR 作成", "CI", "AI レビュー", "指摘対応", "自分のレビュー", "Ready", "承認", "マージ済み"];
+const STAGES = ["実装", "ローカル AI レビュー", "PR 作成", "CI", "AI レビュー", "指摘対応", "自分のレビュー", "Ready", "承認", "マージ"];
 const LOCAL = ["impl", "rabbit", "", "", "", "", "self", "", "", ""];
 const STAGE_IDS = ["impl", "rabbit", "create", "ci", "ai", "fix", "self", "ready", "approval", "merged"];
 export const NEXT = { todo: "doing", doing: "done", done: "skip", skip: "todo" };

@@ -3,7 +3,7 @@ import re
 import time
 from pathlib import Path
 
-NAMES = ("実装", "ローカル AI レビュー", "PR 作成", "CI", "AI レビュー", "指摘対応", "自分のレビュー", "Ready", "承認", "マージ済み")
+NAMES = ("実装", "ローカル AI レビュー", "PR 作成", "CI", "AI レビュー", "指摘対応", "自分のレビュー", "Ready", "承認", "マージ")
 KEYS = ("impl", "rabbit", "", "", "", "", "self", "", "", "")
 LABEL = {"done": "済", "run": "実行中", "todo": "未", "fail": "要対応", "skip": "不要", "now": "次", "wait": "待ち"}
 MERGED = {"ci": {"state": "SUCCESS", "pending": 0, "failed": []}, "unresolved": 0, "decision": "APPROVED", "draft": False, "merged": True, "self_reviewed": True, "ai": {"reviewed": True}, "mergeable": "MERGEABLE"}
