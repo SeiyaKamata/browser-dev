@@ -258,6 +258,19 @@ class IdeTest(unittest.TestCase):
         self.assertTrue(wait(lambda: state()["inject_thread"] is None))
         self.assertTrue(wait(lambda: any(c["text"].startswith("echo: [") and c["text"].endswith("other") for c in self.comments())))
 
+    def test_06f_interrupt_also_closes_the_comment_sent_into_the_turn(self):
+        post = lambda text: self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": text})[1]["created"]
+        state = lambda: self.srv.req("GET", f"/api/works/{self.work}")[1]["state"]
+        slow = post("SLEEPHOLD")
+        self.assertTrue(wait(lambda: slow in state()["processing"] and state()["inject_thread"]))
+        extra = post("extra")
+        self.assertEqual(self.srv.req("POST", f"/api/works/{self.work}/send-now", {"created": extra})[1]["result"], "sent")
+        self.assertEqual(self.srv.req("POST", f"/api/works/{self.work}/interrupt", {})[1]["result"], "interrupting")
+        statuses = lambda: {c["text"]: c["status"] for c in self.comments() if c["text"] in ("SLEEPHOLD", "extra")}
+        self.assertTrue(wait(lambda: statuses() == {"SLEEPHOLD": "cancelled", "extra": "cancelled"}))
+        time.sleep(1)
+        self.assertFalse(any(c.get("text") == "echo: extra" for c in self.comments()))
+
     def test_06e_turn_started_by_claude_itself_shows_as_working(self):
         state = lambda: self.srv.req("GET", f"/api/works/{self.work}")[1]["state"]
         self.srv.req("POST", f"/api/works/{self.work}/comments", {"text": "AUTOTURN"})

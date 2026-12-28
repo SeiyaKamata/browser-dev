@@ -42,7 +42,7 @@ def answer(uuid, text):
                 active["sleep"] = False
                 emit({"type": "result", "user_message_uuids": [uuid], "is_error": True, "result": "interrupted"})
                 return
-            if joined:
+            if joined and not text.startswith("SLEEPHOLD"):
                 break
             time.sleep(0.1)
         active["sleep"] = False

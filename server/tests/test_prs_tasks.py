@@ -204,6 +204,16 @@ class CheckRollup(unittest.TestCase):
         out = prs.summarize_checks({"state": "FAILURE", "contexts": {"nodes": nodes}})
         self.assertEqual([f["name"] for f in out["failed"]], ["test"])
 
+    def test_a_cancelled_matrix_leg_is_not_hidden_by_a_sibling_success(self):
+        nodes = [self.run_node("test (a, ./...)", "CANCELLED", "2026-12-10T01:00:00Z"), self.run_node("test (b, ./...)", "SUCCESS", "2026-12-10T01:02:00Z")]
+        out = prs.summarize_checks({"state": "FAILURE", "contexts": {"nodes": nodes}})
+        self.assertEqual([f["name"] for f in out["failed"]], ["test (a, ./...)"])
+
+    def test_a_skipped_run_does_not_replace_a_cancelled_one(self):
+        nodes = [self.run_node("test", "CANCELLED", "2026-12-10T01:00:00Z"), self.run_node("test (a, ./...)", "SKIPPED", "2026-12-10T01:02:00Z")]
+        out = prs.summarize_checks({"state": "FAILURE", "contexts": {"nodes": nodes}})
+        self.assertEqual([f["name"] for f in out["failed"]], ["test"])
+
     def test_a_matrix_failure_is_not_hidden_by_a_sibling_success(self):
         nodes = [self.run_node("test (a, ./...)", "FAILURE", "2026-12-10T01:02:00Z"), self.run_node("test (b, ./...)", "SUCCESS", "2026-12-10T01:03:00Z")]
         out = prs.summarize_checks({"state": "FAILURE", "contexts": {"nodes": nodes}})

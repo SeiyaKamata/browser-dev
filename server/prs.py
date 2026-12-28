@@ -55,13 +55,13 @@ def summarize_checks(rollup):
         stamp = (c.get("startedAt") or "", i)
         if key not in latest or stamp >= latest[key][0]:
             latest[key] = (stamp, c)
-    newest_start = {}
+    newest_leg = {}
     for _, c in latest.values():
-        if c["__typename"] == "CheckRun" and c["status"] == "COMPLETED" and c["conclusion"] != "CANCELLED":
+        if c["__typename"] == "CheckRun" and c["status"] == "COMPLETED" and c["conclusion"] == "SUCCESS" and MATRIX_SUFFIX.search(c["name"]):
             base = MATRIX_SUFFIX.sub("", c["name"])
-            newest_start[base] = max(newest_start.get(base, ""), c.get("startedAt") or "")
+            newest_leg[base] = max(newest_leg.get(base, ""), c.get("startedAt") or "")
     for _, c in latest.values():
-        if c["__typename"] == "CheckRun" and c["conclusion"] == "CANCELLED" and newest_start.get(MATRIX_SUFFIX.sub("", c["name"]), "") > (c.get("startedAt") or ""):
+        if c["__typename"] == "CheckRun" and c["conclusion"] == "CANCELLED" and not MATRIX_SUFFIX.search(c["name"]) and newest_leg.get(c["name"], "") > (c.get("startedAt") or ""):
             continue
         total += 1
         if c["__typename"] == "CheckRun":

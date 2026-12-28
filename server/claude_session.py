@@ -495,6 +495,11 @@ class Work:
         self.publish_state()
         return "sent"
 
+    def close_injection(self):
+        with self.stdin_lock:
+            self.injectable = False
+            return set(self.injected.values())
+
     def cancel_comment(self, created):
         if self.busy and self.alive() and created in self.processing:
             self.send_interrupt()
@@ -532,6 +537,7 @@ class Work:
                         reply(self.folder, answer, t, to=max(sent))
                 except TurnInterrupted:
                     log(self.name, "中断された", thread)
+                    sent |= self.close_injection()
                     set_status(self.folder, sent, "cancelled")
                     reply(self.folder, "中断しました。", thread, to=group[0].get("created"))
                 except Exception as e:
@@ -541,6 +547,7 @@ class Work:
                     if rewind.load(self.folder).get("resume_at"):
                         rewind.update(self.folder, resume_at=None, last=None)
                         e = f"{e}。会話を戻せなかったので、claude は取り消した分を覚えています"
+                    sent |= self.close_injection()
                     set_status(self.folder, sent, "answered")
                     reply(self.folder, f"画面なしの Claude が失敗しました: {e}", thread, to=group[0].get("created"))
                 self.injectable = False
