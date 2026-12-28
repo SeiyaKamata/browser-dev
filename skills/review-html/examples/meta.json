@@ -37,30 +37,7 @@
       "funcs": [
         {
           "name": "GetWithPolicyScope",
-          "kind": "new",
-          "usedBy": [
-            {
-              "n": "Get",
-              "f": "controller/usecase/export_log/get.go"
-            },
-            {
-              "n": "GetFileURL",
-              "f": "controller/usecase/export_log/get_file_url.go"
-            }
-          ],
-          "uses": [
-            {
-              "n": "SetFilterByPolicyScope",
-              "f": "domain/query/export_log/mods_set_filter_by_policy_scope.go"
-            },
-            {
-              "n": "SetFilterByID"
-            }
-          ],
-          "precedent": {
-            "from": "domain/query/export_log/get_with_scope.go",
-            "name": "GetWithScope"
-          }
+          "kind": "new"
         }
       ]
     },
@@ -68,17 +45,7 @@
       "funcs": [
         {
           "name": "SetFilterByPolicyScope",
-          "kind": "new",
-          "usedBy": [
-            {
-              "n": "GetWithPolicyScope",
-              "f": "domain/query/export_log/get_with_policy_scope.go"
-            },
-            {
-              "n": "SearchWithPolicyScope"
-            }
-          ],
-          "uses": []
+          "kind": "new"
         }
       ]
     },
@@ -86,18 +53,7 @@
       "funcs": [
         {
           "name": "Get",
-          "kind": "changed",
-          "usedBy": [
-            {
-              "n": "HTTP ハンドラ"
-            }
-          ],
-          "uses": [
-            {
-              "n": "GetWithPolicyScope",
-              "f": "domain/query/export_log/get_with_policy_scope.go"
-            }
-          ]
+          "kind": "changed"
         }
       ]
     },
@@ -105,18 +61,7 @@
       "funcs": [
         {
           "name": "GetFileURL",
-          "kind": "changed",
-          "usedBy": [
-            {
-              "n": "HTTP ハンドラ"
-            }
-          ],
-          "uses": [
-            {
-              "n": "GetWithPolicyScope",
-              "f": "domain/query/export_log/get_with_policy_scope.go"
-            }
-          ]
+          "kind": "changed"
         }
       ]
     },

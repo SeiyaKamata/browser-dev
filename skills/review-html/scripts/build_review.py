@@ -3,11 +3,11 @@
 
 使い方:
   build_review.py init  --worktree DIR [--base REF] --out-dir DIR
-      meta.json と graph.json の雛形を作る。meta.json の order にファイルが並ぶので、
+      meta.json の雛形を作る。meta.json の order にファイルが並ぶので、
       読む順に並べ替えて組に分ける。fgraph には、差分から見つけた関数が入っている。
-      その関数ごとに、使う側と使われる側を書く。
+      関数ごとの note が、全体の差分の関数の見出しに出る。
   build_review.py build --worktree DIR [--base REF] --out FILE
-                        [--graph F] [--meta F]
+                        [--meta F]
   build_review.py scan  --worktree DIR [--base REF]
       差分で新しくなった、または変わった関数を、ファイルごとに一覧する。
 """
@@ -280,38 +280,6 @@ def changed_functions(ranges, added):
 
 # ---- 踏襲元 -----------------------------------------------------------------
 
-def attach_precedents(worktree, meta, tracked):
-    """meta の関数に precedent が書かれていれば、その関数のコードを git から取り出して足す。
-
-    precedent は {"from": "元のファイルのパス。末尾が合えばよい", "name": "元の関数名"}。
-    """
-    def find(suffix):
-        hit = [t for t in tracked if t == suffix] or [t for t in tracked if t.endswith(suffix)]
-        return sorted(hit, key=len)[0] if hit else None
-
-    for path, entry in (meta.get("fgraph") or {}).items():
-        for fn in entry.get("funcs", []):
-            pc = fn.get("precedent")
-            if not pc or "text" in pc:
-                continue
-            src = find(pc.get("from", ""))
-            if not src:
-                print("踏襲元のファイルが見つからない:", pc)
-                fn.pop("precedent")
-                continue
-            text = git(worktree, "show", "HEAD:" + src)
-            hit = [r for r in ranges_of_text(src, text) if r["sym"] == pc["name"] or r["sym"].split(".")[-1] == pc["name"]]
-            if not hit:
-                print("踏襲元の関数が見つからない:", pc)
-                fn.pop("precedent")
-                continue
-            r = hit[0]
-            fn["precedent"] = {
-                "path": src, "name": pc["name"], "start": r["start"], "end": r["end"],
-                "text": "\n".join(text.split("\n")[r["start"] - 1:r["end"]]),
-            }
-
-
 # ---- 共通の頭を戻す ---------------------------------------------------------
 
 def expander(paths, prefix):
@@ -340,15 +308,6 @@ def expand_meta(meta, full):
         fg[full(p)] = e
     if "fgraph" in meta:
         meta["fgraph"] = fg
-
-
-def expand_graph(graph, full):
-    for n in graph.get("nodes", []):
-        if n.get("path"):
-            n["path"] = full(n["path"])
-        for a in n.get("attach", []) or []:
-            if a.get("path"):
-                a["path"] = full(a["path"])
 
 
 # ---- コマンド ---------------------------------------------------------------
@@ -382,9 +341,9 @@ def cmd_init(a):
             print(f"      {f['kind']:7} {f['sym']}")
     fgraph = {}
     for p, s in zip(paths, short):
-        funcs = [{"name": f["sym"].replace("executionContext.", ""), "sym": f["sym"], "kind": f["kind"], "note": "", "usedBy": [], "uses": []}
+        funcs = [{"name": f["sym"].replace("executionContext.", ""), "sym": f["sym"], "kind": f["kind"], "note": ""}
                  if not f.get("type") else
-                 {"name": f["sym"], "sym": f["sym"], "kind": f["kind"], "isType": True, "note": "", "usedBy": [], "uses": []}
+                 {"name": f["sym"], "sym": f["sym"], "kind": f["kind"], "isType": True, "note": ""}
                  for f in fns.get(p, [])]
         fgraph[s] = {"note": "", "funcs": funcs}
     meta = {
@@ -397,7 +356,6 @@ def cmd_init(a):
         "fgraph": fgraph,
     }
     json.dump(meta, open(os.path.join(a.out_dir, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    json.dump({"layers": [], "nodes": [], "edges": []}, open(os.path.join(a.out_dir, "graph.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"\n雛形を {a.out_dir} に書いた。")
 
 
@@ -423,22 +381,14 @@ def cmd_build(a):
     prefix = common_prefix(paths)
     full = expander(paths, prefix)
     meta = load(a.meta) or {}
-    for path, entry in (meta.get("fgraph") or {}).items():
-        funcs = entry.get("funcs") or []
-        if len(funcs) >= 2 and not any(f.get("usedBy") or f.get("uses") for f in funcs):
-            print("警告: %s は関数が %d 個あるが usedBy と uses が空。関数の図が縦一列になる。呼び出し元を grep で確かめて埋める" % (path, len(funcs)), file=sys.stderr)
     for key in ("summary", "focus"):
         if isinstance(meta.get(key), str):
             print("警告: meta.json の %s は文字列の配列で書く。文字列だったので 1 要素の配列として扱う" % key, file=sys.stderr)
             meta[key] = [meta[key]]
-    graph = load(a.graph) or {}
     expand_meta(meta, full)
-    expand_graph(graph, full)
     if meta.get("figureFile") and a.meta:
         fpath = os.path.join(os.path.dirname(os.path.abspath(a.meta)), meta["figureFile"])
         meta["figure"] = {"title": meta.get("figureTitle", "図解"), "html": open(fpath, encoding="utf-8").read()}
-    tracked = git(a.worktree, "ls-files").split("\n")
-    attach_precedents(a.worktree, meta, tracked)
     data = {
         "branch": git(a.worktree, "branch", "--show-current").strip(),
         "base": base,
@@ -447,7 +397,6 @@ def cmd_build(a):
         "all": whole,
         "src": sources_of(a.worktree, paths, whole),
         "fnr": ranges_for(a.worktree, paths),
-        "graph": graph,
         "meta": meta,
     }
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
@@ -561,7 +510,7 @@ for name in ("init", "build", "scan"):
     elif name == "build":
         s.add_argument("--out", required=True)
         s.add_argument("--notes", help="使わない。古い呼び出しとの互換のためだけに受け付ける")
-        s.add_argument("--graph")
+        s.add_argument("--graph", help="使わない。古い呼び出しとの互換のためだけに受け付ける")
         s.add_argument("--meta")
 a = p.parse_args()
 {"init": cmd_init, "build": cmd_build, "scan": cmd_scan, "annotate": cmd_annotate}[a.cmd](a)
